@@ -1235,7 +1235,7 @@ app.post('/request-pairing', async (req, res) => {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-pair-bridge-key': PAIR_BRIDGE_KEY },
           body: JSON.stringify({ phoneNumber }),
-          signal: AbortSignal.timeout(18000)
+          signal: AbortSignal.timeout(65000)
         });
         const j = await r.json().catch(() => ({}));
         if (r.status === 409 && j.code === 'ALREADY_CONNECTED') { upstream = r; data = j; usedEngine = base; break; }
