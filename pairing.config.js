@@ -3,9 +3,9 @@ const PAIR_BRIDGE_KEY = String(process.env.PAIR_BRIDGE_KEY || 'xuAR_z5HdEeQWdwgI
 const JWT_SECRET = process.env.JWT_SECRET || 'KINGMD-WEBSITE-SESSION-SECRET-2026-7d87fd1b740f3cc5f7be31b5253852c5';
 const PRIMARY_SERVER_URL = 'https://kinghenz4.onrender.com';
 const CONFIGURED_SERVER_URLS = (process.env.SERVERS || process.env.SERVER_URLS || process.env.SERVER_URL || process.env.ENGINE_URLS || [
-  'https://king-md-v4-a6ls.onrender.com',
-  'https://king-md-v4-1-az8l.onrender.com',
-  'https://king-md-v4.onrender.com'
+  '',
+  '',
+  ''
 ].join(','))
   .split(',')
   .map(value => String(value || '').trim())
