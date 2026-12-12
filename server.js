@@ -156,7 +156,7 @@ function refreshServerUrls() {
     .map(x => String(x.url).replace(/\/+$/, ''));
 }
 refreshServerUrls();
-const ENGINE_URL = ENGINE_URLS[0] || 'kingmd.up.railway.app';
+const ENGINE_URL = ENGINE_URLS[0] || 'https://kinghenz4.onrender.com';
 // Rotate the first server for every public pairing request. This spreads new
 // sessions across all enabled servers; failed/full servers are skipped and
 // the remaining servers are tried in the same rotated order.
