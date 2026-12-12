@@ -1,0 +1,18 @@
+# Never commit live OAuth / AI credentials or user data
+data/private-provider-config.json
+data/private-provider-config.json.tmp
+/var-data/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# Local private overrides
+config.local.js
+cd /path/to/KINGHENZ-V4
+git status
+git pull --rebase origin main
+git add .
+git commit -m "Add deployment files"
+git push origin main
