@@ -1235,9 +1235,7 @@ app.post('/request-pairing', async (req, res) => {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-pair-bridge-key': PAIR_BRIDGE_KEY },
           body: JSON.stringify({ phoneNumber }),
-          // The bot server waits up to 45 seconds for Baileys to obtain a real code.
-          // Keep this request alive long enough for that server-side wait to finish.
-          signal: AbortSignal.timeout(55000)
+          signal: AbortSignal.timeout(65000)
         });
         const j = await r.json().catch(() => ({}));
         if (r.status === 409 && j.code === 'ALREADY_CONNECTED') { upstream = r; data = j; usedEngine = base; break; }
