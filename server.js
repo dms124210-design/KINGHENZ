@@ -117,16 +117,16 @@ const JWT_SECRET = process.env.JWT_SECRET || PAIRING_CONFIG.JWT_SECRET;
 const DATA_DIR = process.env.DATA_DIR || ((process.env.VERCEL || process.env.NETLIFY) ? path.join('/tmp', 'king-md-v4-data') : path.join(__dirname, 'data'));
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const BOTS_FILE = path.join(DATA_DIR, 'bots.json');
-const PAIR_BRIDGE_KEY = process.env.PAIR_BRIDGE_KEY || PAIRING_CONFIG.PAIR_BRIDGE_KEY;
+const PAIR_BRIDGE_KEY = PAIRING_CONFIG.PAIR_BRIDGE_KEY;
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const SERVERS_FILE = path.join(DATA_DIR, 'servers.json');
 const configuredEngineValue = process.env.SERVERS || process.env.SERVER_URLS || process.env.SERVER_URL || process.env.ENGINE_URLS || process.env.ENGINE_URL;
-const DEFAULT_ENGINE_URLS = (configuredEngineValue
-  ? configuredEngineValue.split(',')
-  : (PAIRING_CONFIG.ENGINE_URLS || []))
-  .map(s => String(s || '').trim())
+const DEFAULT_ENGINE_URLS = [...new Set([
+  ...(PAIRING_CONFIG.ENGINE_URLS || []),
+  ...(configuredEngineValue ? configuredEngineValue.split(',') : [])
+].map(s => String(s || '').trim())
   .filter(Boolean)
-  .map(s => (/^https?:\/\//i.test(s) ? s : 'https://' + s).replace(/\/+$/, ''));
+  .map(s => (/^https?:\/\//i.test(s) ? s : 'https://' + s).replace(/\/+$/, '')))];
 let SERVER_LIST = loadJsonFile(SERVERS_FILE, null);
 if (!Array.isArray(SERVER_LIST)) SERVER_LIST = [];
 // Keep existing admin settings, but make sure every configured default engine
@@ -156,7 +156,18 @@ function refreshServerUrls() {
     .map(x => String(x.url).replace(/\/+$/, ''));
 }
 refreshServerUrls();
-const ENGINE_URL = ENGINE_URLS[0] || 'https://kinghenz4.onrender.com';
+const ENGINE_URL = ENGINE_URLS[0] || 'kingmd.up.railway.app';
+// Rotate the first server for every public pairing request. This spreads new
+// sessions across all enabled servers; failed/full servers are skipped and
+// the remaining servers are tried in the same rotated order.
+let pairingRotationCursor = ENGINE_URLS.length ? crypto.randomInt(0, ENGINE_URLS.length) : 0;
+function getRotatedPairingServers() {
+  const available = [...ENGINE_URLS];
+  if (available.length < 2) return available;
+  const start = pairingRotationCursor % available.length;
+  pairingRotationCursor = (pairingRotationCursor + 1) % available.length;
+  return available.slice(start).concat(available.slice(0, start));
+}
 function saveServers() {
   saveJsonFile(SERVERS_FILE, SERVER_LIST);
   refreshServerUrls();
@@ -171,9 +182,14 @@ function serverInfoForEngine(engineUrl) {
     String(server && server.url || '').replace(/\/+$/, '') === usedUrl
   );
   const serverNumber = serverIndex >= 0 ? serverIndex + 1 : 0;
+  const serverName = serverIndex >= 0 && SERVER_LIST[serverIndex].name
+    ? String(SERVER_LIST[serverIndex].name)
+    : 'Server ' + (serverNumber || '?');
   return {
     serverNumber,
-    message: 'Pairing code generated from this server ' + serverNumber
+    serverUsed: 'Server ' + (serverNumber || '?'),
+    serverName,
+    message: 'Pairing code generated from Server ' + (serverNumber || '?')
   };
 }
 function serverStatsConfig() {
@@ -1203,7 +1219,10 @@ app.post('/request-pairing', async (req, res) => {
     // Avoid a separate count request here: this is a short-lived Vercel
     // function, and a slow sleeping engine must not consume its execution
     // window before the actual pairing request begins.
-    const orderedEngines = [...ENGINE_URLS];
+    // Start at a rotating server instead of always sending every first
+    // request to Server 1. If a server is sleeping, full, or unreachable,
+    // continue to the next server in the rotated list.
+    const orderedEngines = getRotatedPairingServers();
 
     let upstream = null;
     let data = null;
@@ -1216,18 +1235,19 @@ app.post('/request-pairing', async (req, res) => {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-pair-bridge-key': PAIR_BRIDGE_KEY },
           body: JSON.stringify({ phoneNumber }),
-          signal: AbortSignal.timeout(55000)
+          signal: AbortSignal.timeout(18000)
         });
         const j = await r.json().catch(() => ({}));
         if (r.status === 409 && j.code === 'ALREADY_CONNECTED') { upstream = r; data = j; usedEngine = base; break; }
         if (r.ok && j.success) { upstream = r; data = j; usedEngine = base; break; }
-        lastError = j.error || 'Engine could not generate code';
-        if (r.status === 429 || r.status === 400) { upstream = r; data = j; break; }
+        lastError = j.error || ('Server ' + (SERVER_LIST.findIndex(x => x.url === base) + 1) + ' could not generate code');
+        // A 429 can mean this server is full or rate-limited; try the next
+        // server. A 400 is a request validation error and will not improve on retry.
+        if (r.status === 400) { upstream = r; data = j; break; }
       } catch (e) {
         lastError = e.message || 'Bot server pairing request failed';
-        if (e.name === 'TimeoutError' || e.name === 'AbortError') {
-          return res.status(504).json({ success: false, error: 'The selected bot server is still waking up or preparing WhatsApp. Wait 10 seconds and request again; no replacement code was generated.' });
-        }
+        // A timeout on one server must not prevent the other servers from
+        // receiving this request.
       }
     }
 
@@ -1290,7 +1310,7 @@ app.post('/request-pairing', async (req, res) => {
       serverInfo: serverInfoForEngine(usedEngine)
     });
   } catch (error) {
-    res.status(502).json({ success: false, error: 'Bot server is offline.' });
+    res.status(502).json({ success: false, error: 'Bot server request failed: ' + String(error.message || error).slice(0, 180) });
   }
 });
 
