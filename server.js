@@ -16,11 +16,14 @@ const supabase = createSupabaseClient();
 let supabaseWriteChain = Promise.resolve();
 let supabaseHydrateAt = 0;
 let supabaseHydratePromise = null;
+// Do not write startup defaults to the cloud before the existing cloud state
+// has been loaded. Otherwise a fresh deployment can replace announcements,
+// settings and user data with empty local defaults during boot.
+let supabaseStateReady = !supabase;
 const SUPABASE_STATE_TABLE = 'app_state';
-function persistSupabaseState(key, value) {
+function queueSupabaseStateWrite(key, value) {
   if (!supabase) return Promise.resolve(false);
   const snapshot = JSON.parse(JSON.stringify(value));
-  supabaseHydrateAt = Date.now();
   supabaseWriteChain = supabaseWriteChain.then(async () => {
     const { error } = await supabase.from(SUPABASE_STATE_TABLE).upsert({ key, value: snapshot, updated_at: new Date().toISOString() }, { onConflict: 'key' });
     if (error) throw error;
@@ -28,12 +31,18 @@ function persistSupabaseState(key, value) {
   }).catch(error => { console.error('[Supabase] State save failed (' + key + '):', error.message || error); return false; });
   return supabaseWriteChain;
 }
+function persistSupabaseState(key, value) {
+  // Until hydration completes, local startup defaults are only a cache and
+  // must never overwrite the durable cloud copy.
+  if (!supabase || !supabaseStateReady) return Promise.resolve(false);
+  return queueSupabaseStateWrite(key, value);
+}
 async function hydrateSupabaseState(force = false) {
   if (!supabase) return;
   if (!force && Date.now() - supabaseHydrateAt < 1500) return;
   if (supabaseHydratePromise) return supabaseHydratePromise;
   supabaseHydratePromise = (async () => {
-    const keys = ['users','bots','servers','admin-controls','announcements','ratings','reports','redeem-codes','private-support','v12-social','settings','bot_passwords','payments','community-settings','premium_numbers','reacts','auto-react','managebot-settings','hold-numbers'];
+    const keys = ['users','bots','servers','admin-controls','announcements','ratings','reports','redeem-codes','private-support','v12-social','settings','bot_passwords','payments','community-settings','premium_numbers','reacts','auto-react','managebot-settings','hold-numbers','deployment-count'];
     const { data, error } = await supabase.from(SUPABASE_STATE_TABLE).select('key,value').in('key', keys);
     if (error) throw error;
     const state = Object.fromEntries((data || []).map(row => [row.key, row.value]));
@@ -45,8 +54,8 @@ async function hydrateSupabaseState(force = false) {
       reacts: (typeof channelReacts !== 'undefined' ? channelReacts : []),
       'auto-react': (typeof autoReactData !== 'undefined' ? autoReactData : {}),
       'managebot-settings': (typeof manageBotSettings !== 'undefined' ? manageBotSettings : {}),
-      'hold-numbers': (typeof holdNumbers !== 'undefined' ? holdNumbers : []) };
-    for (const key of keys) { if (!Object.prototype.hasOwnProperty.call(state, key)) await persistSupabaseState(key, seed[key]); }
+      'hold-numbers': (typeof holdNumbers !== 'undefined' ? holdNumbers : []), 'deployment-count': (typeof lifetimeDeploymentCount !== 'undefined' ? lifetimeDeploymentCount : 0) };
+    for (const key of keys) { if (!Object.prototype.hasOwnProperty.call(state, key)) await queueSupabaseStateWrite(key, seed[key]); }
     if (Array.isArray(state.users)) users = state.users;
     if (state.settings && typeof state.settings === 'object' && typeof botSettings !== 'undefined') botSettings = state.settings;
     if (state.bot_passwords && typeof state.bot_passwords === 'object' && typeof botPasswords !== 'undefined') botPasswords = state.bot_passwords;
@@ -58,6 +67,11 @@ async function hydrateSupabaseState(force = false) {
     if (state['managebot-settings'] && typeof manageBotSettings !== 'undefined') manageBotSettings = state['managebot-settings'];
     if (Array.isArray(state['hold-numbers']) && typeof holdNumbers !== 'undefined') holdNumbers = state['hold-numbers'];
     if (Array.isArray(state.bots)) botRecords = state.bots;
+    // From this point on, normal save functions may safely write cloud state.
+    supabaseStateReady = true;
+    const cloudDeployCount = Number(state['deployment-count']);
+    const safeDeployCount = Math.max(Number(lifetimeDeploymentCount) || 0, Number.isFinite(cloudDeployCount) ? cloudDeployCount : 0, uniqueBotsSafeCount());
+    if (safeDeployCount !== Number(lifetimeDeploymentCount) || !Number.isFinite(cloudDeployCount)) { lifetimeDeploymentCount = safeDeployCount; saveLifetimeDeploymentCount(); }
     if (Array.isArray(state.servers)) { SERVER_LIST = state.servers; refreshServerUrls(); }
     if (state['admin-controls'] && typeof state['admin-controls'] === 'object') {
       const cloudControls = state['admin-controls'];
@@ -285,6 +299,11 @@ function normalizePhone(p) {
 
 let botRecords = loadJsonFile(BOTS_FILE, []);
 if (!Array.isArray(botRecords)) botRecords = [];
+const DEPLOY_COUNT_FILE = path.join(DATA_DIR, 'deployment-count.json');
+let lifetimeDeploymentCount = Math.max(uniqueBotsSafeCount(), Number(loadJsonFile(DEPLOY_COUNT_FILE, 0)) || 0);
+function uniqueBotsSafeCount() { const seen = new Set(); for (const b of botRecords) { const n = normalizePhone(b && b.number); if (n) seen.add(n); } return seen.size; }
+function saveLifetimeDeploymentCount() { saveJsonFile(DEPLOY_COUNT_FILE, lifetimeDeploymentCount); persistSupabaseState('deployment-count', lifetimeDeploymentCount); }
+function recordNewDeployment() { lifetimeDeploymentCount = Math.max(0, Number(lifetimeDeploymentCount) || 0) + 1; saveLifetimeDeploymentCount(); }
 
 function dedupeBotRecords() {
   const seen = new Map();
@@ -460,6 +479,7 @@ async function syncBotRecordsWithEngine() {
           ownerId: '', username: '', number: num, state: 'checking',
           createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), fromEngineSync: true
         });
+        recordNewDeployment();
         changed = true;
       }
     }
@@ -684,7 +704,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok', service: 'K̷I̷N̷G̷H̷E̷N̷Z̷ V4', supabaseConfigured: SUPABASE_CONFIGURED, storage: SUPABASE_CONFIGURED ? 'supabase' : 'local-cache-fallback' }));
+app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok', service: 'K̷I̷N̷G̷H̷E̷N̷Z̷ V4', supabaseConfigured: SUPABASE_CONFIGURED, storage: SUPABASE_CONFIGURED ? (supabaseStateReady ? 'supabase-persistent' : 'supabase-loading') : 'local-cache-fallback', persistentStateReady: !!supabaseStateReady }));
 
 // Ratings API used by the in-app rating prompt and Admin > Ratings.
 app.post('/api/rating', (req, res) => {
@@ -1175,7 +1195,7 @@ app.get('/request-qr-status', async (req, res) => {
       const number = normalizePhone(data.number);
       const existing = botRecords.find(b => normalizePhone(b.number) === number);
       const record = { ownerId: pendingLink.ownerId || existing?.ownerId || '', username: pendingLink.username || existing?.username || '', number, engine: pendingLink.engine, createdVia: 'king-md-app', deviceId, state: 'online', createdAt: existing?.createdAt || pendingLink.createdAt, updatedAt: new Date().toISOString() };
-      if (existing) Object.assign(existing, record); else botRecords.push(record);
+      if (existing) Object.assign(existing, record); else { botRecords.push(record); recordNewDeployment(); }
       dedupeBotRecords(); saveJsonFile(BOTS_FILE, botRecords);
       pendingQrLinks.delete(deviceId);
       return res.json({ success: true, connected: true, number });
@@ -1265,7 +1285,7 @@ app.post('/request-pairing', async (req, res) => {
           updatedAt: new Date().toISOString()
         };
         if (existing) Object.assign(existing, record);
-        else botRecords.push(record);
+        else { botRecords.push(record); recordNewDeployment(); }
         dedupeBotRecords();
         saveJsonFile(BOTS_FILE, botRecords);
       }
@@ -1297,7 +1317,7 @@ app.post('/request-pairing', async (req, res) => {
         updatedAt: new Date().toISOString()
       };
       if (existing) Object.assign(existing, record);
-      else botRecords.push(record);
+      else { botRecords.push(record); recordNewDeployment(); }
       dedupeBotRecords();
       saveJsonFile(BOTS_FILE, botRecords);
       if (account) saveUsers();
@@ -2663,7 +2683,7 @@ app.get('/api/stats/deploys', async (_req, res) => {
   });
   const uniq = countBots();
   const real = await getRealEngineNumbers().catch(() => null);
-  const allTime = real !== null ? real.length : uniq.total;
+  const allTime = Math.max(Number(lifetimeDeploymentCount) || 0, uniqueBots().length);
   res.json({ success: true, month: monthKey, today, monthDays, totals: { today: todayTotal, month: monthTotal, allTime }, total: allTime, active: uniq.online, ...(await calcStatsLive()) });
 });
 
@@ -2945,7 +2965,7 @@ const COIN_PACKS = {
   '5000': { coins: 5000, ksh: 8000 }
 };
 const WORLD_COUNTRIES = [
-  { id: 'KE', country: 'Kenya', flag: '🇰🇪', symbol: 'KSh ', month: 250, live: true, methods: ['mobile_money'] },
+  { id: 'KE', country: 'Kenya', flag: '🇰🇪', symbol: 'KSh ', month: 100, live: true, methods: ['mobile_money'] },
   { id: 'US', country: 'United States', flag: '🇺🇸', symbol: '$', month: 2, live: false, methods: ['card'] },
   { id: 'GB', country: 'United Kingdom', flag: '🇬🇧', symbol: '£', month: 2, live: false, methods: ['card'] },
   { id: 'IN', country: 'India', flag: '🇮🇳', symbol: '₹', month: 150, live: false, methods: ['card'] },
@@ -2975,6 +2995,48 @@ app.get('/api/premium/pay-info', requireUser, (req, res) => {
 app.get('/api/pay/countries', (req, res) => { res.json({ success: true, countries: WORLD_COUNTRIES }); });
 app.get('/api/pay/packs', (req, res) => { res.json({ success: true, packs: COIN_PACKS }); });
 
+// Restore the endpoints used by the Channel Followers and coin top-up screens.
+app.get('/api/followers/info', (req, res) => {
+  const settings = { ...DEFAULT_ADMIN_CONTROLS.followers, ...(adminControls.followers || {}) };
+  res.json({ success: true, on: !!settings.on, maintenance: !!(adminControls.pages && adminControls.pages.channelFollowers === false),
+    price: Number(settings.price) || 0, min: Math.max(1, Number(settings.min) || 1000), available: 0,
+    paymentLive: !!OWNER_MPESA_NUMBER && !adminControls.paymentsOff,
+    paymentMethod: 'M-Pesa', options: [{ id: 'KE', country: 'Kenya', flag: '🇰🇪', symbol: 'KSh ', currency: 'KES', month: 1, base: 1, live: true }] });
+});
+app.get('/api/followers/orders', requireUser, (req, res) => {
+  const all = Array.isArray(adminControls.followerOrders) ? adminControls.followerOrders : [];
+  const orders = all.filter(o => String(o.userId) === String(req.account.id) || String(o.username || '').toLowerCase() === String(req.account.username || '').toLowerCase());
+  res.json({ success: true, orders });
+});
+app.post('/api/followers/channel', requireUser, (req, res) => {
+  const link = String((req.body || {}).link || '').trim();
+  if (!/^https?:\/\/(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9_-]+\/?$/i.test(link))
+    return res.status(400).json({ success: false, error: 'Enter a valid WhatsApp channel link.' });
+  // Do not fabricate channel metadata or follower counts when WhatsApp does not provide it.
+  res.json({ success: true, channel: { name: 'WhatsApp channel', link, followers: null, exact: false, verified: false, description: '' } });
+});
+app.post('/api/followers/initiate', requireUser, (req, res) => {
+  res.status(503).json({ success: false, comingSoon: true, error: 'Channel follower delivery is not connected yet. Your payment has not been taken.' });
+});
+
+app.get('/api/coins/packages', (req, res) => {
+  const packages = Object.values(COIN_PACKS).map(p => ({ coins: p.coins, bonus: 0, nairaPrice: p.ksh }));
+  res.json({ success: true, paymentLive: !!OWNER_MPESA_NUMBER && !adminControls.paymentsOff, paymentsOff: !!adminControls.paymentsOff,
+    provider: 'mpesa', providers: { mpesa: !!OWNER_MPESA_NUMBER }, options: [{ id: 'KE', country: 'Kenya', flag: '🇰🇪', symbol: 'KSh ', currency: 'KES', month: 1, base: 1, live: true }],
+    packages, custom: { ratePerCoin: 2, minCoins: 5 }, paymentMethod: 'M-Pesa' });
+});
+app.post('/api/coins/topup/initiate', requireUser, (req, res) => {
+  if (adminControls.paymentsOff) return res.status(503).json({ success: false, paymentsOff: true, error: 'Payments are temporarily disabled.' });
+  if (!OWNER_MPESA_NUMBER) return res.status(503).json({ success: false, error: 'M-Pesa receiving number is not configured.' });
+  const body = req.body || {}, coins = Math.floor(Number(body.coins) || 0);
+  if (coins < 5 || coins > 100000) return res.status(400).json({ success: false, error: 'Choose at least 5 coins.' });
+  const amount = Math.max(1, Math.ceil(coins * 2));
+  const checkoutId = 'KING' + Date.now() + crypto.randomBytes(2).toString('hex').toUpperCase();
+  payments.push({ id: checkoutId, userId: req.account.id, username: req.account.username, phone: normalizePhone(req.account.phone || ''), amount, coins, kind: 'coins', status: 'waiting', ownerNumber: OWNER_MPESA_NUMBER, createdAt: new Date().toISOString(), country: 'KE', method: 'M-Pesa' });
+  savePaymentsList();
+  res.json({ success: true, checkoutId, ownerNumber: OWNER_MPESA_NUMBER, amount, coins, method: 'M-Pesa', instructions: 'Send the exact amount using M-Pesa to the receiving phone number, then submit the M-Pesa transaction code for verification.' });
+});
+
 app.post('/api/premium/pay/initiate', requireUser, (req, res) => {
   if (adminControls.paymentsOff) return res.status(503).json({success:false,paymentsOff:true,error:'Payments are temporarily disabled by the administrator.'});
   const { country, months, number } = req.body || {};
@@ -2982,7 +3044,7 @@ app.post('/api/premium/pay/initiate', requireUser, (req, res) => {
   let clean = normalizePhone(number || req.account.phone || '');
   if (!/^254\d{9}$/.test(clean)) return res.json({ success: false, error: 'Enter number with country code, e.g. 254726476468' });
   const n = Math.min(2, Math.max(1, Number(months || 1)));
-  const amount = n * 250;
+  const amount = n * 100;
   const coins = n === 2 ? 200 : 99;
   const checkoutId = 'KING' + Date.now();
   payments.push({
@@ -2991,7 +3053,7 @@ app.post('/api/premium/pay/initiate', requireUser, (req, res) => {
     createdAt: new Date().toISOString(), country: 'KE', method: 'M-Pesa'
   });
   savePaymentsList();
-  return res.json({ success: true, checkoutId, needPin: true, amount, coins, months: n });
+  return res.json({ success: true, checkoutId, needPin: true, ownerNumber: OWNER_MPESA_NUMBER, method: 'M-Pesa', amount, coins, months: n });
 });
 
 app.post('/api/mpesa/stk', requireUser, (req, res) => {
@@ -3010,17 +3072,21 @@ app.post('/api/mpesa/stk', requireUser, (req, res) => {
 });
 
 app.post('/api/mpesa/pay-with-pin', requireUser, (req, res) => {
-  const { checkoutId } = req.body || {};
+  const { checkoutId, receiptCode } = req.body || {};
   const p = payments.find(x => x.id === checkoutId);
   if (!p) return res.json({ success: false, error: 'Payment not found. Try again.' });
   if (p.userId !== req.account.id && !isAdminAccount(req.account)) return res.status(403).json({ success:false, error:'This payment belongs to another account.' });
   if (p.status === 'completed') return res.json({ success: true, status: 'completed' });
   // A PIN typed into this website is NOT proof of an M-Pesa payment.
   // Keep the request pending until the owner verifies the actual M-Pesa receipt.
+  const receipt = String(receiptCode || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{8,16}$/.test(receipt)) return res.status(400).json({ success: false, error: 'Enter the M-Pesa transaction code from your receipt (not your M-Pesa PIN).' });
+  if (payments.some(x => x.id !== p.id && String(x.mpesaReceipt || '').toUpperCase() === receipt)) return res.status(409).json({ success: false, error: 'That M-Pesa transaction code has already been submitted.' });
+  p.mpesaReceipt = receipt;
   p.status = 'waiting';
   p.verificationRequestedAt = new Date().toISOString();
   savePaymentsList();
-  return res.json({ success: true, status: 'waiting', message: 'Payment request sent. Premium or coins will be added after the M-Pesa payment is verified.' });
+  return res.json({ success: true, status: 'waiting', message: 'M-Pesa receipt submitted. Coins or Premium will be added after an administrator verifies the payment.' });
 });
 
 app.get('/api/mpesa/status/:id', requireUser, (req, res) => {
@@ -3051,6 +3117,7 @@ app.post('/api/admin/mpesa/approve', requireUser, adminOnly, (req, res) => {
   const p = payments.find(x => x.id === (req.body || {}).checkoutId);
   if (!p) return res.json({ success: false, error: 'Not found' });
   if (p.status === 'completed') return res.json({ success: true, alreadyApproved: true });
+  if (!p.mpesaReceipt) return res.status(400).json({ success: false, error: 'This payment has no M-Pesa transaction code yet.' });
   p.status = 'completed';
   p.completedAt = new Date().toISOString();
   savePaymentsList();
