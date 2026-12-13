@@ -1,5 +1,7 @@
 -- Run once in Supabase Dashboard -> SQL Editor.
 -- The service-role key is used only by the server and bypasses RLS.
+-- Shared durable state for announcements, settings, users, community, payments,
+-- bot configuration and deployment history across all hosting platforms.
 create table if not exists public.app_state (
   key text primary key,
   value jsonb not null,
@@ -7,6 +9,10 @@ create table if not exists public.app_state (
 );
 
 alter table public.app_state enable row level security;
+
+-- Make sure the server-side secret/service role can access the state table.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table public.app_state to service_role;
 
 -- Intentionally no anon/authenticated policies. Only the server-side
 -- service-role key may read or write this table.
@@ -73,3 +79,15 @@ $$;
 
 revoke all on function public.bump_king_md_version() from public, anon, authenticated;
 grant execute on function public.bump_king_md_version() to service_role;
+
+
+-- Durable profile avatars and cover images. Files are uploaded only by the
+-- server-side service-role client; public read URLs let profile cards render
+-- without depending on a host's temporary filesystem.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('kinghenz-media', 'kinghenz-media', true, 7340032,
+        array['image/jpeg','image/png','image/webp','image/gif'])
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
