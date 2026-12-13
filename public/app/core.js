@@ -449,7 +449,7 @@
     u = u || {}; var f = (u.firstName || u.username || '?')[0] || '?';
     var letter = KM.esc(String(f).toUpperCase());
     var photo = u.photo || u.avatar || '';
-    var inner = photo ? '<img src="' + KM.esc(photo) + '" alt="" onerror="this.style.display=\'none\';this.parentNode.setAttribute(\'data-photo-failed\',\'1\')">' : '';
+    var inner = photo ? '<img src="' + KM.esc(photo) + '" alt="" decoding="async" onerror="this.style.display=\'none\';this.parentNode.setAttribute(\'data-photo-failed\',\'1\')">' : '';
     return '<div class="av ' + (cls || '') + (u.isPremium ? ' prem' : '') + '">' + inner + '<span class="av-fallback">' + letter + '</span></div>';
   };
 

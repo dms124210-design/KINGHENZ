@@ -274,7 +274,7 @@
         URL.revokeObjectURL(url);
         var max = 1200, scale = Math.min(1, max / Math.max(img.width, img.height));
         var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        var ctx = c.getContext('2d'); ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
         c.toBlob(function (blob) { blob ? resolve(blob) : reject(new Error('Could not compress image')); }, 'image/jpeg', 0.82);
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Could not read image')); };

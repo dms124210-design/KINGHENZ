@@ -145,14 +145,14 @@
       if (KM.needLogin('Sign in to send a gift.')) return;
       KM.api('/api/gifts/catalog').then(function (r) {
         var gifts = r.d && r.d.gifts || []; if (!gifts.length) return KM.toast('Gifts are unavailable right now.', 'er');
-        var html = '<div class="an-gift-grid">' + gifts.map(function (g) { return '<button class="an-gift-choice tap" data-gift-id="' + esc(g.id) + '"><span>' + esc(g.emoji) + '</span><b>' + esc(g.name) + '</b><small>🪙 ' + Number(g.amount) + '</small></button>'; }).join('') + '</div><label class="fld"><span>Message (optional)</span><input class="inp" data-gift-msg maxlength="120" placeholder="Say something nice"></label>';
+        var html = '<div class="an-gift-grid">' + gifts.map(function (g) { return '<button class="an-gift-choice tap" data-gift-id="' + esc(g.id) + '"><span>' + esc(g.emoji) + '</span><b>' + esc(g.name) + '</b><small>🪙 ' + Number(g.amount) + '</small></button>'; }).join('') + '</div><p class="sub" style="text-align:center;margin:4px 0 0">Choose a gift to send it directly to this announcement.</p>';
         var sh = KM.sheet({ title: 'Gift this announcement', html: html });
         $$('[data-gift-id]', sh.el).forEach(function (choice) { choice.onclick = function () {
           var giftId = choice.dataset.giftId; choice.classList.add('busy');
-          KM.api('/api/ann/posts/' + encodeURIComponent(p.id) + '/gift', { method: 'POST', body: { giftId: giftId, message: $('[data-gift-msg]', sh.el).value.trim() } }).then(function (res) {
+          KM.api('/api/ann/posts/' + encodeURIComponent(p.id) + '/gift', { method: 'POST', body: { giftId: giftId } }).then(function (res) {
             var d = res.d || {}; if (!d.success) { choice.classList.remove('busy'); return KM.toast(d.error || 'Gift failed', 'er'); }
             sh.close(); KM.refreshUser(); KM.toast('🎁 Gift sent to the announcement author!', 'ok');
-            if (d.post) { p.giftCount = d.post.giftCount || (Number(p.giftCount || 0) + 1); var count = $('[data-gift-post] span', document.querySelector('[data-id="' + p.id + '"]')); if (count) count.textContent = N(p.giftCount); }
+            if (d.post) { p.giftCount = d.post.giftCount || (Number(p.giftCount || 0) + 1); var postEl = $$('.an-post').filter(function (node) { return String(node.dataset.id) === String(p.id); })[0]; var count = postEl && $('[data-gift-post] span', postEl); if (count) count.textContent = N(p.giftCount); }
           });
         }; });
       }).catch(function () { KM.toast('Could not load gifts', 'er'); });
