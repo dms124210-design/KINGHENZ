@@ -9,13 +9,34 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const APP_CONFIG = require('./config');
-const { createSupabaseClient, SUPABASE_CONFIGURED } = require('./supabase.config');
+const { createSupabaseClient, SUPABASE_CONFIGURED, SUPABASE_CONFIG_SOURCE } = require('./supabase.config');
 
 // Supabase is the persistent store for Vercel/serverless deployments.
 const supabase = createSupabaseClient();
+const IS_HOSTED_DEPLOYMENT = !!(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID || process.env.RENDER || process.env.VERCEL || process.env.NETLIFY);
+if (IS_HOSTED_DEPLOYMENT && !SUPABASE_CONFIGURED) {
+  throw new Error('KINGHENZ startup blocked: Supabase is required for durable accounts/settings. Set a newly rotated SUPABASE_SECRET_KEY in config.js or the deployment environment.');
+}
 let supabaseWriteChain = Promise.resolve();
 let supabaseHydrateAt = 0;
 let supabaseHydratePromise = null;
+let supabaseUsersReady = !supabase;
+let lastSupabaseError = null;
+let lastSupabaseWriteError = null;
+let supabaseMediaBucketPromise = null;
+function rememberSupabaseError(error) {
+  if (!error) { lastSupabaseError = null; return; }
+  lastSupabaseError = {
+    code: String(error.code || error.status || 'UNKNOWN').slice(0, 40),
+    message: String(error.message || 'Supabase request failed').replace(/https?:\/\/[^\s)]+/g, '[database-url]').slice(0, 240),
+    hint: String(error.hint || '').slice(0, 180)
+  };
+}
+function safeSupabaseErrorText(error) {
+  const code = String(error && (error.code || error.status) || 'UNKNOWN');
+  const message = String(error && error.message || 'Supabase request failed').replace(/https?:\/\/[^\s)]+/g, '[database-url]').slice(0, 220);
+  return message + ' [' + code + ']';
+}
 // Do not write startup defaults to the cloud before the existing cloud state
 // has been loaded. Otherwise a fresh deployment can replace announcements,
 // settings and user data with empty local defaults during boot.
@@ -27,8 +48,14 @@ function queueSupabaseStateWrite(key, value) {
   supabaseWriteChain = supabaseWriteChain.then(async () => {
     const { error } = await supabase.from(SUPABASE_STATE_TABLE).upsert({ key, value: snapshot, updated_at: new Date().toISOString() }, { onConflict: 'key' });
     if (error) throw error;
+    lastSupabaseWriteError = null;
     return true;
-  }).catch(error => { console.error('[Supabase] State save failed (' + key + '):', error.message || error); return false; });
+  }).catch(error => {
+    rememberSupabaseError(error);
+    lastSupabaseWriteError = { code: String(error.code || error.status || 'UNKNOWN').slice(0, 40), message: String(error.message || 'Supabase write failed').slice(0, 220) };
+    console.error('[Supabase] State save failed (' + key + '):', error.message || error);
+    return false;
+  });
   return supabaseWriteChain;
 }
 function persistSupabaseState(key, value) {
@@ -43,9 +70,19 @@ async function hydrateSupabaseState(force = false) {
   if (supabaseHydratePromise) return supabaseHydratePromise;
   supabaseHydratePromise = (async () => {
     const keys = ['users','bots','servers','admin-controls','announcements','ratings','reports','redeem-codes','private-support','v12-social','settings','bot_passwords','payments','community-settings','premium_numbers','reacts','auto-react','managebot-settings','hold-numbers','deployment-count'];
-    const { data, error } = await supabase.from(SUPABASE_STATE_TABLE).select('key,value').in('key', keys);
-    if (error) throw error;
-    const state = Object.fromEntries((data || []).map(row => [row.key, row.value]));
+    let { data, error } = await supabase.from(SUPABASE_STATE_TABLE).select('key,value').in('key', keys);
+    // Some PostgREST versions reject a large encoded IN filter. Retry with a
+    // plain table read (the shared state table is deliberately small) before
+    // declaring the account store unavailable.
+    if (error) {
+      const retry = await supabase.from(SUPABASE_STATE_TABLE).select('key,value');
+      if (retry.error) { rememberSupabaseError(retry.error); throw retry.error; }
+      data = retry.data;
+      error = null;
+    }
+    rememberSupabaseError(null);
+    const allowedKeys = new Set(keys);
+    const state = Object.fromEntries((data || []).filter(row => row && allowedKeys.has(row.key)).map(row => [row.key, row.value]));
     // First deployment migration: seed Supabase from existing local JSON state only
     // when a key does not yet exist. Existing cloud data is never overwritten here.
     const seed = { users, bots: botRecords, servers: SERVER_LIST, 'admin-controls': adminControls, announcements, ratings: siteRatings, reports: supportReports, 'redeem-codes': redeemCodes, 'private-support': privateSupport, 'v12-social': (typeof v12Data !== 'undefined' ? v12Data : { posts: [], aiChats: {}, adminChats: {}, gifts: [] }), settings: (typeof botSettings !== 'undefined' ? botSettings : {}), bot_passwords: (typeof botPasswords !== 'undefined' ? botPasswords : {}), payments: (typeof payments !== 'undefined' ? payments : []),
@@ -55,7 +92,14 @@ async function hydrateSupabaseState(force = false) {
       'auto-react': (typeof autoReactData !== 'undefined' ? autoReactData : {}),
       'managebot-settings': (typeof manageBotSettings !== 'undefined' ? manageBotSettings : {}),
       'hold-numbers': (typeof holdNumbers !== 'undefined' ? holdNumbers : []), 'deployment-count': (typeof lifetimeDeploymentCount !== 'undefined' ? lifetimeDeploymentCount : 0) };
-    for (const key of keys) { if (!Object.prototype.hasOwnProperty.call(state, key)) await queueSupabaseStateWrite(key, seed[key]); }
+    for (const key of keys) {
+      if (Object.prototype.hasOwnProperty.call(state, key)) continue;
+      // Never create an empty cloud users row when this host has no local cache.
+      // It can hide an existing legacy account store and make recovery harder.
+      if (key === 'users' && (!Array.isArray(seed.users) || seed.users.length === 0)) continue;
+      const seeded = await queueSupabaseStateWrite(key, seed[key]);
+      if (!seeded) throw new Error('Supabase could not initialize the app_state record: ' + key + (lastSupabaseWriteError ? ' (' + lastSupabaseWriteError.code + ')' : ''));
+    }
     if (Array.isArray(state.users)) {
       // A blank cloud row must not erase valid users from the host's existing
       // durable/local cache. Merge by stable account ID when both copies exist.
@@ -91,6 +135,7 @@ async function hydrateSupabaseState(force = false) {
     if (Array.isArray(state.bots)) botRecords = state.bots;
     // From this point on, normal save functions may safely write cloud state.
     supabaseStateReady = true;
+    supabaseUsersReady = true;
     const cloudDeployCount = Number(state['deployment-count']);
     const safeDeployCount = Math.max(Number(lifetimeDeploymentCount) || 0, Number.isFinite(cloudDeployCount) ? cloudDeployCount : 0, uniqueBotsSafeCount());
     if (safeDeployCount !== Number(lifetimeDeploymentCount) || !Number.isFinite(cloudDeployCount)) { lifetimeDeploymentCount = safeDeployCount; saveLifetimeDeploymentCount(); }
@@ -122,7 +167,7 @@ async function hydrateSupabaseState(force = false) {
       v12Data.gifts = Array.isArray(state['v12-social'].gifts) ? state['v12-social'].gifts : [];
     }
     supabaseHydrateAt = Date.now();
-  })().finally(() => { supabaseHydratePromise = null; });
+  })().catch(error => { rememberSupabaseError(error); throw error; }).finally(() => { supabaseHydratePromise = null; });
   return supabaseHydratePromise;
 }
 
@@ -148,6 +193,8 @@ try {
 }
 const APP_URL = (process.env.APP_URL || OAUTH_FILE_CONFIG.appUrl || 'kingmd-v4-254.up.railway.app').replace(/\/+$/, '');
 const JWT_SECRET = process.env.JWT_SECRET || PAIRING_CONFIG.JWT_SECRET;
+if (!JWT_SECRET) throw new Error('KINGHENZ startup blocked: set a stable JWT_SECRET in config.js or the deployment environment before starting.');
+if (!PAIRING_CONFIG.PAIR_BRIDGE_KEY) throw new Error('KINGHENZ startup blocked: set a new PAIR_BRIDGE_KEY in config.js and match it in the bot-engine deployment.');
 // Vercel functions are read-only except for /tmp. Local JSON is only a cache;
 // Supabase is the shared persistent store when configured.
 const DATA_DIR = process.env.DATA_DIR || ((process.env.VERCEL || process.env.NETLIFY) ? path.join('/tmp', 'king-md-v4-data') : path.join(__dirname, 'data'));
@@ -234,7 +281,7 @@ function serverStatsConfig() {
 }
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 7 * 1024 * 1024 }, fileFilter: (req, file, cb) => { cb(null, /^image\/(png|jpe?g|webp|gif)$/i.test(file.mimetype)); } });
-const SECRET = JWT_SECRET || crypto.randomBytes(48).toString('hex');
+const SECRET = JWT_SECRET;
 
 const SLOTS_PER_SERVER = Number(process.env.SLOTS_PER_SERVER || 15);
 
@@ -256,8 +303,9 @@ function saveJsonFile(file, value) {
   // Keep the local JSON as a development cache; Supabase is authoritative on Vercel.
   if (supabase) {
     const key = path.basename(file, '.json');
-    persistSupabaseState(key, value);
+    return persistSupabaseState(key, value);
   }
+  return Promise.resolve(true);
 }
 
 // Persistent owner controls used by Admin → Page Management.
@@ -573,7 +621,7 @@ function saveUsers() {
   } catch (error) {
     console.warn('[storage] Local user cache is unavailable:', error.message || error);
   }
-  if (supabase) return persistSupabaseState('users', snapshot);
+  if (supabase) return (supabaseStateReady || supabaseUsersReady) ? queueSupabaseStateWrite('users', snapshot) : Promise.resolve(false);
   return usersWriteChain;
 }
 
@@ -701,10 +749,13 @@ app.use(async (req, res, next) => {
     next();
   } catch (error) {
     console.error('[Supabase] State load failed:', error.message || error);
-    // Authentication must not continue against an empty per-instance cache on
-    // Vercel: doing so can create duplicate users or reject valid existing users.
-    if (/^\/api\/auth\/(register|login|check-email)/.test(req.path) && (process.env.VERCEL || process.env.NETLIFY)) {
-      return res.status(503).json({ success: false, error: 'Account storage is temporarily unavailable. Please check the Supabase connection and try again.' });
+    // Never serve defaults or accept mutations as if they were durable while
+    // Supabase is configured but unavailable. This prevents users/settings/
+    // announcements from being silently written only to an ephemeral cache.
+    const diagnosticRoute = req.path === '/api/health' || req.path === '/api/admin/storage-status';
+    if (supabase && !diagnosticRoute && (req.path.startsWith('/api/') || req.path === '/sessions')) {
+      const detail = lastSupabaseError ? safeSupabaseErrorText(lastSupabaseError) : safeSupabaseErrorText(error);
+      return res.status(503).json({ success: false, error: 'Persistent Supabase storage is unavailable; no app data was changed. ' + detail, storageUnavailable: true });
     }
     next();
   }
@@ -726,7 +777,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok', service: 'K̷I̷N̷G̷H̷E̷N̷Z̷ V4', supabaseConfigured: SUPABASE_CONFIGURED, storage: SUPABASE_CONFIGURED ? (supabaseStateReady ? 'supabase-persistent' : 'supabase-loading') : 'local-cache-fallback', persistentStateReady: !!supabaseStateReady }));
+app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok', service: 'K̷I̷N̷G̷H̷E̷N̷Z̷ V4', supabaseConfigured: SUPABASE_CONFIGURED, configSource: SUPABASE_CONFIG_SOURCE, storage: SUPABASE_CONFIGURED ? (supabaseStateReady ? 'supabase-persistent' : 'supabase-loading-or-error') : 'local-cache-fallback', persistentStateReady: !!supabaseStateReady, writeHealthy: !lastSupabaseWriteError, storageError: lastSupabaseError ? { code: lastSupabaseError.code, message: lastSupabaseError.message } : null }));
 
 // Ratings API used by the in-app rating prompt and Admin > Ratings.
 app.post('/api/rating', (req, res) => {
@@ -1090,8 +1141,9 @@ function loadSettings() {
 }
 
 function saveSettingsFile() {
-  try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(botSettings, null, 2)); } catch (_) {}
-  if (supabase) persistSupabaseState('settings', botSettings);
+  try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(botSettings, null, 2)); } catch (error) { console.warn('[storage] Settings cache write failed:', error.message || error); }
+  if (supabase) return persistSupabaseState('settings', botSettings);
+  return Promise.resolve(true);
 }
 
 let botSettings = loadSettings();
@@ -1104,8 +1156,9 @@ function loadBotPass() {
 }
 
 function saveBotPass() {
-  try { fs.writeFileSync(BOT_PASS_FILE, JSON.stringify(botPasswords, null, 2)); } catch (_) {}
-  if (supabase) persistSupabaseState('bot_passwords', botPasswords);
+  try { fs.writeFileSync(BOT_PASS_FILE, JSON.stringify(botPasswords, null, 2)); } catch (error) { console.warn('[storage] Bot password cache write failed:', error.message || error); }
+  if (supabase) return persistSupabaseState('bot_passwords', botPasswords);
+  return Promise.resolve(true);
 }
 
 let botPasswords = loadBotPass();
@@ -1663,6 +1716,52 @@ app.post('/api/onboarding/complete', upload.single('photo'), async (req, res) =>
   res.json({ success: true, token: tokenFor(u), signupBonusCoins: owner ? 9999 : 3, numberLinked: false });
 });
 
+// Persist profile and cover images in Supabase Storage so they survive host redeploys.
+// The JSON user record stores only the stable public URL, not a large base64 image.
+const PROFILE_MEDIA_BUCKET = 'kinghenz-media';
+async function ensureProfileMediaBucket() {
+  if (!supabase) return false;
+  if (!supabaseMediaBucketPromise) {
+    supabaseMediaBucketPromise = (async () => {
+      const { data, error } = await supabase.storage.getBucket(PROFILE_MEDIA_BUCKET);
+      if (!error && data) {
+        if (data.public !== true && typeof supabase.storage.updateBucket === 'function') {
+          const updated = await supabase.storage.updateBucket(PROFILE_MEDIA_BUCKET, {
+            public: true, fileSizeLimit: 7 * 1024 * 1024,
+            allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+          });
+          if (updated.error) throw updated.error;
+        }
+        return true;
+      }
+      const created = await supabase.storage.createBucket(PROFILE_MEDIA_BUCKET, {
+        public: true, fileSizeLimit: 7 * 1024 * 1024,
+        allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+      });
+      if (created.error && !/already exists|duplicate/i.test(String(created.error.message || ''))) throw created.error;
+      return true;
+    })().catch(error => { supabaseMediaBucketPromise = null; throw error; });
+  }
+  return supabaseMediaBucketPromise;
+}
+async function persistProfileMedia(userId, kind, file) {
+  if (!file || !file.buffer) throw new Error('The selected image could not be read.');
+  if (!supabase) return 'data:' + file.mimetype + ';base64,' + file.buffer.toString('base64');
+  if (!supabaseStateReady) throw new Error('The Supabase database is still loading. Please try again in a moment.');
+  await ensureProfileMediaBucket();
+  const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[file.mimetype] || 'jpg';
+  const safeUser = String(userId || 'user').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const objectPath = kind + '/' + safeUser + '/' + Date.now() + '-' + crypto.randomBytes(5).toString('hex') + '.' + ext;
+  const { error } = await supabase.storage.from(PROFILE_MEDIA_BUCKET).upload(objectPath, file.buffer, {
+    contentType: file.mimetype, upsert: true, cacheControl: '31536000'
+  });
+  if (error) throw error;
+  const result = supabase.storage.from(PROFILE_MEDIA_BUCKET).getPublicUrl(objectPath);
+  const publicUrl = result && result.data && result.data.publicUrl;
+  if (!publicUrl) throw new Error('Supabase Storage did not return an image URL.');
+  return publicUrl;
+}
+
 // ===== PROFILE =====
 app.post('/api/profile/edit', requireUser, (req, res) => {
   const u = req.account;
@@ -1699,21 +1798,36 @@ app.post('/api/profile/privacy', requireUser, (req, res) => {
   res.json({ success: true });
 });
 
-app.post('/api/profile/photo', requireUser, upload.single('photo'), (req, res) => {
-  if (!req.file) return res.json({ success: false, error: 'Choose an image first.' });
-  const url = 'data:' + req.file.mimetype + ';base64,' + req.file.buffer.toString('base64');
-  req.account.photo = url;
-  req.account.avatar = url;
-  saveUsers();
-  res.json({ success: true, photo: url, avatar: url });
+app.post('/api/profile/photo', requireUser, upload.single('photo'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ success: false, error: 'Choose an image first.' });
+  const previous = { photo: req.account.photo, avatar: req.account.avatar };
+  try {
+    const url = await persistProfileMedia(req.account.id, 'avatars', req.file);
+    req.account.photo = url; req.account.avatar = url;
+    const saved = await saveUsers();
+    if (supabase && saved !== true) throw new Error('Supabase could not save the profile image record. Check the admin storage status.');
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, photo: url, avatar: url });
+  } catch (error) {
+    req.account.photo = previous.photo || ''; req.account.avatar = previous.avatar || '';
+    return res.status(503).json({ success: false, error: 'Profile picture was not saved: ' + safeSupabaseErrorText(error) });
+  }
 });
 
-app.post('/api/profile/cover', requireUser, upload.single('cover'), (req, res) => {
-  if (!req.file) return res.json({ success: false, error: 'Choose an image first.' });
-  req.account.cover = 'data:' + req.file.mimetype + ';base64,' + req.file.buffer.toString('base64');
-  req.account.coverAt = Date.now();
-  saveUsers();
-  res.json({ success: true, coverAt: req.account.coverAt });
+app.post('/api/profile/cover', requireUser, upload.single('cover'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ success: false, error: 'Choose an image first.' });
+  const previous = { cover: req.account.cover, coverAt: req.account.coverAt };
+  try {
+    req.account.cover = await persistProfileMedia(req.account.id, 'covers', req.file);
+    req.account.coverAt = Date.now();
+    const saved = await saveUsers();
+    if (supabase && saved !== true) throw new Error('Supabase could not save the cover image record. Check the admin storage status.');
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, coverAt: req.account.coverAt });
+  } catch (error) {
+    req.account.cover = previous.cover || ''; req.account.coverAt = previous.coverAt || 0;
+    return res.status(503).json({ success: false, error: 'Cover picture was not saved: ' + safeSupabaseErrorText(error) });
+  }
 });
 
 app.post('/api/profile/cover/remove', requireUser, (req, res) => { req.account.cover = ''; req.account.coverAt = 0; saveUsers(); res.json({ success: true }); });
@@ -2560,19 +2674,95 @@ app.post('/api/admin/monitoring/purge-dead', requireUser, adminOnly, async (req,
   }
 });
 
+// Admin-only storage diagnostics: never returns credentials or account contents.
+app.get('/api/admin/storage-status', requireUser, adminOnly, async (req, res) => {
+  const result = {
+    supabaseConfigured: SUPABASE_CONFIGURED,
+    configSource: SUPABASE_CONFIG_SOURCE,
+    stateReady: !!supabaseStateReady,
+    localUsers: Array.isArray(users) ? users.length : 0,
+    appStateAccessible: false,
+    cloudUsersPresent: false,
+    cloudUsersCount: 0,
+    writeHealthy: !lastSupabaseWriteError,
+    lastWriteError: lastSupabaseWriteError,
+    error: null,
+    lastHydrationError: lastSupabaseError
+  };
+  if (!supabase) {
+    result.error = 'Supabase client is not configured on this server.';
+    return res.status(503).json({ success: false, ...result });
+  }
+  try {
+    const { data, error } = await supabase.from(SUPABASE_STATE_TABLE)
+      .select('value').eq('key', 'users').maybeSingle();
+    if (error) throw error;
+    result.appStateAccessible = true;
+    const cloudUsers = Array.isArray(data && data.value) ? data.value
+      : (data && data.value && Array.isArray(data.value.users) ? data.value.users : []);
+    result.cloudUsersPresent = !!data;
+    result.cloudUsersCount = cloudUsers.length;
+    return res.json({ success: true, ...result });
+  } catch (error) {
+    rememberSupabaseError(error);
+    result.error = safeSupabaseErrorText(error);
+    result.errorHint = String(error.hint || '').slice(0, 180);
+    return res.status(503).json({ success: false, ...result });
+  }
+});
+
 // ===== ADMIN USERS =====
 app.get('/api/admin/users', requireUser, adminOnly, async (req, res) => {
-  // On a host restart, re-read the persistent local cache and force one cloud
-  // refresh before presenting an empty account list to the admin.
+  if (supabase && !supabaseStateReady) {
+    const detail = lastSupabaseError ? safeSupabaseErrorText(lastSupabaseError) : 'Supabase state has not finished loading.';
+    return res.status(503).json({ success: false, error: 'User records are not available because persistent storage is not ready. ' + detail, storageUnavailable: true });
+  }
+  // Restore from the local cache first, then load the single users state row.
+  // The direct row read is a fallback if another app_state key prevents the
+  // broader shared-state hydration from completing.
+  if (!users.length && !supabase) {
+    return res.status(503).json({ success: false, error: 'This server has no Supabase connection and its local users.json cache is empty. Configure the Supabase URL and server secret, or restore the users.json backup.' });
+  }
   if (!users.length) {
     const diskUsers = loadUsers();
-    if (diskUsers.length) { users = diskUsers; if (supabase && supabaseStateReady) await persistSupabaseState('users', users); }
-    else if (supabase) {
+    if (diskUsers.length) {
+      users = diskUsers;
+      if (supabase && supabaseStateReady) await persistSupabaseState('users', users);
+    } else if (supabase) {
+      let primaryError = null;
       try { await hydrateSupabaseState(true); }
-      catch (error) { return res.status(503).json({ success: false, error: 'User records could not be loaded from the database. Check the Supabase connection and try again.' }); }
+      catch (error) { primaryError = error; rememberSupabaseError(error); }
+      if (!users.length) {
+        try {
+          const { data, error } = await supabase.from(SUPABASE_STATE_TABLE)
+            .select('value').eq('key', 'users').maybeSingle();
+          if (error) throw error;
+          supabaseUsersReady = true;
+          const cloudUsers = Array.isArray(data && data.value) ? data.value
+            : (data && data.value && Array.isArray(data.value.users) ? data.value.users : null);
+          if (cloudUsers && cloudUsers.length) {
+            users = cloudUsers;
+            supabaseUsersReady = true;
+            saveJsonFile(USERS_FILE, users);
+            rememberSupabaseError(null);
+          } else if (!primaryError) {
+            rememberSupabaseError(null);
+          }
+        } catch (error) {
+          rememberSupabaseError(error);
+          const detail = safeSupabaseErrorText(error);
+          return res.status(503).json({
+            success: false,
+            error: !SUPABASE_CONFIGURED
+              ? 'Supabase is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, or check the server-side config.js file.'
+              : 'Supabase could not read public.app_state: ' + detail + '. Confirm that database/app_state.sql has been run in the matching Supabase project.',
+            storageCode: String(error.code || error.status || 'UNKNOWN')
+          });
+        }
+      }
     }
   }
-  if (!users.length) return res.status(503).json({ success: false, error: 'The user database returned no account records. Your signed-in session is still active, but the saved user records need to be restored from the database backup.' });
+  if (!users.length) return res.status(503).json({ success: false, error: 'The database connection succeeded, but no saved users were found in app_state (key: users). Restore users.json or the users backup; do not create a new empty users list.' });
   const q = String(req.query.search || '').toLowerCase();
   const found = users.filter(u => !q || [u.username, u.email, u.phone].some(v => String(v || '').toLowerCase().includes(q)));
   res.json({
