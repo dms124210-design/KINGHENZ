@@ -777,6 +777,15 @@ body.on-community .ann-fab,body.inst-open .ann-fab,body.bn-open .ann-fab,body.ad
 .ann-a.pop i{animation:annPop .45s cubic-bezier(.3,1.5,.5,1)}
 @keyframes annPop{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
 .ann-views{margin-left:auto;color:var(--t2);font-size:.75rem;font-weight:700;display:flex;gap:.3rem;align-items:center}
+.ann-acts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;gap:0;width:100%;min-width:0}
+.ann-acts .ann-a{min-width:0;justify-content:center;gap:.25rem;padding:.45rem 0;font-size:.78rem;white-space:nowrap}
+.ann-acts .ann-a span{font-variant-numeric:tabular-nums}
+.ann-acts .ann-a i{font-size:.98rem}
+.ann-acts .ann-views{min-width:0;margin:0;justify-content:center;gap:.22rem;white-space:nowrap;font-size:.72rem}
+.ann-share-top{flex:none;border:0;background:transparent;color:var(--t2);font-size:1.1rem;padding:.4rem .55rem;border-radius:9px;cursor:pointer}
+.ann-share-top:active{background:var(--bgg)}
+@media(max-width:380px){.ann-acts .ann-a{font-size:.72rem}.ann-acts .ann-a i{font-size:.9rem}.ann-acts .ann-views{font-size:.68rem}}
+
 .ann-ov{position:fixed;inset:0;z-index:10050;background:rgba(10,12,24,.5);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .25s}
 .ann-ov.on{opacity:1}
 .ann-sh{width:100%;max-width:620px;max-height:88vh;background:var(--bg1);border-radius:22px 22px 0 0;border:1px solid var(--bd);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -4423,7 +4432,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
   <button class="btn bp bfw" style="margin-top:.6rem" onclick="A.closeM('celebrate')"><i class="fas fa-rocket"></i> Let's go!</button>
 </div></div>
 
-<div class="modal" id="m-gift"><div class="mc" style="max-width:440px"><button class="mc-close" onclick="A.closeM('gift')"><i class="fas fa-times"></i></button><div class="mt">🎁 Send a gift</div><div class="ms" id="giftModalSub">Choose a gift to send using your coins.</div><div class="fg" id="giftRecipientWrap"><label class="fl">Recipient username</label><input type="text" id="giftUser" class="fi" placeholder="username or @username"></div><div id="giftCatalog" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin:.7rem 0"></div><div class="fg"><label class="fl">Message (optional)</label><input type="text" id="giftMsg" class="fi" placeholder="Write a short message" maxlength="120"></div><div style="display:flex;justify-content:space-between;align-items:center;margin:.4rem 0 .8rem"><span style="color:var(--t2);font-size:.82rem">Balance: <b id="giftBalance">0</b> 🪙</span><span style="font-weight:800" id="giftSelectedCost">Select a gift</span></div><button class="btn bp bfw" id="giftSendBtn" onclick="A.sendCatalogGift(this)" disabled><i class="fas fa-gift"></i> Send Gift</button></div></div>
+<div class="modal" id="m-gift"><div class="mc" style="max-width:440px"><button class="mc-close" onclick="A.closeM('gift')"><i class="fas fa-times"></i></button><div class="mt">🎁 Send a gift</div><div class="ms" id="giftModalSub">Choose a gift to send using your coins.</div><div class="fg" id="giftRecipientWrap"><label class="fl">Recipient username</label><input type="text" id="giftUser" class="fi" placeholder="username or @username"></div><div id="giftCatalog" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem;margin:.7rem 0"></div><div class="fg" id="giftMessageWrap"><label class="fl">Message (optional)</label><input type="text" id="giftMsg" class="fi" placeholder="Write a short message" maxlength="120"></div><div style="display:flex;justify-content:space-between;align-items:center;margin:.4rem 0 .8rem"><span style="color:var(--t2);font-size:.82rem">Balance: <b id="giftBalance">0</b> 🪙</span><span style="font-weight:800" id="giftSelectedCost">Select a gift</span></div><button class="btn bp bfw" id="giftSendBtn" onclick="A.sendCatalogGift(this)" disabled><i class="fas fa-gift"></i> Send Gift</button></div></div>
 
 <div class="modal" id="m-redeemNum"><div class="mc" style="max-width:420px"><button class="mc-close" onclick="A.closeM('redeemNum')"><i class="fas fa-times"></i></button><div class="mt"><i class="fas fa-crown" style="color:#f5b417"></i> Extra Premium days</div><div class="ms" id="rnText">Which Premium number should get the days?</div><div id="rnLinked" style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.7rem .85rem;border:1px solid var(--bd);border-radius:10px;margin-bottom:.7rem"><div><small style="color:var(--t2)">Your linked number</small><div style="font-weight:800" id="rnNum"></div><small id="rnState"></small></div><button type="button" class="btn bs" style="padding:.35rem .8rem;font-size:.78rem" onclick="A.redeemNumChange()">Change</button></div><div class="fg" id="rnOther" style="display:none"><label class="fl">Premium number (with country code)</label><input type="tel" id="rnInput" class="fi" placeholder="e.g. 254726476468" inputmode="numeric"></div><button class="btn bp bfw" id="rnGo" onclick="A.redeemNumGo()"><i class="fas fa-gift"></i> Add the days</button></div></div>
 
@@ -10227,18 +10236,32 @@ const A = {
   },
 
   async uploadPhoto(input) {
-    if (!input.files[0] || !this.token) return;
-    this.toast('Uploading photo...', 'in');
-    const fd = new FormData(); fd.append('photo', input.files[0]);
+    const file = input.files && input.files[0]; input.value = '';
+    if (!file || !this.token) return;
+    this.toast('Preparing photo…', 'in');
     try {
+      const blob = await new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file), img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
+          const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(b => b ? resolve(b) : reject(new Error('Image conversion failed')), 'image/jpeg', .82);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Image could not be read')); };
+        img.src = url;
+      });
+      const fd = new FormData(); fd.append('photo', blob, 'profile.jpg');
       const res = await fetch('/api/profile/photo', { method: 'POST', headers: { 'x-auth-token': this.token }, body: fd });
       const data = await res.json();
       if (data.success) {
-        this.user.photo = data.photo; localStorage.setItem('eh_usr', JSON.stringify(this.user));
-        document.getElementById('profAv').innerHTML = `<img src="${data.photo}" alt="">`;
+        this.user.photo = data.photo; this.user.avatar = data.avatar || data.photo;
+        try { localStorage.setItem('eh_usr', JSON.stringify(this.user)); } catch (_) {}
+        const av = document.getElementById('profAv'); if (av) av.innerHTML = `<img src="${data.photo}" alt="" onerror="this.onerror=null;this.src='/logo.png'">`;
         this._updateMenu(); this.toast('Photo updated!', 'ok');
       } else this.toast(data.error || 'Upload failed', 'er');
-    } catch { this.toast('Upload failed', 'er'); }
+    } catch (e) { this.toast(e.message || 'Upload failed', 'er'); }
   },
 
   copyRef() { navigator.clipboard.writeText(`${location.origin}?ref=${this.user?.referralId}`).then(() => this.toast('Referral link copied!', 'ok')); },
@@ -10605,7 +10628,7 @@ const A = {
         URL.revokeObjectURL(url);
         const W = 960, H = 320, c = document.createElement('canvas'); c.width = W; c.height = H;
         const r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r;
-        c.getContext('2d').drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, W, H); ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
         c.toBlob(b => b ? resolve(b) : reject(new Error('x')), 'image/jpeg', 0.72);
       };
       img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('x')); };
@@ -11371,7 +11394,7 @@ const A = {
   _annCard(p) {
     const e = (x) => this._esc(x == null ? '' : String(x)), by = p.by || {}, S = this._ann, N = (x) => this._annN(x);
     return `<article class="ann-post${p.pinned ? ' pin' : ''}" data-aid="${e(p.id)}">${p.pinned ? '<div class="ann-pin"><i class="fas fa-thumbtack"></i> Pinned</div>' : ''}
-      <div class="ann-h"><span class="ann-av"><img src="${by.photo ? e(by.photo) : '/logo.png'}" alt="" onerror="this.src='/logo.png'"></span><div class="ann-who"><b>${e(by.username || 'KING MD')} ${this._vBadge ? this._vBadge(14) : ''}<span class="ann-tag">Admin</span></b><small>${this._ago(p.createdAt)}${p.editedAt ? ' · edited' : ''}</small></div>${S.canPost ? `<button class="ann-more" onclick="A.annMenu('${e(p.id)}')" aria-label="Post options"><i class="fas fa-ellipsis"></i></button>` : ''}</div>
+      <div class="ann-h"><span class="ann-av"><img src="${by.photo ? e(by.photo) : '/logo.png'}" alt="" onerror="this.onerror=null;this.src='/logo.png'"></span><div class="ann-who"><b>${e(by.username || 'KING MD')} ${this._vBadge ? this._vBadge(14) : ''}<span class="ann-tag">Admin</span></b><small>${this._ago(p.createdAt)}${p.editedAt ? ' · edited' : ''}</small></div><button class="ann-share-top" onclick="A.annShare('${e(p.id)}')" aria-label="Share announcement" title="Share"><i class="fas fa-arrow-up-from-bracket"></i></button>${S.canPost ? `<button class="ann-more" onclick="A.annMenu('${e(p.id)}')" aria-label="Post options"><i class="fas fa-ellipsis"></i></button>` : ''}</div>
       ${p.text ? `<div class="ann-tx">${this._annFmt(p.text)}</div>` : ''}
       ${p.image ? `<div class="ann-imgw"${p.imgW && p.imgH ? ` style="aspect-ratio:${p.imgW}/${p.imgH}"` : ''}><img class="ann-img" src="${e(p.image)}" alt="" loading="lazy" onclick="A.openImg(this.src)" ondblclick="A.annReact('${e(p.id)}','like',true)"></div>` : ''}
       ${p.giftCount ? `<div style="margin:.65rem 0;padding:.55rem .65rem;border:1px solid var(--bd);border-radius:12px;background:var(--bgg)"><div style="font-size:.78rem;font-weight:800;margin-bottom:.25rem">🎁 ${N(p.giftCount)} gifts · ${N(p.giftCoins)} coins</div><div style="font-size:.74rem;color:var(--t2)">${(p.topGifters||[]).map(g=>`@${e(g.username)} · ${N(g.coins)} 🪙`).join('  •  ')}</div></div>` : ''}
@@ -11380,8 +11403,7 @@ const A = {
         <button class="ann-a rp${p.reposted ? ' on' : ''}" data-k="repost" onclick="A.annReact('${e(p.id)}','repost')" title="Repost"><i class="fas fa-retweet"></i><span>${N(p.reposts)}</span></button>
         <button class="ann-a" onclick="A.annComments('${e(p.id)}')" title="Comments"><i class="far fa-comment"></i><span>${p.commentsOn ? N(p.comments) : 'Off'}</span></button>
         <button class="ann-a" onclick="A.openPostGift('${e(p.id)}')" title="Gift this announcement"><i class="fas fa-gift" style="color:#ec4899"></i><span>Gift${p.giftCount ? ' '+N(p.giftCount) : ''}</span></button>
-        <button class="ann-a" onclick="A.openGiftLeaderboard()" title="Top Rank"><i class="fas fa-trophy" style="color:#eab308"></i><span>Top Rank</span></button>
-        <button class="ann-a" onclick="A.annShare('${e(p.id)}')" title="Share"><i class="fas fa-arrow-up-from-bracket"></i></button>
+        <button class="ann-a ann-trophy" onclick="A.openGiftLeaderboard()" title="Top Rank" aria-label="Top Rank"><i class="fas fa-trophy" style="color:#eab308"></i><span>${N((p.topGifters || []).length)}</span></button>
         <span class="ann-views"><i class="far fa-eye"></i> ${N(p.views)}</span>
       </div></article>`;
   },
@@ -11516,7 +11538,7 @@ const A = {
   },
   annPickImg(inp) {
     const f = inp.files && inp.files[0]; if (!f) return; const rd = new FileReader();
-    rd.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); this._annPic = { d: c.toDataURL('image/jpeg', 0.82), w: c.width, h: c.height }; const pv = document.getElementById('annPrev'); pv.src = this._annPic.d; pv.style.display = 'block'; }; im.src = rd.result; };
+    rd.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const ctx = c.getContext('2d'); ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(im, 0, 0, c.width, c.height); this._annPic = { d: c.toDataURL('image/jpeg', 0.82), w: c.width, h: c.height }; const pv = document.getElementById('annPrev'); pv.src = this._annPic.d; pv.style.display = 'block'; }; im.src = rd.result; };
     rd.readAsDataURL(f); inp.value = '';
   },
   async annPost() {
@@ -11899,6 +11921,7 @@ const A = {
     const user=document.getElementById('giftUser'); if(user){user.value=toUsername||'';user.readOnly=!!toUsername;}
     // Community-message gifts already know their recipient: do not ask for a username.
     const recipientWrap=document.getElementById('giftRecipientWrap'); if(recipientWrap)recipientWrap.style.display=toUsername?'none':'';
+    const messageWrap=document.getElementById('giftMessageWrap'); if(messageWrap)messageWrap.style.display='';
     document.getElementById('giftMsg').value='';
     document.getElementById('giftSelectedCost').textContent='Select a gift';
     document.getElementById('giftSendBtn').disabled=true;
@@ -11911,6 +11934,7 @@ const A = {
     this._giftTargetPost=id;this._selectedCatalogGift=null;
     const user=document.getElementById('giftUser');user.value='';user.readOnly=true;user.placeholder='';
     const recipientWrap=document.getElementById('giftRecipientWrap'); if(recipientWrap)recipientWrap.style.display='none';
+    const messageWrap=document.getElementById('giftMessageWrap'); if(messageWrap)messageWrap.style.display='none';
     document.getElementById('giftMsg').value='';document.getElementById('giftSelectedCost').textContent='Select a gift';document.getElementById('giftSendBtn').disabled=true;
     document.getElementById('giftBalance').textContent=Number(this.user?.coins||0).toLocaleString();
     document.getElementById('giftModalSub').textContent='Your gift will support the author of this announcement.';
@@ -11927,7 +11951,7 @@ const A = {
 
   async sendCatalogGift(btn) {
     if(!this._selectedCatalogGift){this.toast('Choose a gift first','er');return;}
-    const toUser=document.getElementById('giftUser').value.trim(), message=document.getElementById('giftMsg').value.trim();
+    const toUser=this._giftTargetPost?'':document.getElementById('giftUser').value.trim(), message=document.getElementById('giftMsg').value.trim();
     if(!this._giftTargetPost&&!toUser){this.toast('Enter recipient username','er');return;}
     this._btnBusy(btn,true,'Sending…');
     try {
@@ -13843,7 +13867,7 @@ const A = {
       const sort = (document.getElementById('adminUserSort') || {}).value || 'newest';
       const res = await fetch(`/api/admin/users?sort=${sort}${search ? `&search=${encodeURIComponent(search)}` : ''}`, { headers: { 'x-auth-token': this.token } });
       const data = await res.json();
-      if (!data.success) { this.toast(data.error || 'Failed', 'er'); return; }
+      if (!data.success) { const count = document.getElementById('userCount'); if (count) count.textContent = '(unavailable)'; tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--wa);padding:2rem">${this._esc(data.error || 'Could not load saved user records.')}</td></tr>`; this.toast(data.error || 'Failed', 'er'); return; }
       document.getElementById('userCount').textContent = `(${data.total})`;
       tbody.innerHTML = data.users.map((u, i) => `
         <tr><td style="color:var(--t2)">${i+1}</td>
