@@ -79,15 +79,3 @@ $$;
 
 revoke all on function public.bump_king_md_version() from public, anon, authenticated;
 grant execute on function public.bump_king_md_version() to service_role;
-
-
--- Durable profile avatars and cover images. Files are uploaded only by the
--- server-side service-role client; public read URLs let profile cards render
--- without depending on a host's temporary filesystem.
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('kinghenz-media', 'kinghenz-media', true, 7340032,
-        array['image/jpeg','image/png','image/webp','image/gif'])
-on conflict (id) do update set
-  public = excluded.public,
-  file_size_limit = excluded.file_size_limit,
-  allowed_mime_types = excluded.allowed_mime_types;
