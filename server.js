@@ -56,7 +56,29 @@ async function hydrateSupabaseState(force = false) {
       'managebot-settings': (typeof manageBotSettings !== 'undefined' ? manageBotSettings : {}),
       'hold-numbers': (typeof holdNumbers !== 'undefined' ? holdNumbers : []), 'deployment-count': (typeof lifetimeDeploymentCount !== 'undefined' ? lifetimeDeploymentCount : 0) };
     for (const key of keys) { if (!Object.prototype.hasOwnProperty.call(state, key)) await queueSupabaseStateWrite(key, seed[key]); }
-    if (Array.isArray(state.users)) users = state.users;
+    if (Array.isArray(state.users)) {
+      // A blank cloud row must not erase valid users from the host's existing
+      // durable/local cache. Merge by stable account ID when both copies exist.
+      if (state.users.length) {
+        const mergedUsers = new Map();
+        for (const u of users) if (u && u.id != null) mergedUsers.set(String(u.id), u);
+        for (const u of state.users) if (u && u.id != null) {
+          const key = String(u.id), local = mergedUsers.get(key) || {}, merged = { ...local, ...u };
+          // Older/partially migrated rows may have lost image fields. Never
+          // replace a valid cached profile/cover image with an empty value.
+          for (const field of ['photo', 'avatar', 'cover']) if (!u[field] && local[field]) merged[field] = local[field];
+          if (!u.coverAt && local.coverAt) merged.coverAt = local.coverAt;
+          mergedUsers.set(key, merged);
+        }
+        users = Array.from(mergedUsers.values());
+      } else if (!users.length) {
+        users = state.users;
+      } else {
+        // Restore the non-empty local copy to Supabase rather than accepting an
+        // accidental empty users value as the new source of truth.
+        await queueSupabaseStateWrite('users', users);
+      }
+    }
     if (state.settings && typeof state.settings === 'object' && typeof botSettings !== 'undefined') botSettings = state.settings;
     if (state.bot_passwords && typeof state.bot_passwords === 'object' && typeof botPasswords !== 'undefined') botPasswords = state.bot_passwords;
     if (Array.isArray(state.payments) && typeof payments !== 'undefined') payments = state.payments;
@@ -1711,10 +1733,14 @@ app.get('/api/users/search', (req, res) => {
 
 app.get('/api/users/:username/cover', (req, res) => {
   const target = findUsername(req.params.username);
-  if (!target || !target.cover || !/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(target.cover)) return res.status(404).end();
-  const match = target.cover.match(/^data:(image\/[a-z0-9.+-]+);base64,(.*)$/i);
+  if (!target || !target.cover) return res.status(404).end();
+  if (/^https:\/\//i.test(String(target.cover))) {
+    res.set('Cache-Control', 'private, no-store, max-age=0');
+    return res.redirect(302, target.cover);
+  }
+  const match = String(target.cover).match(/^data:(image\/[a-z0-9.+-]+);base64,(.*)$/i);
   if (!match) return res.status(404).end();
-  res.set('Cache-Control', 'public, max-age=300');
+  res.set('Cache-Control', 'private, no-store, max-age=0');
   res.type(match[1]); res.send(Buffer.from(match[2], 'base64'));
 });
 
@@ -2535,7 +2561,18 @@ app.post('/api/admin/monitoring/purge-dead', requireUser, adminOnly, async (req,
 });
 
 // ===== ADMIN USERS =====
-app.get('/api/admin/users', requireUser, adminOnly, (req, res) => {
+app.get('/api/admin/users', requireUser, adminOnly, async (req, res) => {
+  // On a host restart, re-read the persistent local cache and force one cloud
+  // refresh before presenting an empty account list to the admin.
+  if (!users.length) {
+    const diskUsers = loadUsers();
+    if (diskUsers.length) { users = diskUsers; if (supabase && supabaseStateReady) await persistSupabaseState('users', users); }
+    else if (supabase) {
+      try { await hydrateSupabaseState(true); }
+      catch (error) { return res.status(503).json({ success: false, error: 'User records could not be loaded from the database. Check the Supabase connection and try again.' }); }
+    }
+  }
+  if (!users.length) return res.status(503).json({ success: false, error: 'The user database returned no account records. Your signed-in session is still active, but the saved user records need to be restored from the database backup.' });
   const q = String(req.query.search || '').toLowerCase();
   const found = users.filter(u => !q || [u.username, u.email, u.phone].some(v => String(v || '').toLowerCase().includes(q)));
   res.json({
@@ -3955,11 +3992,17 @@ app.get('/api/botsite/info', (req, res) => {
 // Existing public Announcements UI calls /api/ann/* and /api/admin/ann.
 // Reuse the persistent v12 post store so existing posts remain intact.
 function findAnnouncementAuthor(post) {
-  const authorId = post && (post.authorId != null ? post.authorId : post.userId);
+  const snapshot = post && (post.authorSnapshot || post.author || post.by) || {};
+  const authorId = post && (post.authorId != null ? post.authorId : (post.userId != null ? post.userId : (snapshot.id != null ? snapshot.id : snapshot.userId)));
   let author = authorId == null ? null : users.find(u => String(u.id != null ? u.id : (u._id != null ? u._id : u.userId)) === String(authorId));
-  const authorName = String((post && (post.authorUsername || post.authorName || (post.author && (post.author.username || post.author.name)) || (post.authorSnapshot && (post.authorSnapshot.username || post.authorSnapshot.name)))) || '').trim().toLowerCase();
+  const authorEmail = String((post && (post.authorEmail || snapshot.email)) || '').trim().toLowerCase();
+  if (!author && authorEmail) author = users.find(u => String(u.email || '').trim().toLowerCase() === authorEmail);
+  const authorName = String((post && (post.authorUsername || post.authorName || (post.author && (post.author.username || post.author.name)) || (post.authorSnapshot && (post.authorSnapshot.username || post.authorSnapshot.name)) || (post.by && post.by.username))) || '').trim().toLowerCase();
   if (!author && authorName) author = users.find(u => String(u.username || u.name || '').trim().toLowerCase() === authorName);
-  if (!author && !authorName) { const admins = users.filter(isAdminAccount); if (admins.length === 1) author = admins[0]; }
+  // Older announcements stored only a display-name snapshot. If this is the
+  // sole admin account, safely resolve that legacy post to the same owner even
+  // if their username changed after the announcement was published.
+  if (!author) { const admins = users.filter(isAdminAccount); if (admins.length === 1) author = admins[0]; }
   return author || null;
 }
 function annUiView(p, me) {
@@ -4000,7 +4043,7 @@ app.post('/api/admin/ann', requireUser, requireAnnouncementAdmin, (req, res) => 
   if (!text && !image) return res.status(400).json({ success: false, error: 'Write an announcement or add a picture.' });
   if (image && (image.length > 4_000_000 || !/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(image)))
     return res.status(400).json({ success: false, error: 'Use an image smaller than 3 MB.' });
-  const p = { id: crypto.randomUUID(), authorId: String(req.account.id), authorUsername: req.account.username || req.account.name || '', authorSnapshot: { username: req.account.username || req.account.name || 'KING MD' }, text, photo: image, imgW: Number(b.imgW)||0, imgH: Number(b.imgH)||0,
+  const p = { id: crypto.randomUUID(), authorId: String(req.account.id), authorEmail: String(req.account.email || '').toLowerCase(), authorUsername: req.account.username || req.account.name || '', authorSnapshot: { id: String(req.account.id), email: String(req.account.email || '').toLowerCase(), username: req.account.username || req.account.name || 'KING MD' }, text, photo: image, imgW: Number(b.imgW)||0, imgH: Number(b.imgH)||0,
     commentsOn: b.commentsOn !== false, createdAt: new Date().toISOString(), editedAt: null, likes: [], reposts: [], comments: [], views: 0 };
   v12Data.posts.unshift(p); v12Data.posts = v12Data.posts.slice(0, 300); saveV12();
   res.status(201).json({ success: true, post: annUiView(p, req.account) });
