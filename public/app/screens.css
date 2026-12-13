@@ -539,4 +539,7 @@ body:not(.on-tab) .an-fab,body[data-scr=chat] .an-fab,html.kb .an-fab{opacity:0;
 .an-gift-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 14px}
 .an-gift-choice{min-width:0;padding:10px 4px;border:1px solid var(--line);border-radius:14px;background:var(--s2);display:flex;flex-direction:column;align-items:center;gap:4px}
 .an-gift-choice>span{font-size:26px}.an-gift-choice b{font-size:11px;text-align:center}.an-gift-choice small{font-size:11px;color:var(--t2)}
-.an-acts{gap:2px}.an-acts .an-a{padding:7px 6px;gap:4px;font-size:12px}
+.an-acts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;width:100%;min-width:0}
+.an-acts .an-a{min-width:0;justify-content:center;padding:7px 0;gap:3px;font-size:12px;white-space:nowrap}
+.an-acts .an-views{margin:0;justify-content:center;white-space:nowrap;font-size:11px}
+@media(max-width:380px){.an-acts .an-a{font-size:11px}.an-acts .an-a .i{width:17px;height:17px}.an-acts .an-views{font-size:10px}}

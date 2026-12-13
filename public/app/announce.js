@@ -51,7 +51,7 @@
   /* ── a picture made smaller before it is sent ── */
   function shrink(file, cb) {
     var rd = new FileReader();
-    rd.onload = function () { var im = new Image(); im.onload = function () { var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', 0.82), c.width, c.height); }; im.onerror = function () { cb(null); }; im.src = rd.result; };
+    rd.onload = function () { var im = new Image(); im.onload = function () { var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); var ctx = c.getContext('2d'); ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(im, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', 0.82), c.width, c.height); }; im.onerror = function () { cb(null); }; im.src = rd.result; };
     rd.readAsDataURL(file);
   }
 

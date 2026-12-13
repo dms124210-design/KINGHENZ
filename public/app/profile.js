@@ -289,7 +289,7 @@
       img.onload = function () {
         URL.revokeObjectURL(url); var W = 960, H = 320, c = document.createElement('canvas'); c.width = W; c.height = H;
         var r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r;
-        c.getContext('2d').drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+        var ctx = c.getContext('2d'); ctx.fillStyle = '#111111'; ctx.fillRect(0, 0, W, H); ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
         c.toBlob(function (b) { b ? resolve(b) : reject(new Error('x')); }, 'image/jpeg', 0.72);
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('x')); };
