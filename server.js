@@ -178,7 +178,8 @@ try {
 } catch (err) {
   console.warn('[OAuth] oauth.config.json unavailable; using environment variables:', err.message);
 }
-const APP_URL = (process.env.APP_URL || OAUTH_FILE_CONFIG.appUrl || 'kingmd-v4-254.up.railway.app').replace(/\/+$/, '');
+const VERCEL_CONFIG = require('./vercel.config');
+const APP_URL = (process.env.APP_URL || ((process.env.VERCEL || process.env.NETLIFY) ? VERCEL_CONFIG.getVercelAppUrl() : '') || OAUTH_FILE_CONFIG.appUrl || 'kingmd-v4-254.up.railway.app').replace(/\/+$/, '');
 const JWT_SECRET = process.env.JWT_SECRET || PAIRING_CONFIG.JWT_SECRET;
 // Vercel functions are read-only except for /tmp. Local JSON is only a cache;
 // Supabase is the shared persistent store when configured.
@@ -1479,6 +1480,9 @@ app.post('/api/auth/register', async (req, res) => {
 });
 
 app.post('/api/auth/login', async (req, res) => {
+  if ((process.env.VERCEL || process.env.NETLIFY) && !supabase) {
+    return res.status(503).json({ success: false, error: 'Account storage is not configured on this deployment. Please contact the administrator.' });
+  }
   const b = req.body || {};
   const email = String(b.email || '').trim().toLowerCase();
   const password = String(b.password || '');

@@ -6,8 +6,17 @@
     },
     "api/[...path].js": {
       "maxDuration": 60
+    },
+    "api/auth/[...action].js": {
+      "maxDuration": 60
     }
   },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
+  ],
   "headers": [
     {
       "source": "/api/(.*)",
@@ -18,6 +27,5 @@
         }
       ]
     }
-  ],
-  "buildCommand": "npm run build"
+  ]
 }
