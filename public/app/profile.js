@@ -165,14 +165,14 @@
   /* gifts + redeem */
   KM.openGift = function (to) {
     if (KM.needLogin('Sign in to send a gift.')) return;
-    var sel = null, s = KM.sheet({ title: 'Send a gift', html: '<label class="fld"><span>Recipient username</span><input class="inp" data-to placeholder="username" autocapitalize="none" autocomplete="off"></label>' +
+    var sel = null, s = KM.sheet({ title: 'Send a gift', html: (to ? '<div class="note">Gift recipient: <b>@' + esc(to) + '</b></div>' : '<label class="fld"><span>Recipient username</span><input class="inp" data-to placeholder="username" autocapitalize="none" autocomplete="off"></label>') +
       '<div class="fld"><span>Amount</span><div class="chips" data-amts>' + [5, 10, 20, 50, 100].map(function (n) { return '<button type="button" class="chip tap" data-a="' + n + '"><span class="coin" style="width:18px;height:18px;font-size:7px">KM</span>' + n + '</button>'; }).join('') + '</div><input class="inp" data-amt type="number" inputmode="numeric" placeholder="Or type an amount" style="margin-top:10px"></div>' +
       '<label class="fld"><span>Message (optional)</span><input class="inp" data-msg maxlength="120" placeholder="Say something nice"></label><button class="btn block tap" data-send>' + ic('gift') + ' Send gift</button><div class="note" style="text-align:center">They have to accept it. Your balance: ' + KM.bal((KM.user && KM.user.coins) || 0) + ' coins.</div>' });
-    var b = s.el; if (to) $('[data-to]', b).value = to;
+    var b = s.el; if (to && $('[data-to]', b)) $('[data-to]', b).value = to;
     $$('[data-a]', b).forEach(function (c) { c.onclick = function () { sel = Number(c.dataset.a); $('[data-amt]', b).value = ''; $$('[data-a]', b).forEach(function (x) { x.classList.toggle('on', x === c); }); }; });
     $('[data-amt]', b).oninput = function () { sel = null; $$('[data-a]', b).forEach(function (x) { x.classList.remove('on'); }); };
     $('[data-send]', b).onclick = function (e) {
-      var btn = e.currentTarget, toU = $('[data-to]', b).value.trim().replace(/^@/, ''), amt = sel || parseInt($('[data-amt]', b).value, 10);
+      var btn = e.currentTarget, toU = to || ($('[data-to]', b) ? $('[data-to]', b).value.trim().replace(/^@/, '') : ''), amt = sel || parseInt($('[data-amt]', b).value, 10);
       if (!toU) return KM.toast('Enter recipient username', 'er'); if (!amt || amt < 1) return KM.toast('Select or enter gift amount', 'er');
       btn.classList.add('busy'); KM.api('/api/gifts/send', { method: 'POST', body: { toUsername: toU, amount: amt, message: $('[data-msg]', b).value.trim() } }).then(function (r) {
         btn.classList.remove('busy'); if (r.d.success) { s.close(); KM.toast('🎁 Sent ' + amt + ' coin' + (amt > 1 ? 's' : '') + ' to @' + toU + '! Waiting for them to accept.', 'ok'); KM.refreshUser(); } else KM.toast(r.d.error || 'Gift failed', 'er'); });
@@ -332,6 +332,16 @@
     return [u.username, u.firstName, u.lastName, u.photo && u.photo.length, u.bio, u.coins, u.hideBalance, u.isPremium, u.verified, u.isAdmin, u.accentColor, u.hasCover, u.coverAt, b.total, b.used, u.referralCount, u.unreadNotifs, u.boundNumber, u.hideFollowing, u.hideLastActive, u.scheduledDeletionAt, u.canSpin, KM.theme()].join('|');
   }
 
+  function loadGifterBadge(username, host) {
+    if (!username || !host) return;
+    KM.api('/api/gifts/summary/' + encodeURIComponent(username), { auth: false }).then(function (r) {
+      var d = r.d || {}, level = d.success && d.level ? Number(d.level.level || 1) : 0;
+      if (!level || !host.isConnected) return;
+      var av = $('.pf-av', host); if (!av || $('.pf-gifter-lv', av)) return;
+      var badge = document.createElement('span'); badge.className = 'pf-gifter-lv'; badge.textContent = 'Lv.' + level; badge.setAttribute('aria-label', 'Gifter level ' + level); av.appendChild(badge);
+    }).catch(function () {});
+  }
+
   /* ───── Profile tab (full screen, no card around it) ───── */
   KM.screen('profile', { tab: true, mount: function (scr) {
     scr.innerHTML = '<div class="body pfb tabpad"></div>'; var body = $('.body', scr), first = true, last = '';
@@ -394,7 +404,7 @@
         KM.adCard() +
         '<div class="btns" style="margin-top:22px"><button class="btn alt tap" data-logout>' + ic('logout') + ' Log out</button></div>' +
         '<div class="grp" style="margin-top:22px;border-color:rgba(239,68,68,.3)"><div class="row"><div class="rt"><b class="err">Delete my account</b><small data-delsub>' + (pending ? 'Your account will be permanently deleted on ' + KM.date(pending) + '.' : 'Permanently delete your account and all its data (7-day grace period).') + '</small></div><button class="btn danger sm tap" data-del>' + (pending ? 'Cancel deletion' : 'Delete') + '</button></div></div></div>';
-      body.scrollTop = keep; first = false; wire(u); KM.mountAds(scr); viewers();
+      body.scrollTop = keep; first = false; wire(u); loadGifterBadge(u.username, body); KM.mountAds(scr); viewers();
       KM.api('/api/users/' + encodeURIComponent(u.username), { auth: false }).then(function (r) { var d = r.d; if (d && d.success) { var q = function (s, v) { var e = $(s, body); if (e) e.textContent = KM.fmt(v); }; q('[data-fo]', d.user.followersCount); q('[data-fg]', d.user.followingCount); q('[data-lk]', d.user.likesCount); } });
     }
     function wire(u) {
@@ -446,6 +456,7 @@
           (u.isAI ? '' : '<div class="pf-pad"><div class="grp" style="margin-top:14px">' + (u.lastActiveText ? '<div class="row"><div class="ri" style="--a:#60a5fa;--b:#2563eb">' + ic('clock') + '</div><div class="rt"><small>Last seen</small><b>' + (u.active ? 'Active now' : esc(u.lastActiveText)) + '</b></div></div>' : '') +
             '<div class="row tap" data-reposts><div class="ri" style="--a:#4ade80;--b:#16a34a"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></div><div class="rt"><small>Reposts</small><b>' + KM.fmt(u.repostsCount || 0) + ' from Announcements</b></div><span style="color:var(--t2)">' + ic('chevR') + '</span></div>' +
             '<div class="row"><div class="ri" style="--a:#c084fc;--b:#7c3aed">' + ic('cal') + '</div><div class="rt"><small>Joined</small><b>' + KM.date(u.createdAt) + '</b></div></div></div></div>');
+        loadGifterBadge(u.username, body);
         $$('[data-fl]', body).forEach(function (e) { e.onclick = function () { followList(u.username, e.dataset.fl); }; });
         var rpo = $('[data-reposts]', body); if (rpo) rpo.onclick = function () { KM.go('ann-reposts/' + encodeURIComponent(u.username)); };
         var dm = $('[data-dm]', body); if (dm) dm.onclick = function () { if (KM.needLogin('Sign in to send a message.')) return; KM.go(KM.user && KM.user.isAdmin ? 'dm/' + u.uid : 'dm/me' + (u.adminId ? '-' + u.adminId : '')); };

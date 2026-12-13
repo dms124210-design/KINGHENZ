@@ -61,14 +61,15 @@
     return '<article class="an-post rise' + (p.pinned ? ' pin' : '') + '" data-id="' + esc(p.id) + '">' +
       (p.pinned ? '<div class="an-pin">' + ic('pin') + ' Pinned</div>' : '') +
       '<div class="an-h"><span class="an-av">' + av + '</span><div class="an-who"><b>' + esc(by.username || 'KING MD') + ' ' + (KM.vBadge ? KM.vBadge(14) : '') + '<span class="an-tag">Admin</span></b><small>' + KM.ago(p.createdAt) + (p.editedAt ? ' · edited' : '') + '</small></div>' +
-      (canPost ? '<button class="ibtn tap an-more" data-more aria-label="Post options">' + SVG.more + '</button>' : '') + '</div>' +
+      '<button class="ibtn tap an-share-top" data-share aria-label="Share">' + SVG.share + '</button>' + (canPost ? '<button class="ibtn tap an-more" data-more aria-label="Post options">' + SVG.more + '</button>' : '') + '</div>' +
       (p.text ? '<div class="an-tx">' + fmt(p.text) + '</div>' : '') +
       (p.image ? '<div class="an-imgw"' + ratio + '><img class="an-img" data-img src="' + esc(p.image) + '" alt="" loading="lazy"></div>' : '') +
       '<div class="an-acts">' +
         '<button class="an-a tap' + (p.liked ? ' on' : '') + '" data-like aria-label="Like">' + (p.liked ? SVG.heartF : ic('heart')) + '<span>' + N(p.likes) + '</span></button>' +
         '<button class="an-a tap rp' + (p.reposted ? ' on' : '') + '" data-repost aria-label="Repost">' + SVG.repost + '<span>' + N(p.reposts) + '</span></button>' +
         '<button class="an-a tap" data-com aria-label="Comments">' + ic('chat') + '<span>' + (p.commentsOn ? N(p.comments) : 'Off') + '</span></button>' +
-        '<button class="an-a tap" data-share aria-label="Share">' + SVG.share + '</button>' +
+        '<button class="an-a tap" data-gift-post aria-label="Gift post">' + ic('gift') + '<span>' + N(p.giftCount || 0) + '</span></button>' +
+        '<button class="an-a tap an-trophy" data-topgifters aria-label="Top gifters">🏆</button>' +
         '<span class="an-views">' + ic('eye') + ' ' + N(p.views) + '</span>' +
       '</div></article>';
   }
@@ -133,11 +134,34 @@
         lk.onclick = function () { react(p, 'like', lk); };
         rp.onclick = function () { react(p, 'repost', rp); };
         $('[data-com]', el).onclick = function () { comments(p); };
-        $('[data-share]', el).onclick = function () { share(p); };
+        $$('[data-share]', el).forEach(function (btn) { btn.onclick = function () { share(p); }; });
+        var giftBtn = $('[data-gift-post]', el); if (giftBtn) giftBtn.onclick = function () { giftPost(p, giftBtn); };
+        var topBtn = $('[data-topgifters]', el); if (topBtn) topBtn.onclick = function () { showTopGifters(p); };
         var im = $('[data-img]', el); if (im) { im.onclick = function () { KM.sheet({ full: true, html: '<img src="' + esc(p.image) + '" alt="" style="width:100%;border-radius:12px">' }); }; im.ondblclick = function () { if (!p.liked) react(p, 'like', lk); }; }
         var mo = $('[data-more]', el); if (mo) mo.onclick = function () { adminMenu(p); };
       });
     }
+    function giftPost(p, btn) {
+      if (KM.needLogin('Sign in to send a gift.')) return;
+      KM.api('/api/gifts/catalog').then(function (r) {
+        var gifts = r.d && r.d.gifts || []; if (!gifts.length) return KM.toast('Gifts are unavailable right now.', 'er');
+        var html = '<div class="an-gift-grid">' + gifts.map(function (g) { return '<button class="an-gift-choice tap" data-gift-id="' + esc(g.id) + '"><span>' + esc(g.emoji) + '</span><b>' + esc(g.name) + '</b><small>🪙 ' + Number(g.amount) + '</small></button>'; }).join('') + '</div><label class="fld"><span>Message (optional)</span><input class="inp" data-gift-msg maxlength="120" placeholder="Say something nice"></label>';
+        var sh = KM.sheet({ title: 'Gift this announcement', html: html });
+        $$('[data-gift-id]', sh.el).forEach(function (choice) { choice.onclick = function () {
+          var giftId = choice.dataset.giftId; choice.classList.add('busy');
+          KM.api('/api/ann/posts/' + encodeURIComponent(p.id) + '/gift', { method: 'POST', body: { giftId: giftId, message: $('[data-gift-msg]', sh.el).value.trim() } }).then(function (res) {
+            var d = res.d || {}; if (!d.success) { choice.classList.remove('busy'); return KM.toast(d.error || 'Gift failed', 'er'); }
+            sh.close(); KM.refreshUser(); KM.toast('🎁 Gift sent to the announcement author!', 'ok');
+            if (d.post) { p.giftCount = d.post.giftCount || (Number(p.giftCount || 0) + 1); var count = $('[data-gift-post] span', document.querySelector('[data-id="' + p.id + '"]')); if (count) count.textContent = N(p.giftCount); }
+          });
+        }; });
+      }).catch(function () { KM.toast('Could not load gifts', 'er'); });
+    }
+    function showTopGifters(p) {
+      var rows = p.topGifters || []; if (!rows.length) return KM.alert('Top gifters', 'No gifts have been sent to this announcement yet.');
+      KM.sheet({ title: 'Top gifters', html: '<div class="grp">' + rows.map(function (g, i) { return '<div class="row"><b style="width:26px">' + (i + 1) + '.</b><div class="rt"><b>@' + esc(g.username) + '</b><small>' + Number(g.gifts || 0) + ' gifts</small></div><b>' + N(g.coins || 0) + ' coins</b></div>'; }).join('') + '</div>' });
+    }
+
     function react(p, kind, btn) {
       if (KM.needLogin('Sign in to ' + (kind === 'like' ? 'like' : 'repost') + ' posts.')) return;
       var key = kind === 'like' ? 'liked' : 'reposted', cnt = kind === 'like' ? 'likes' : 'reposts';

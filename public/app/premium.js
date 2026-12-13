@@ -253,7 +253,7 @@
     var f = KM.frame(scr, { bar: 'push', title: 'Premium', sub: 'Everything Premium unlocks', icon: 'crown', ia: '#ffe9a3', ib: '#d99a00' }), b = f.body;
     var u = KM.user, isP = !!(u && u.isPremium);
     b.innerHTML = '<div class="card" style="text-align:center;background:linear-gradient(160deg,#2b1c05,#12100a);border-color:rgba(245,180,23,.4);color:#fff"><div class="pm-crown">' + ic('crown') + '</div><div class="h1" style="font-size:24px;margin-top:10px">' + (isP ? 'You are Premium' : 'Go Premium') + '</div><div class="sub" style="margin-top:6px">' + (isP ? 'Thank you! Here is everything you get.' : 'Skip every wait and make your bot truly yours.') + '</div>' +
-      '<button class="btn gold block tap" style="margin-top:16px" data-pp>' + ic('crown') + (isP ? ' View my Premium' : ' Get Premium — KSh 250/month') + '</button></div>' +
+      '<button class="btn gold block tap" style="margin-top:16px" data-pp>' + ic('crown') + (isP ? ' View my Premium' : ' Get Premium — KSh 100/month') + '</button></div>' +
       '<div class="sec"><h3>What you get</h3></div><div class="grp">' + PERKS.map(perkRow).join('') + '</div>' + KM.adCard();
     $('[data-pp]', b).onclick = function () { if (isP) KM.openPremium(); else KM.openPremPay(); };
     KM.mountAds(scr); return {};

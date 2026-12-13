@@ -447,9 +447,10 @@
   };
   KM.avatar = function (u, cls) {
     u = u || {}; var f = (u.firstName || u.username || '?')[0] || '?';
-    var inner = u.photo ? '<img src="' + KM.esc(u.photo) + '" alt="" onerror="this.remove()">' : '';
-    var letter = u.photo ? '' : KM.esc(String(f).toUpperCase());
-    return '<div class="av ' + (cls || '') + (u.isPremium ? ' prem' : '') + '">' + inner + letter + '</div>';
+    var letter = KM.esc(String(f).toUpperCase());
+    var photo = u.photo || u.avatar || '';
+    var inner = photo ? '<img src="' + KM.esc(photo) + '" alt="" onerror="this.style.display=\'none\';this.parentNode.setAttribute(\'data-photo-failed\',\'1\')">' : '';
+    return '<div class="av ' + (cls || '') + (u.isPremium ? ' prem' : '') + '">' + inner + '<span class="av-fallback">' + letter + '</span></div>';
   };
 
   /* ───── toast, sheet, dialogs ───── */

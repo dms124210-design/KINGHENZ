@@ -529,3 +529,14 @@ body:not(.on-tab) .an-fab,body[data-scr=chat] .an-fab,html.kb .an-fab{opacity:0;
 .an-c.sm .an-cav{width:26px;height:26px;font-size:12px}
 .an-c.sm .an-ctx{font-size:13.5px}
 .an-at{color:var(--p);font-weight:700}
+
+/* Gifter level badge sits over the lower edge of the profile picture. */
+.pf-gifter-lv{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);z-index:3;white-space:nowrap;padding:3px 9px;border:2px solid var(--bg);border-radius:999px;background:linear-gradient(135deg,#fbbf24,#d97706);color:#281900;font-size:11px;font-weight:900;box-shadow:0 3px 9px rgba(0,0,0,.35)}
+.av{position:relative}.av-fallback{position:absolute;inset:0;display:grid;place-items:center}.av img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover;border-radius:inherit}.av img:not([src]),.av img[src=""]{display:none}
+.an-share-top{margin-left:auto;flex:none}
+.an-h .an-more{flex:none}
+.an-trophy{font-size:18px;padding-left:6px;padding-right:6px}
+.an-gift-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 14px}
+.an-gift-choice{min-width:0;padding:10px 4px;border:1px solid var(--line);border-radius:14px;background:var(--s2);display:flex;flex-direction:column;align-items:center;gap:4px}
+.an-gift-choice>span{font-size:26px}.an-gift-choice b{font-size:11px;text-align:center}.an-gift-choice small{font-size:11px;color:var(--t2)}
+.an-acts{gap:2px}.an-acts .an-a{padding:7px 6px;gap:4px;font-size:12px}

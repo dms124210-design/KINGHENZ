@@ -34,7 +34,7 @@
         '<label>Your cut per Premium month (KSh )</label><input class="inp" type="number" min="0" data-cut value="' + (c.premiumCut == null ? 500 : c.premiumCut) + '">' +
         '<label>Your cut on coins (%)</label><input class="inp" type="number" min="0" max="90" data-pct value="' + (c.coinsPct == null ? 33 : c.coinsPct) + '">' +
         '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--t1)"><input type="checkbox" data-open' + (c.open ? ' checked' : '') + '> Open to everyone (off = under development, admins only)</label>' +
-        '<button class="btn block tap" data-save style="margin-top:12px">Save</button><div class="note" style="margin-top:8px">Premium is KSh 250, so KSh 500 is 33% — the same % on coins keeps it even. Codes: Admin → Redeem Codes → type "Bot site".</div></div></div>' +
+        '<button class="btn block tap" data-save style="margin-top:12px">Save</button><div class="note" style="margin-top:8px">Premium is KSh 100, so KSh 200 is 33% — the same % on coins keeps it even. Codes: Admin → Redeem Codes → type "Bot site".</div></div></div>' +
         (tab === 'live' && data.requests.length ? '<button class="btn block tap" data-upall style="margin-bottom:6px">' + ic('refresh') + ' Update all sites</button><p class="note" style="margin:0 0 12px">Puts your newest site code on every live site with a saved key. A site with no saved key: press its own Update site once.</p>' : '') +
         (data.requests.length ? data.requests.map(card).join('') : '<div class="empty"><b>Nothing here</b></div>');
       $$('[data-t]', b).forEach(function (x) { x.onclick = function () { tab = x.dataset.t; load(); }; });
