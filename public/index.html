@@ -626,7 +626,7 @@ body[data-theme=light] .eh-ad{background:#fff}
 .sf-bottom{position:relative;border-top:1px solid var(--bd);padding:1.1rem 1.4rem;text-align:center;font-size:.76rem;color:var(--t2);background:rgba(0,0,0,.15)}
 .sf-bottom strong{color:var(--t1)}
 @media(max-width:720px){.sf-inner{grid-template-columns:1fr 1fr;gap:1.6rem 1.2rem}.sf-brand{grid-column:1/-1}}
-@media(max-width:420px){.sf-inner{grid-template-columns:1fr;text-align:left}}
+@media(max-width:420px){.sf-inner{grid-template-columns:1fr 1fr;text-align:left}.sf-brand,.sf-col#sfGetStarted{grid-column:1/-1}}
 .stat{text-align:center}
 .stat-v{font-size:1.6rem;font-weight:800;font-family:'Poppins',sans-serif;color:var(--t0);display:block}
 .stat-l{font-size:.72rem;color:var(--t2);text-transform:uppercase;letter-spacing:.5px}
@@ -2826,7 +2826,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
 
     <div class="promo-pro" id="homeProPromo" style="display:none" onclick="A.openUpgradeModal()">
       <div class="pp-icon"><i class="fas fa-gem"></i></div>
-      <div style="flex:1"><strong>Upgrade to Premium</strong><div style="font-size:.78rem;color:var(--t2);margin-top:.15rem">Unlimited Channel Reacts &amp; Voting, and your own name and photo on your bot — KSh 250/month</div></div>
+      <div style="flex:1"><strong>Upgrade to Premium</strong><div style="font-size:.78rem;color:var(--t2);margin-top:.15rem">Unlimited Channel Reacts &amp; Voting, and your own name and photo on your bot — KSh 100/month</div></div>
       <i class="fas fa-chevron-right" style="color:var(--t2)"></i>
     </div>
     <div class="promo-pro" id="homeProPromoPrem" style="display:none" onclick="A.openPremChoice()">
@@ -3344,6 +3344,10 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
           <div class="ctitle"><i class="fas fa-credit-card"></i> Payments</div>
           <div style="font-size:.82rem;color:var(--t2);margin-bottom:1rem;line-height:1.5">Turn this off to stop NEW payments (coin top-ups and Premium). Anyone who already paid is still confirmed and given what they paid for, and the site stays online.</div>
           <div id="paymentsToggleRow"><div class="sp" style="margin:0 auto"></div></div>
+          <div style="border-top:1px solid var(--bd);margin-top:.8rem;padding-top:.8rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem"><strong>M-Pesa receipts awaiting verification</strong><button class="btn bs" style="padding:.35rem .65rem;font-size:.74rem" onclick="A.adminLoadMpesaPending()">Refresh</button></div>
+            <div id="mpesaPendingWrap" style="margin-top:.6rem"><div class="sp" style="margin:0 auto"></div></div>
+          </div>
         </div>
         <div class="card" data-mc="Free Bot Spaces|fa-robot|How many bot slots a new free account starts with">
           <div class="ctitle"><i class="fas fa-robot"></i> Free Bot Spaces</div>
@@ -3501,7 +3505,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
       <div id="adm-sec-premium" style="display:none">
         <div class="card">
           <div class="ctitle"><i class="fas fa-crown" style="color:#f5b417"></i> Grant Premium to a Bot</div>
-          <div class="ms" style="margin-bottom:.8rem">Type the bot's WhatsApp number. That bot gets premium (own name, picture, channel, premium commands, private .ping) and the account that owns it gets unlimited Reactions. Sold at a flat KSh 250/month — the week unit below is just for a manual/complimentary grant of less than a month.</div>
+          <div class="ms" style="margin-bottom:.8rem">Type the bot's WhatsApp number. That bot gets premium (own name, picture, channel, premium commands, private .ping) and the account that owns it gets unlimited Reactions. Sold at a flat KSh 100/month — the week unit below is just for a manual/complimentary grant of less than a month.</div>
           <div class="ctl-grid">
             <input type="tel" id="premNumber" class="fi span2" placeholder="Bot number e.g. 254726476468">
             <input type="number" id="premMonths" class="fi" value="1" min="1" max="52" title="How many">
@@ -4050,11 +4054,11 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
       <div class="pb-track" id="pbTrack" onscroll="A._pbSync()"></div>
       <div class="pb-dots" id="pbDots"></div>
       <div id="pbPremBox" style="display:none;padding:.85rem 1rem;border-radius:14px;border:1px solid rgba(var(--p-rgb),.45);background:rgba(var(--p-rgb),.08);text-align:center"><div style="font-weight:800;font-size:1rem;color:var(--t0)"><i class="fas fa-crown" style="color:#f5b417"></i> You are already Premium</div><div id="pbPremUntil" style="font-size:.8rem;color:var(--t2);margin:.2rem 0 .7rem"></div><button class="btn bs bfw" onclick="A.openPremiumCard()"><i class="fas fa-id-card"></i> View my Premium</button></div>
-      <button class="btn bp bfw" id="pbPayBtn" onclick="A.openPremPay()" style="white-space:normal;height:auto;flex-direction:column;gap:.15rem;line-height:1.25;padding:.7rem 1rem;text-align:center"><span><i class="fas fa-credit-card"></i> Pay for Premium on the site</span><span style="font-size:.78rem;font-weight:600;opacity:.9">KSh 250/month</span></button>
+      <button class="btn bp bfw" id="pbPayBtn" onclick="A.openPremPay()" style="white-space:normal;height:auto;flex-direction:column;gap:.15rem;line-height:1.25;padding:.7rem 1rem;text-align:center"><span><i class="fas fa-credit-card"></i> Pay for Premium on the site</span><span style="font-size:.78rem;font-weight:600;opacity:.9">KSh 100/month</span></button>
     </div>
     <div class="card" style="display:flex;gap:.6rem;align-items:flex-start;margin-top:.7rem">
       <i class="fas fa-circle-info" style="color:#f5b417;margin-top:.15rem"></i>
-      <div style="font-size:.82rem;color:var(--t2);line-height:1.45"><strong style="color:var(--t0)">We've updated our pricing.</strong><br>Premium has moved from KSh 250/month · KSh 250/month to a fixed <strong style="color:#f5b417">KSh 250/month</strong>. The old price was too low to keep the service running — thanks for understanding! 🙏</div>
+      <div style="font-size:.82rem;color:var(--t2);line-height:1.45"><strong style="color:var(--t0)">We've updated our pricing.</strong><br>Premium now costs <strong style="color:#f5b417">KSh 100 for 1 month</strong> or <strong style="color:#f5b417">KSh 200 for 2 months</strong>.</div>
     </div>
   </div>
 </div>
@@ -4142,7 +4146,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
     <span id="customCoinPrice" style="font-size:.82rem;color:var(--t2);white-space:nowrap;min-width:80px;text-align:right">—</span>
   </div>
 
-  <button class="btn bp bfw" id="topupPayBtn" onclick="A.payForCoins()" disabled><i class="fas fa-credit-card"></i> <span id="topupPayTxt">Pay with Korapay</span></button>
+  <button class="btn bp bfw" id="topupPayBtn" onclick="A.payForCoins()" disabled><i class="fas fa-credit-card"></i> <span id="topupPayTxt">Pay with M-Pesa</span></button>
 </div></div>
 
 <div class="modal" id="m-arEdit"><div class="mc" style="max-width:440px;max-height:92vh;overflow-y:auto">
@@ -4173,7 +4177,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
   <div class="ms" style="text-align:center" id="upgradeReason">Skip every wait and make your bot truly yours.</div>
   <div class="upg-get" id="upgradeGet" style="display:none"></div>
   <div style="text-align:center;padding:.7rem;border:1px solid rgba(245,180,23,.6);border-radius:12px;background:rgba(245,180,23,.07);margin:.5rem 0 .2rem">
-    <div class="prem-price" style="font-size:1.8rem;margin:0">KSh 250</div><div style="font-size:.78rem;color:#f5b417">per month</div>
+    <div class="prem-price" style="font-size:1.8rem;margin:0">KSh 100</div><div style="font-size:.78rem;color:#f5b417">1 month · KSh 200 for 2 months</div>
   </div>
   <div class="upg-h">What you get</div>
   <div class="upg-list" id="upgList"></div>
@@ -4206,7 +4210,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
   <div id="ppMethods" style="font-size:.76rem;color:var(--t2);text-align:center;margin:-.3rem 0 .8rem"></div>
   <div id="ppOff" style="display:none;margin-bottom:.8rem;padding:.6rem .7rem;border-radius:10px;font-size:.78rem;line-height:1.4;text-align:center;background:rgba(245,180,23,.08);border:1px solid rgba(245,180,23,.35);color:var(--t1)"><i class="fas fa-pause-circle"></i> <strong>Payments are turned off right now.</strong> Please check back later.</div>
   <button class="btn bp bfw" id="ppBtn" onclick="A.ppPay()"><i class="fas fa-lock"></i> Pay securely</button>
-  <div id="ppHandled" style="font-size:.7rem;color:var(--t2);text-align:center;margin-top:.6rem">Payment is handled by Korapay. We never see your card or account details.</div>
+  <div id="ppHandled" style="font-size:.7rem;color:var(--t2);text-align:center;margin-top:.6rem">Pay using M-Pesa. Never enter your M-Pesa PIN on this site.</div>
   <div class="pp-gift-wrap"><button type="button" class="pp-gift" id="ppGift" onclick="A.ppGiftToggle()"><i class="fas fa-gift"></i> <span id="ppGiftTxt">Buying for someone else?</span></button><div class="pp-gift-sub" id="ppGiftSub">Pay for another person's number — it won't be linked to your account.</div></div>
 </div></div>
 
@@ -8603,7 +8607,7 @@ const A = {
       btn.insertAdjacentElement('afterend', note);
     }
     if (note) {
-      note.innerHTML = off ? '<i class="fas fa-pause-circle"></i> <strong>Payments are turned off right now.</strong> Please check back later.' : '<i class="fas fa-clock"></i> <strong>Korapay is not set up yet</strong> — payments are coming soon.';
+      note.innerHTML = off ? '<i class="fas fa-pause-circle"></i> <strong>Payments are turned off right now.</strong> Please check back later.' : '<i class="fas fa-mobile-alt"></i> <strong>Pay using M-Pesa.</strong> Send money to the receiving number shown at checkout. Your coins appear after receipt verification.';
       note.style.display = live ? 'none' : 'block';
     }
   },
@@ -8669,24 +8673,23 @@ const A = {
 
   async payForCoins() {
     if (!this._selectedPkg) { this.toast('Choose a package or amount first', 'er'); return; }
-    const _o = this._coinOpt || { symbol: 'KSh ', currency: 'KES', month: 1, base: 1 };
-    const ask = await this._payAsk(this._coinOpt, this._prov.tu, _o.symbol + this._coinPrice(this._selectedPkg.nairaPrice, _o).toLocaleString('en-US')); if (!ask) return;   // Flutterwave: our list of ways to pay first
+    const btn = document.getElementById('topupPayBtn'); btn.disabled = true;
     try {
-      const res = await fetch('/api/coins/topup/initiate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-auth-token': this.token },
-        body: JSON.stringify({ ...this._selectedPkg, country: document.getElementById('topupCountry').value, provider: ask.provider, method: ask.method })
-      });
+      const res = await fetch('/api/coins/topup/initiate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-auth-token': this.token }, body: JSON.stringify({ coins: this._selectedPkg.coins }) });
       const data = await res.json();
-      if (data.checkoutUrl) { location.href = data.checkoutUrl; return; }   // Korapay's hosted checkout
-      if (data.comingSoon) {
-        // that country is not ready with any provider yet: the list is loaded again and now shows it as Coming soon
-        this.toast(data.error, 'in');
-        this._coinPkgData = null; document.getElementById('topupCountry').innerHTML = '';
-        try { this._coinPkgData = await (await fetch('/api/coins/packages')).json(); this.renderCoinPackages(); } catch (_) {}
-      }
-      else if (!data.success) this.toast(data.error || 'Failed', 'er');
-    } catch { this.toast('The payment could not be started just now — please try again in a moment.', 'er'); }
+      if (!data.success) { this.toast(data.error || 'Could not start M-Pesa payment', 'er'); btn.disabled = false; return; }
+      const message = `M-Pesa payment\n\nSend KSh ${Number(data.amount).toLocaleString()} to ${data.ownerNumber}.\n\nReference: ${data.checkoutId}\n\nAfter sending, enter the transaction code from your M-Pesa confirmation message. Do NOT enter your M-Pesa PIN.`;
+      alert(message);
+      const receiptCode = prompt('Enter your M-Pesa transaction code (e.g. QAB12CDE34). Leave blank if you have not paid yet:');
+      if (receiptCode && receiptCode.trim()) {
+        const verify = await fetch('/api/mpesa/pay-with-pin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-auth-token': this.token }, body: JSON.stringify({ checkoutId: data.checkoutId, receiptCode: receiptCode.trim() }) });
+        const result = await verify.json();
+        if (!result.success) this.toast(result.error || 'Receipt could not be submitted', 'er');
+        else this.toast('M-Pesa receipt submitted. Coins will be added after verification.', 'ok');
+      } else this.toast('Payment request saved. Submit the receipt code after paying.', 'in');
+      this.closeM('buyCoins');
+    } catch (_) { this.toast('The M-Pesa request could not be started. Please try again.', 'er'); }
+    btn.disabled = false;
   },
 
   // Back from Korapay: the address carries ?pay=<reference>. Ask the server to confirm it with
@@ -13459,6 +13462,31 @@ const A = {
         <label class="mbsw"><input type="checkbox" ${data.flwAllMethods ? 'checked' : ''} onchange="A.adminToggleFlwMethods()"><span class="mbslider"></span></label>
       </div>`;
     } catch { row.innerHTML = '<div class="empty"><p>Failed to load payments status</p></div>'; }
+    this.adminLoadMpesaPending();
+  },
+
+  async adminLoadMpesaPending() {
+    const box = document.getElementById('mpesaPendingWrap'); if (!box) return;
+    try {
+      const d = await (await fetch('/api/admin/mpesa/pending', { headers: { 'x-auth-token': this.token } })).json();
+      if (!d.success) throw new Error(d.error || 'Could not load M-Pesa receipts');
+      const rows = d.payments || [];
+      box.innerHTML = rows.length ? rows.map(p => `<div style="border:1px solid var(--bd);border-radius:10px;padding:.65rem;margin:.45rem 0">
+        <div style="font-weight:800">${this._esc(p.username || 'User')} · KSh ${Number(p.amount || 0).toLocaleString()}</div>
+        <div style="font-size:.76rem;color:var(--t2);line-height:1.55">${this._esc(p.kind || 'payment')} · ${this._esc(p.coins || 0)} coins · ${this._esc(p.id)}<br>M-Pesa code: <b>${this._esc(p.mpesaReceipt || 'Not submitted yet')}</b><br>${this._esc(p.phone || '')}</div>
+        <div style="display:flex;gap:.45rem;margin-top:.55rem"><button class="btn bp" style="padding:.35rem .65rem;font-size:.75rem" onclick="A.adminVerifyMpesa('${this._esc(p.id)}','approve')">Approve</button><button class="btn bs" style="padding:.35rem .65rem;font-size:.75rem" onclick="A.adminVerifyMpesa('${this._esc(p.id)}','reject')">Reject</button></div>
+      </div>`).join('') : '<div style="font-size:.78rem;color:var(--t2);padding:.5rem 0">No M-Pesa payments awaiting verification.</div>';
+    } catch (e) { box.innerHTML = `<div class="empty"><p>${this._esc(e.message || 'Could not load M-Pesa receipts')}</p></div>`; }
+  },
+  async adminVerifyMpesa(id, action) {
+    if (!confirm(action === 'approve' ? 'Confirm you received this M-Pesa payment and approve it?' : 'Reject this M-Pesa payment?')) return;
+    try {
+      const r = await fetch('/api/admin/mpesa/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-auth-token': this.token }, body: JSON.stringify({ checkoutId: id }) });
+      const d = await r.json();
+      if (!d.success) throw new Error(d.error || 'Could not update payment');
+      this.toast(action === 'approve' ? 'Payment approved' : 'Payment rejected', action === 'approve' ? 'ok' : 'in');
+      this.adminLoadMpesaPending();
+    } catch (e) { this.toast(e.message || 'Network error', 'er'); }
   },
 
   _AD_LABELS: { banner: ['Slim Banner (320×50)', 'Under the header, under the Live stats on the home page and above the footer — in the page (not sticky)'], popunder: ['Popunder', 'Opens an ad in a new tab behind the site'], socialbar: ['Social Bar', 'Pop-up style notification ads'], adcoin: ['Watch ads for coins', 'Tasks page: 5 ads = 1 KM coin, up to 2 coins a day (smart link)'] },
@@ -16196,17 +16224,28 @@ const A = {
     if (number.startsWith('0')) { this.toast(number.length === 11 ? `Start with the country code instead of 0 — for Kenya, ${number} becomes 254${number.slice(1)}` : 'Start with the country code, not 0 (for example 254726476468)', 'er'); return; }
     if (number.length < 10 || number.length > 15) { this.toast('That number looks wrong — type it with the country code, digits only (for example 254726476468)', 'er'); return; }
     const bind = !this._ppGift;
-    const ask = await this._payAsk(d.options.find(x => x.id === document.getElementById('ppCountry').value), this._prov.pp, document.getElementById('ppTotal').textContent); if (!ask) return;   // Flutterwave: our list first
-    btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = '<span class="eh-btn-spin"></span> Opening checkout…';
+    const country = document.getElementById('ppCountry').value;
+    const ask = country === 'KE' ? { provider: 'mpesa', method: 'mobile_money' } : await this._payAsk(d.options.find(x => x.id === country), this._prov.pp, document.getElementById('ppTotal').textContent); if (!ask) return;
+    btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = '<span class="eh-btn-spin"></span> Preparing M-Pesa…';
     try {
       const go = (replace) => fetch('/api/premium/pay/initiate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-auth-token': this.token },
-        body: JSON.stringify({ country: document.getElementById('ppCountry').value, months: this._ppMonths || 1, number, bind, replace, provider: ask.provider, method: ask.method }) }).then(r => r.json());
+        body: JSON.stringify({ country, months: this._ppMonths || 1, number, bind, replace, provider: ask.provider, method: ask.method }) }).then(r => r.json());
       let data = await go(false);
       if (data.needsReplace) {
         if (!(await this._askReplace(data, number, true))) { btn.disabled = false; btn.innerHTML = old; return; }
         data = await go(true);
       }
-      if (data.checkoutUrl) { location.href = data.checkoutUrl; return; }   // Korapay's hosted checkout
+      if (data.checkoutUrl) { location.href = data.checkoutUrl; return; }
+      if (data.needPin && data.checkoutId && data.ownerNumber) {
+        alert(`M-Pesa Premium payment\n\nSend KSh ${Number(data.amount).toLocaleString()} to ${data.ownerNumber}.\nNumber being upgraded: ${number}.\nReference: ${data.checkoutId}\n\nAfter sending, enter the transaction code from your M-Pesa confirmation message. Do NOT enter your M-Pesa PIN.`);
+        const receiptCode = prompt('Enter your M-Pesa transaction code (not your PIN):');
+        if (receiptCode && receiptCode.trim()) {
+          const vr = await fetch('/api/mpesa/pay-with-pin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-auth-token': this.token }, body: JSON.stringify({ checkoutId: data.checkoutId, receiptCode: receiptCode.trim() }) });
+          const vd = await vr.json();
+          this.toast(vd.success ? 'M-Pesa receipt submitted. Premium activates after verification.' : (vd.error || 'Receipt could not be submitted'), vd.success ? 'ok' : 'er');
+        } else this.toast('Payment request saved. Submit the receipt code after paying.', 'in');
+        this.closeM('premPay'); btn.disabled = false; btn.innerHTML = old; return;
+      }
       if (data.currencyUnavailable) {
         // that country is not ready yet: the list is fetched again (it now shows it as Coming soon) and a ready country is picked
         try { const fresh = await (await fetch('/api/premium/pay-info', { headers: { 'x-auth-token': this.token } })).json(); if (fresh && fresh.success) { this._pp = fresh; const sel = document.getElementById('ppCountry'); sel.innerHTML = fresh.options.map(o => `<option value="${o.id}"${o.live ? '' : ' disabled'}>${o.flag} ${this._esc(o.country)} — ${o.live ? `${this._esc(o.symbol)}${o.month.toLocaleString()}/month` : 'Coming soon'}</option>`).join(''); } } catch (_) {}
