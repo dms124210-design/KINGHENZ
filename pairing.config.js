@@ -1,10 +1,6 @@
-// Server-only secrets are read from deployment variables first, then config.js.
-// Replace the placeholders in config.js before deploying. PAIR_BRIDGE_KEY must
-// also be changed to the same new value in the bot-engine deployment.
-const APP_CONFIG = require('./config');
-function usableSecret(value) { const text = String(value || '').trim(); return text && !/^SET_A_|^PASTE_/i.test(text) ? text : ''; }
-const PAIR_BRIDGE_KEY = usableSecret(process.env.PAIR_BRIDGE_KEY || APP_CONFIG.PAIR_BRIDGE_KEY);
-const JWT_SECRET = usableSecret(process.env.JWT_SECRET || APP_CONFIG.JWT_SECRET);
+// Must match PAIR_BRIDGE_KEY in the KING MD bot server.
+const PAIR_BRIDGE_KEY = String(process.env.PAIR_BRIDGE_KEY || 'xuAR_z5HdEeQWdwgItBQMa8FNMVNMpHJ_S0OUZeG2rnhO5ckpsuxf3pdCyo51G5t').trim();
+const JWT_SECRET = process.env.JWT_SECRET || 'KINGMD-WEBSITE-SESSION-SECRET-2026-7d87fd1b740f3cc5f7be31b5253852c5';
 const PRIMARY_SERVER_URL = 'kingmd-v4.up.railway.app';
 const CONFIGURED_SERVER_URLS = (process.env.SERVERS || process.env.SERVER_URLS || process.env.SERVER_URL || process.env.ENGINE_URLS || [
   '',

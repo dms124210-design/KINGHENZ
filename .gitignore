@@ -16,6 +16,3 @@ git pull --rebase origin main
 git add .
 git commit -m "Add deployment files"
 git push origin main
-
-# Server-only deployment secrets; provide a private config.js at deploy time
-config.js
