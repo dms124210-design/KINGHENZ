@@ -3854,6 +3854,72 @@ function gifterProgress(userId) {
   while(total>=spent+next && level<100) { spent+=next; level++; next=level*5+3; }
   return {level,totalSpent:total,levelSpent:Math.max(0,total-spent),nextLevelCost:next,progress:Math.min(1,Math.max(0,total-spent)/next)};
 }
+
+// Profile widgets used by public/js/gifts.js. Keep these endpoints in the app server
+// as well as the full website; without them the profile host remains an empty black box.
+function decorCatalog() {
+  try {
+    const file = path.join(__dirname, 'source', 'api-capture', 'decor-catalog.json');
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return Array.isArray(parsed.list) ? parsed.list : [];
+  } catch (_) { return []; }
+}
+function userDecorState(user) {
+  const owned = Array.isArray(user && user.ownedDecorations) ? user.ownedDecorations : [];
+  return { owned, wearing: String(user && user.avatarDecoration || 'none'), coins: Number(user && user.coins || 0) };
+}
+app.get('/api/gifts/profile/:username', (req, res) => {
+  const username = String(req.params.username || '').toLowerCase();
+  const target = users.find(u => String(u.username || '').toLowerCase() === username);
+  if (!target) return res.status(404).json({ success: false, error: 'Profile not found.' });
+  const p = gifterProgress(target.id);
+  const next = Number(p.nextLevelCost || 0);
+  const into = Number(p.levelSpent || 0);
+  const weeklyStart = Date.now() - 7 * 86400000;
+  const weeklyTotals = new Map();
+  (v12Data.gifts || []).filter(g => g.status === 'accepted' && Date.parse(g.createdAt || '') >= weeklyStart)
+    .forEach(g => weeklyTotals.set(g.fromUserId, (weeklyTotals.get(g.fromUserId) || 0) + Number(g.amount || 0)));
+  const weekly = [...weeklyTotals.entries()].sort((a,b) => b[1]-a[1]).findIndex(x => String(x[0]) === String(target.id)) + 1;
+  res.json({ success: true, level: p.level, totalSpent: p.totalSpent, need: next, into, left: Math.max(0, next - into), weekly: weekly > 0 && weekly <= 10 ? weekly : 0 });
+});
+app.get('/api/decor', requireUser, (req, res) => {
+  const list = decorCatalog();
+  res.json({ success: true, list, mine: userDecorState(req.account) });
+});
+app.get('/api/decor/map', (req, res) => {
+  const map = {}, images = {};
+  users.forEach(u => {
+    const id = String(u.avatarDecoration || 'none');
+    if (id !== 'none' && /^[a-z0-9_]{2,32}$/.test(id)) {
+      if (u.username) map[String(u.username).toLowerCase()] = id;
+      if (u.id) images[String(u.id)] = id;
+    }
+  });
+  const version = String(Math.max(0, ...users.map(u => Number(u.decorUpdatedAt || 0))));
+  if (String(req.query.v || '') === version) return res.json({ success: true, same: true, v: version });
+  res.json({ success: true, u: map, i: images, v: version });
+});
+app.post('/api/decor/wear', requireUser, (req, res) => {
+  const id = String((req.body || {}).id || 'none');
+  if (id !== 'none' && !userDecorState(req.account).owned.includes(id)) return res.status(403).json({ success: false, error: 'Unlock this decoration first.' });
+  if (id !== 'none' && !decorCatalog().some(x => x.id === id)) return res.status(400).json({ success: false, error: 'Decoration not found.' });
+  req.account.avatarDecoration = id; req.account.decorUpdatedAt = Date.now(); saveUsers();
+  res.json({ success: true, wearing: id });
+});
+app.post('/api/decor/buy', requireUser, (req, res) => {
+  const id = String((req.body || {}).id || '');
+  const item = decorCatalog().find(x => x.id === id);
+  if (!item) return res.status(404).json({ success: false, error: 'Decoration not found.' });
+  const state = userDecorState(req.account);
+  if (state.owned.includes(id)) return res.json({ success: true, owned: state.owned, wearing: state.wearing, coins: state.coins });
+  const price = Math.max(1, Number(item.price) || 1);
+  if (state.coins < price) return res.status(400).json({ success: false, error: 'Not enough coins.', need: price - state.coins });
+  req.account.coins = state.coins - price;
+  req.account.ownedDecorations = state.owned.concat(id);
+  req.account.avatarDecoration = id; req.account.decorUpdatedAt = Date.now();
+  saveUsers();
+  res.json({ success: true, owned: req.account.ownedDecorations, wearing: id, coins: req.account.coins });
+});
 // Gift media are stored in the project's original asset folders. Keep the legacy
 // /gifts URLs used by gifts.js working on both Railway and the app deployment.
 app.get('/gifts/thumb/:id.webp', (req,res) => {
