@@ -3825,7 +3825,6 @@ function hasRedeemedGiftCode(account) {
   return (redeemCodes || []).some(code => Array.isArray(code.usedBy) && code.usedBy.includes(account?.id));
 }
 app.get('/api/gifts/leaderboard', requireUser, (req,res) => {
-  if (!hasRedeemedGiftCode(req.account)) return res.status(403).json({ success:false, error:'Redeem a gift code to unlock the Gift leaderboard.' });
   const period = String(req.query.period || 'daily').toLowerCase() === 'weekly' ? 'weekly' : 'daily';
   const rows = giftLeaderboard(period).map(r => {
     const u = users.find(x => String(x.id) === String(r.userId));
@@ -3837,8 +3836,7 @@ app.get('/api/gifts/leaderboard', requireUser, (req,res) => {
 });
 app.get('/api/gifts/leaderboard/status', requireUser, (req,res) => {
   const period = String(req.query.period || 'daily').toLowerCase() === 'weekly' ? 'weekly' : 'daily';
-  const eligible = hasRedeemedGiftCode(req.account);
-  res.json({ success:true, eligible, period, leaderboard: eligible ? giftLeaderboard(period) : [] });
+  res.json({ success:true, eligible:true, period, leaderboard:giftLeaderboard(period) });
 });
 const VIRTUAL_GIFT_CATALOG = [
   {id:'forever-rosa',name:'Forever Rosa',emoji:'🌹',amount:2},
@@ -3917,6 +3915,22 @@ app.get('/api/gifts/summary/:username', (req,res)=>{
   const received=(v12Data.gifts||[]).filter(g=>g.toUserId===u.id&&g.status==='accepted');
   res.json({success:true,level:gifterProgress(u.id),giftsSent:sent.length,giftsReceived:received.length});
 });
+
+// Profile widgets used by gifts.js: gifter level and avatar decoration picker.
+app.get('/api/gifts/profile/:username', (req,res)=>{
+  const u=users.find(x=>String(x.username||'').toLowerCase()===String(req.params.username||'').toLowerCase());
+  if(!u) return res.status(404).json({success:false,error:'User not found.'});
+  const progress=gifterProgress(u.id);
+  res.json({success:true,level:progress.level,totalSpent:progress.totalSpent,levelSpent:progress.levelSpent,nextLevelCost:progress.nextLevelCost,need:progress.nextLevelCost,into:progress.levelSpent,left:Math.max(0,progress.nextLevelCost-progress.levelSpent),progress:progress.progress,photo:u.photo||u.avatar||'',username:u.username});
+});
+
+const DECOR_CATALOG_FILE=path.join(__dirname,'source','api-capture','decor-catalog.json');
+function decorCatalog(){ try { const d=JSON.parse(fs.readFileSync(DECOR_CATALOG_FILE,'utf8')); return Array.isArray(d.list)?d.list:[]; } catch(_) { return []; } }
+function decorMap(){ const u={},i={}; users.forEach(x=>{ if(x.decorWearing && x.decorWearing!=='none' && x.username) u[String(x.username).toLowerCase()]=x.decorWearing; if(x.decorWearing && x.decorWearing!=='none' && x.id) i[String(x.id)]=x.decorWearing; }); return {u,i}; }
+app.get('/api/decor/map',(req,res)=>{ const m=decorMap(); res.json({success:true,u:m.u,i:m.i,v:String(users.reduce((n,x)=>n+(Number(x.updatedAt||0)||0),0))}); });
+app.get('/api/decor',(req,res)=>{ const u=currentUser(req); res.json({success:true,list:decorCatalog(),mine:u?{owned:Array.isArray(u.decorOwned)?u.decorOwned:[],wearing:u.decorWearing||'none',coins:Number(u.coins||0)}:null}); });
+app.post('/api/decor/wear',requireUser,(req,res)=>{ const id=String(req.body&&req.body.id||'none'); if(id!=='none' && !(req.account.decorOwned||[]).includes(id)) return res.status(403).json({success:false,error:'Unlock this decoration first.'}); req.account.decorWearing=id; req.account.updatedAt=Date.now(); saveUsers(); res.json({success:true,wearing:id}); });
+app.post('/api/decor/buy',requireUser,(req,res)=>{ const id=String(req.body&&req.body.id||''), item=decorCatalog().find(x=>x.id===id); if(!item) return res.status(404).json({success:false,error:'Decoration not found.'}); if(!Array.isArray(req.account.decorOwned)) req.account.decorOwned=[]; if(req.account.decorOwned.includes(id)) return res.json({success:true,owned:req.account.decorOwned,wearing:req.account.decorWearing||'none',coins:req.account.coins}); const price=Math.max(0,Number(item.price)||0); if(Number(req.account.coins||0)<price) return res.status(400).json({success:false,need:true,error:'Not enough coins.'}); req.account.coins=Number(req.account.coins||0)-price; req.account.decorOwned.push(id); req.account.decorWearing=id; req.account.updatedAt=Date.now(); saveUsers(); res.json({success:true,owned:req.account.decorOwned,wearing:id,coins:req.account.coins}); });
 app.post('/api/gifts/catalog-send', requireUser, (req,res)=>{
   const b=req.body||{}, giftDef=VIRTUAL_GIFT_CATALOG.find(x=>x.id===String(b.giftId||''));
   const toUsername=String(b.toUsername||'').trim().replace(/^@/,'').toLowerCase();
@@ -4237,7 +4251,7 @@ function annUiView(p, me) {
   const likes = Array.isArray(p.likes) ? p.likes : [], reposts = Array.isArray(p.reposts) ? p.reposts : [];
   const comments = Array.isArray(p.comments) ? p.comments : [];
   return { id: p.id, text: p.text || '', image: p.photo || '', imgW: p.imgW || 0, imgH: p.imgH || 0,
-    by: { username: author.username || author.name || 'KING MD', photo: author.photo || author.avatar || '/logo.png' },
+    by: { username: author.username || author.name || 'KING MD', photo: author.photo || author.avatar || '/logo.png', isAdmin: !!(author && isAdminAccount(author)) },
     createdAt: p.createdAt, editedAt: p.editedAt || null, pinned: !!p.pinned,
     likes: likes.length, liked: !!(me && likes.includes(me.id)), reposts: reposts.length,
     reposted: !!(me && reposts.includes(me.id)), comments: comments.length, commentsOn: p.commentsOn !== false,
