@@ -1,6 +1,6 @@
 {
   "name": "KINGHENZ V4",
-  "description": "KINGHENZ V4 app server",
+  "description": "KINGHENZ V4 app server (all keys and settings live in config.js - nothing to configure in the dashboard)",
   "repository": "",
   "keywords": [
     "node",
@@ -19,10 +19,6 @@
     }
   },
   "env": {
-    "JWT_SECRET": {
-      "description": "Set a long random secret before production use",
-      "generator": "secret"
-    },
     "DATA_DIR": {
       "description": "Persistent data directory where supported",
       "value": "/app/data"

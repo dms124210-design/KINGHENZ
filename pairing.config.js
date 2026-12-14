@@ -1,19 +1,23 @@
-// Must match PAIR_BRIDGE_KEY in the KING MD bot server.
-const PAIR_BRIDGE_KEY = String(process.env.PAIR_BRIDGE_KEY || 'xuAR_z5HdEeQWdwgItBQMa8FNMVNMpHJ_S0OUZeG2rnhO5ckpsuxf3pdCyo51G5t').trim();
-const JWT_SECRET = process.env.JWT_SECRET || 'KINGMD-WEBSITE-SESSION-SECRET-2026-7d87fd1b740f3cc5f7be31b5253852c5';
+'use strict';
+const crypto = require('crypto');
+const APP_CONFIG = require('./config');
+
+// Values come from config.js (config.local.js and environment variables can override it).
+// PAIR_BRIDGE_KEY must match the KING MD bot server exactly.
+const PAIR_BRIDGE_KEY = String(APP_CONFIG.PAIR_BRIDGE_KEY || '').trim();
+// Stable, high-entropy JWT_SECRET so sessions survive restarts.
+const configuredJwtSecret = String(APP_CONFIG.JWT_SECRET || '').trim();
+const JWT_SECRET = configuredJwtSecret || crypto.randomBytes(32).toString('hex');
+if (!configuredJwtSecret) console.warn('[Auth] JWT_SECRET is not configured; sessions will not survive a server restart.');
+if (!PAIR_BRIDGE_KEY) console.warn('[Pairing] PAIR_BRIDGE_KEY is not configured; bot bridge requests may be unavailable.');
+
 const PRIMARY_SERVER_URL = 'kingmd-v4.up.railway.app';
-const CONFIGURED_SERVER_URLS = (process.env.SERVERS || process.env.SERVER_URLS || process.env.SERVER_URL || process.env.ENGINE_URLS || [
-  '',
-  '',
-  ''
-].join(','))
+const CONFIGURED_SERVER_URLS = String(APP_CONFIG.ENGINE_URLS || '')
   .split(',')
   .map(value => String(value || '').trim())
   .filter(Boolean)
   .map(value => (/^https?:\/\//i.test(value) ? value : 'https://' + value).replace(/\/+$/, ''));
-// Always try the new primary bot server first, even when older server URLs
-// remain configured in the hosting environment. Keep the others as fallbacks.
+// Always try the primary bot server first, then any explicitly configured fallbacks.
 const ENGINE_URLS = [...new Set([PRIMARY_SERVER_URL, ...CONFIGURED_SERVER_URLS])];
 const ENGINE_URL = process.env.SERVER_ID === 'SERVER-2' ? ENGINE_URLS[1] : ENGINE_URLS[0];
-// Export the configuration so server.js and other backend modules can use it.
 module.exports = { PAIR_BRIDGE_KEY, JWT_SECRET, ENGINE_URL, ENGINE_URLS };

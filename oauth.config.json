@@ -2,7 +2,7 @@
   "appUrl": "https://kinghenz.up.railway.app",
   "google": {
     "clientId": "PASTE_GOOGLE_CLIENT_ID_HERE",
-    "clientSecret": "PASTE_NEW_GOOGLE_CLIENT_SECRET_HERE"
+    "clientSecret": ""
   },
   "github": {
     "clientId": "Ov23lisE8vELvFFqH8ln",
