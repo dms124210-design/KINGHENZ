@@ -51,7 +51,7 @@
           '<button class="btn alt block tap" style="margin-top:10px" data-howup>' + ic('play') + ' See how upgrading works</button>' +
           '<div class="sec" style="margin:18px 0 8px"><h3>2 · Already have an upgraded number?</h3></div>' +
           '<div class="note" style="margin:0 2px 10px">Type it below. If it is Premium, it is linked to this account and your Premium switches on.</div>' +
-          '<label class="fld"><input class="inp" data-linknum inputmode="numeric" placeholder="e.g. 2549012345678" autocomplete="off"></label><div data-linkout></div>' +
+          '<label class="fld"><input class="inp" data-linknum inputmode="numeric" placeholder="e.g. 254726476468" autocomplete="off"></label><div data-linkout></div>' +
           '<button class="btn block tap" data-linkbtn>' + ic('link') + ' Link my number</button>' +
           '<button class="btn ghost block tap" style="margin-top:8px" data-howlink>' + ic('play') + ' See how linking works</button>' +
           '<button class="btn alt block tap" style="margin-top:14px" data-allperks>' + ic('gem') + ' All Premium perks</button>';
@@ -153,7 +153,7 @@
         '<div class="sub" data-sub style="margin-bottom:14px"></div>' +
         (d.paymentsOff ? '<div class="card" style="border-color:rgba(245,158,11,.45);margin-bottom:14px;font-size:13px;color:#fbbf24">Payments are switched off for a moment. Please try again later.</div>' : '') +
         (botNum ? '<div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><div class="ri" style="--a:#34d399;--b:#059669">' + ic('robot') + '</div><div class="rt"><small style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--t2)">UPGRADING THIS BOT</small><b style="font-size:17px">+' + esc(botNum) + '</b></div></div>' : '') +
-        '<label class="fld"' + (botNum ? ' hidden' : '') + '><span data-lbl>Bot number to make Premium</span><input class="inp" data-num inputmode="numeric" placeholder="e.g. 2549012345678" autocomplete="off"></label>' +
+        '<label class="fld"' + (botNum ? ' hidden' : '') + '><span data-lbl>Bot number to make Premium</span><input class="inp" data-num inputmode="numeric" placeholder="e.g. 254726476468" autocomplete="off"></label>' +
         '<label class="fld"><span>Country</span><select class="inp" data-cty>' + d.options.map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.live ? '' : ' disabled') + '>' + o.flag + ' ' + esc(o.country) + ' — ' + (o.live ? esc(o.symbol) + o.month.toLocaleString() + '/month' : 'Coming soon') + '</option>'; }).join('') + '</select></label>' +
         EH.provHtml() +
         '<div class="fld"><span>For how long</span><div class="seg" data-months>' + [1, 2].filter(function (n) { return n <= d.maxMonths; }).map(function (n) { return '<button type="button" data-n="' + n + '" class="' + (n === 1 ? 'on' : '') + '">' + n + ' month' + (n === 1 ? '' : 's') + '</button>'; }).join('') + '</div></div>' +
@@ -168,7 +168,7 @@
         var g = st.gift, rn = renew(), o = d.options.find(function (x) { return x.id === cty.value; }) || d.options[0], n = st.months; prov.paint();
         $('[data-sub]', box).textContent = botNum ? 'Only +' + botNum + ' gets Premium. Your own account stays exactly as it is.' : g ? 'Their number gets Premium. Nothing changes on your account.' : rn ? 'You are Premium. Renewing adds more time after your current Premium ends.' : 'Pay here and your Premium turns on by itself.';
         $('[data-lbl]', box).textContent = g ? 'Their WhatsApp number (with country code)' : rn ? 'Your Premium number' : 'Bot number to make Premium';
-        num.readOnly = !!botNum || (rn && !!d.number); num.placeholder = g ? 'Their number, e.g. 2548012345678' : 'e.g. 2549012345678';
+        num.readOnly = !!botNum || (rn && !!d.number); num.placeholder = g ? 'Their number, e.g. 2548012345678' : 'e.g. 254726476468';
         $('[data-paytxt]', box).textContent = (botNum ? 'Pay to upgrade +' + botNum : g ? 'Pay for their Premium' : rn ? 'Renew securely' : 'Pay securely') + (prov.get() ? ' · ' + EH.provName(prov.get()) : '');
         $('[data-gift]', box).textContent = g ? 'Buying for yourself instead?' : 'Buying for someone else?';
         $('[data-giftsub]', box).textContent = g ? 'Go back to paying for your own number.' : 'Pay for another person\'s number — it won\'t be linked to your account.';

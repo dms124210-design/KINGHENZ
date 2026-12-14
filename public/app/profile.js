@@ -220,6 +220,7 @@
     var nx = u.usernameNextChangeAt ? new Date(u.usernameNextChangeAt) : null, locked = !!(nx && nx > new Date() && !u.needsUsername);
     var s = EH.sheet({ title: 'Edit profile', html: '<p class="note" style="margin:0 4px 12px">Your <b>name</b> is what people see — change it any time. Your <b>username</b> is your @handle and profile link — it can be changed once every 30 days.</p><div class="btns"><label class="fld"><span>First name</span><input class="inp" data-f value="' + esc(u.firstName || '') + '"></label><label class="fld"><span>Last name</span><input class="inp" data-l value="' + esc(u.lastName || '') + '"></label></div>' +
       '<label class="fld"><span>Username</span><input class="inp" data-un value="' + esc(u.username) + '" autocapitalize="none" autocomplete="off"' + (locked ? ' disabled' : '') + '></label><div class="note" data-st style="margin:-6px 4px 4px"></div><div class="note" style="margin:0 4px 12px">' + (locked ? ic('lock') + ' You can change your username again on <b>' + esc(nx.toDateString()) + '</b>.' : 'Your link: ' + esc(location.host) + '/user/<b>' + esc(u.username) + '</b>') + '</div>' +
+      '<label class="fld"><span>Phone number (with country code)</span><input class="inp" data-phone type="tel" inputmode="numeric" value="' + esc(u.phone || '') + '" placeholder="254726476468"></label>' +
       '<label class="fld"><span>Bio</span><textarea class="inp" data-bio maxlength="200" placeholder="Tell the community about yourself...">' + esc(u.bio || '') + '</textarea></label><button class="btn block tap" data-save>' + ic('check') + ' Save changes</button>' });
     var b = s.el, un = $('[data-un]', b), st = $('[data-st]', b);
     un.oninput = function () { clearTimeout(tm); var v = un.value.trim(); if (v === u.username) { st.textContent = ''; valid = true; return; } valid = false;
@@ -231,7 +232,7 @@
       var btn = e.currentTarget;
       var ask = nm !== u.username && nm.toLowerCase() !== String(u.username || '').toLowerCase() ? EH.confirm({ title: 'Change your username to @' + nm + '?', text: 'You will not be able to change your username again for 30 days.', ok: 'Change it' }) : Promise.resolve(true);
       ask.then(function (yes) { if (!yes) return; btn.classList.add('busy');
-      EH.api('/api/profile/edit', { method: 'POST', body: { firstName: f, lastName: l, username: nm } }).then(function (r) {
+      EH.api('/api/profile/edit', { method: 'POST', body: { firstName: f, lastName: l, username: nm, phone: $('[data-phone]', b).value.trim() } }).then(function (r) {
         if (!r.d.success) { btn.classList.remove('busy'); return EH.toast(r.d.error || 'Update failed', 'er'); }
         return (bio !== (u.bio || '') ? EH.api('/api/profile/update', { method: 'POST', body: { bio: bio } }) : Promise.resolve()).then(function () { s.close(); EH.toast('Profile updated!', 'ok'); EH.refreshUser(); });
       }); });
@@ -288,7 +289,7 @@
     var rows = list.map(function (x) {
       return '<div class="row" style="padding:6px 0"><div class="rt"><b>+' + esc(x.number) + ' ' + (x.premium ? '<span class="chip on" style="' + gold + '">Premium</span>' : '') + '</b><small>' + (x.premium && x.until ? 'Premium until ' + new Date(x.until).toLocaleDateString() : 'Linked to this account') + '</small></div><button class="btn danger sm tap" data-unbind="' + esc(x.number) + '">Unlink</button></div>';
     }).join('');
-    var add = list.length < max ? '<div class="btns" style="margin-top:' + (list.length ? '10px' : '0') + '"><input class="inp" data-n type="tel" inputmode="numeric" placeholder="e.g. 2549012345678" style="flex:2"><button class="btn tap" data-link style="flex:1">' + (list.length ? 'Link another' : 'Link') + '</button></div>' : '';
+    var add = list.length < max ? '<div class="btns" style="margin-top:' + (list.length ? '10px' : '0') + '"><input class="inp" data-n type="tel" inputmode="numeric" placeholder="e.g. 254726476468" style="flex:2"><button class="btn tap" data-link style="flex:1">' + (list.length ? 'Link another' : 'Link') + '</button></div>' : '';
     box.innerHTML = rows + add + '<div class="note">' + (list.length ? 'You can link up to ' + max + ' numbers (' + list.length + ' linked). While any of them is Premium your account is Premium; when one ends it switches to the next Premium number, and with none left your account becomes free.' : 'Link your bot numbers to this account (up to ' + max + '). If one is Premium, Premium works here too.') + '</div>';
     $$('[data-unbind]', box).forEach(function (b) { b.onclick = function () { var n = b.dataset.unbind; EH.confirm({ title: 'Unlink +' + n + '?', text: 'If this number gave your account Premium, it switches to your next Premium number — or your account becomes free if none is left. You can link it again later.', ok: 'Unlink', danger: true }).then(function (y) { if (!y) return; EH.api('/api/number/unbind', { method: 'POST', body: { number: n } }).then(function (r) { if (!r.d.success) return EH.toast(r.d.error || 'Failed', 'er'); EH.toast('+' + n + ' unlinked', 'ok'); EH.refreshUser(); }); }); }; });
     var lk = $('[data-link]', box); if (lk) lk.onclick = function (e) {

@@ -838,14 +838,14 @@
       '<div class="ad-search" style="margin-top:12px"><span>' + ic('search') + '</span><input class="inp" data-q placeholder="Search number or username"></div>' +
       '<div class="ad-ddrow" style="margin-top:12px">' + dd('Show', 'Active', 'pt') + '</div><div class="ad-xlist" data-ls style="margin-top:10px">' + skel(8, 62) + '</div>';
     $('[data-g]', b).onclick = function () {
-      var s = EH.sheet({ title: 'Grant Premium', html: '<p class="sub" style="margin-bottom:12px">Type the bot number with country code. If it is already Premium, the new time is added after its current end date.</p><input class="inp" inputmode="numeric" data-gn placeholder="e.g. 2549012345678"><button class="btn block tap" data-ok style="margin-top:12px">Next</button>' });
+      var s = EH.sheet({ title: 'Grant Premium', html: '<p class="sub" style="margin-bottom:12px">Type the bot number with country code. If it is already Premium, the new time is added after its current end date.</p><input class="inp" inputmode="numeric" data-gn placeholder="e.g. 254726476468"><button class="btn block tap" data-ok style="margin-top:12px">Next</button>' });
       $('[data-ok]', s.el).onclick = function () {
         var num = $('[data-gn]', s.el).value.replace(/\D/g, ''); if (num.length < 8) return EH.toast('Type the bot number with country code', 'er'); s.close();
         premiumSheetFor('+' + num, 'How long should this bot be Premium?', function (amount, unit) { api('/api/admin/premium/grant', { method: 'POST', body: { number: num, amount: amount, unit: unit } }).then(function (d) { if (d.success) { EH.toast('+' + num + ' is Premium until ' + EH.date(d.until), 'ok'); load(); } else EH.toast(d.error || 'Failed', 'er'); }); });
       };
     };
     $('[data-det]', b).onclick = function () {
-      var s = EH.sheet({ title: 'Detach a number', html: '<p class="sub" style="margin-bottom:12px">Unlinks a number from whichever account holds it, so its real owner can link it to their own account. Premium that came with that number leaves the old account.</p><input class="inp" inputmode="numeric" data-dn placeholder="e.g. 2549012345678"><button class="btn danger block tap" data-ok style="margin-top:12px">Detach</button>' });
+      var s = EH.sheet({ title: 'Detach a number', html: '<p class="sub" style="margin-bottom:12px">Unlinks a number from whichever account holds it, so its real owner can link it to their own account. Premium that came with that number leaves the old account.</p><input class="inp" inputmode="numeric" data-dn placeholder="e.g. 254726476468"><button class="btn danger block tap" data-ok style="margin-top:12px">Detach</button>' });
       $('[data-ok]', s.el).onclick = function () { var num = $('[data-dn]', s.el).value.replace(/\D/g, ''); if (num.length < 7) return EH.toast('Type the full number', 'er'); api('/api/admin/number/detach', { method: 'POST', body: { number: num } }).then(function (d) { if (d.success) { s.close(); EH.alert('Done', d.message || 'Detached'); } else EH.toast(d.error || 'Failed', 'er'); }); };
     };
     $('[data-q]', b).oninput = function (e) { q = e.target.value.trim().toLowerCase().replace(/^\+/, ''); paint(); };

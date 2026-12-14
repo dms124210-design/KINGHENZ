@@ -87,8 +87,8 @@
       EH.adCard() +
       '<form class="card rise" data-form style="--i:1;margin-top:14px" autocomplete="off" novalidate>' +
         '<div style="padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1)"><div class="note" style="text-align:center;margin:0 0 8px">Choose how to link your bot</div><div class="btns"><button type="button" class="btn sm tap" data-pm="code">' + ic('bolt') + ' Pair code</button><button type="button" class="btn sm alt tap" data-pm="qr">' + ic('qr') + ' QR code</button></div></div>' +
-        '<label class="fld"><span>Your WhatsApp number</span><div class="inwrap"><span class="pre">' + ic('phone') + '</span><input class="inp big" data-phone type="tel" inputmode="numeric" placeholder="2549012345678" autocomplete="off"></div></label>' +
-        '<div class="note" style="margin:-6px 4px 14px">Start with the country code, no + and no leading 0. Example for Kenya: <b>2549012345678</b>.</div>' +
+        '<label class="fld"><span>Your WhatsApp number</span><div class="inwrap"><span class="pre">' + ic('phone') + '</span><input class="inp big" data-phone type="tel" inputmode="numeric" placeholder="254726476468" autocomplete="off"></div></label>' +
+        '<div class="note" style="margin:-6px 4px 14px">Start with the country code, no + and no leading 0. Example for Kenya: <b>254726476468</b>.</div>' +
         '<div data-qalt hidden>' + EH.altchaBox('[data-go-btn]') + '</div>' +
         '<div data-cf style="margin-bottom:14px;display:none;justify-content:center"></div>' +
         '<div class="dp-bar" data-bar hidden><i data-fill></i></div>' +

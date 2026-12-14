@@ -54,7 +54,7 @@
       return '<div class="card rcard prem"><div class="pf-t" style="color:#f5b417">' + ic('crown') + ' Premium — ' + o.free + ' Premium ' + o.what + ' a day</div><div class="sub">' + (d ? (left > 0 ? '<b style="color:#f5b417">' + left + ' of ' + d.limit + '</b> Premium ' + o.what + ' left today · 1 minute between each. Resets in ' + resetIn(d.reset) + '.' : 'You used all ' + d.limit + ' Premium ' + o.what + ' today. More cost coins. Your Premium uses are back in ' + resetIn(d.reset) + '.') : 'Premium: ' + o.free + ' free ' + o.what + ' a day.') + (u.boundNumber ? '<span style="display:block;margin-top:6px">Linked: <b>+' + esc(u.boundNumber) + '</b></span>' : '') + '</div></div>';
     }
     return '<div class="card rcard prem" data-unbox><div class="pf-t" style="color:#f5b417">' + ic('crown') + ' Are you a premium user?</div><div class="sub" style="margin-bottom:12px">Enter your premium bot number to unlock ' + o.more + '.</div>' +
-      '<div class="btns"><input class="inp" data-un type="tel" inputmode="numeric" placeholder="e.g. 2549012345678" autocomplete="off" style="flex:2;height:50px"><button class="btn gold tap" data-unlock style="flex:1;height:50px">' + ic('lock') + ' Unlock</button></div></div>';
+      '<div class="btns"><input class="inp" data-un type="tel" inputmode="numeric" placeholder="e.g. 254726476468" autocomplete="off" style="flex:2;height:50px"><button class="btn gold tap" data-unlock style="flex:1;height:50px">' + ic('lock') + ' Unlock</button></div></div>';
   }
   /* the line above the premium card: coin balance with a + (top up), and either the Premium uses left (Premium) or "Get unlimited …?" (everyone else) */
   function balRow(o) {
