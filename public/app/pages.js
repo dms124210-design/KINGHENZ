@@ -170,7 +170,7 @@
     var TAG = { Owner: 'on', Premium: 'warn', Groups: 'ok' };
     EH.api('/api/bot-commands', { auth: false }).then(function (r) {
       if (!alive) return; var d = r.d;
-      if (!d || !d.success) { $('[data-list]', b).innerHTML = '<div class="empty"><b>Could not load the commands</b><p>Check your connection and open this page again.</p></div>'; return; }
+      if (!d || !d.success) { $('[data-list]', b).innerHTML = '<div class="empty"><b>Could not load the commands</b><p>' + esc(d && d.error || 'Check your connection and open this page again.') + '</p></div>'; return; }
       data = d; f.setSub && f.setSub(d.total + ' commands in ' + d.cats.length + ' categories');
       $('[data-cats]', b).innerHTML = '<button class="chip on tap" data-c="all">All ' + d.total + '</button>' + d.cats.map(function (c) { return '<button class="chip tap" data-c="' + esc(c.id) + '">' + ic(c.ic) + ' ' + esc(c.name.replace(/ Commands$/, '')) + ' <span style="opacity:.6">' + c.items.length + '</span></button>'; }).join('');
       $('[data-list]', b).innerHTML = d.cats.map(function (c, ci) {
