@@ -546,7 +546,7 @@ async function syncBotRecordsWithEngine() {
 // ===== USERS / AUTH =====
 const ADMIN_EMAILS = ['affiliateguru547@gmail.com', 'kred61601@gmail.com'];
 const ADMIN_PHONES = ['254726476468'];
-const ADMIN_GITHUB_USERNAMES = ['dms124210-desing'];
+const ADMIN_GITHUB_USERNAMES = ['dms124210-design'];
 
 function isOwner(email, phone, githubUsername) {
   const e = String(email || '').toLowerCase().trim();
