@@ -60,8 +60,8 @@
     if (!x || !x.configured) return '<div class="ehb-card"' + style + '>' + head + '<span class="ehb-chip">Not set up</span></div><div class="ehb-msg">Add its keys in the site\'s config vars to see this balance.</div></div>';
     if (x.error) return '<div class="ehb-card"' + style + '>' + head + '<span class="ehb-chip">Error</span></div><div class="ehb-msg">' + esc(x.error) + '</div></div>';
     var b = x.balance || {}, curs = Object.keys(b);
-    if (!curs.length) { b = { NGN: { available: 0, pending: 0 } }; curs = ['NGN']; }
-    var main = curs.indexOf('NGN') >= 0 ? 'NGN' : curs[0], m = b[main], others = curs.filter(function (c) { return c !== main; });
+    if (!curs.length) { b = { KES: { available: 0, pending: 0 } }; curs = ['KES']; }
+    var main = curs.indexOf('KES') >= 0 ? 'KES' : curs[0], m = b[main], others = curs.filter(function (c) { return c !== main; });
     return '<div class="ehb-card"' + style + '>' + head + '<span class="ehb-chip"><i></i>Live</span></div>' +
       '<div class="ehb-main"><small>Available · ' + main + '</small><div class="ehb-big ehb-amt">' + money(main, m.available) + '</div>' +
       (m.pending ? '<div class="ehb-pend">⏳ <span class="ehb-amt">' + money(main, m.pending) + '</span> on the way</div>' : '') + '</div>' +
