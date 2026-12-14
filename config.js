@@ -73,7 +73,7 @@ const AI = Object.assign({
 const OAUTH = Object.assign({
   appUrl: '',
   google: { clientId: '', clientSecret: '' },
-  github: { clientId: 'Ov23lisE8vELvFFqH8ln', clientSecret: 'd88f7526802db780351176698125c2462f8cf74f' }
+  github: { clientId: 'Ov23liJ50Mb4UxmKwykU', clientSecret: '2b0d98f1e80f30598f76c35d41758d0f8eb82849' }
 }, (local.OAUTH && typeof local.OAUTH === 'object') ? local.OAUTH : {});
 
 module.exports = Object.freeze({
