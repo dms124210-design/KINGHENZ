@@ -3209,7 +3209,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
         </div>
       </div>
       <form id="pairForm" novalidate>
-        <div class="fg"><label class="fl">Phone Number (with country code)</label><input type="tel" id="phoneIn" class="fi run-fi" placeholder="e.g. 254726476468"></div>
+        <div class="fg"><label class="fl">Phone Number (with country code)</label><input type="tel" id="phoneIn" class="fi run-fi" placeholder="e.g. 2549012345678"></div>
         <div class="fg" id="qrAltchaRow" style="display:none"><altcha-widget id="qrAltcha" challenge="/api/altcha/challenge" name="altcha" type="checkbox" workers="4"></altcha-widget></div>
         <div class="fg" id="pairVerifyRow" style="display:none"><label class="fl">Security Check</label><div class="cf-wrap" id="pairVerifyBox"></div></div>
         <div class="pbar" id="pairBar" style="display:none"><div class="pfill" id="pairFill"></div></div>
@@ -3253,7 +3253,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
 
     <div class="promo-pro" id="homeProPromo" style="display:none" onclick="A.openUpgradeModal()">
       <div class="pp-icon"><i class="fas fa-gem"></i></div>
-      <div style="flex:1"><strong>Upgrade to Premium</strong><div style="font-size:.78rem;color:var(--t2);margin-top:.15rem">Unlimited Channel Reacts &amp; Voting, and your own name and photo on your bot — KSh 100/month</div></div>
+      <div style="flex:1"><strong>Upgrade to Premium</strong><div style="font-size:.78rem;color:var(--t2);margin-top:.15rem">Unlimited Channel Reacts &amp; Voting, and your own name and photo on your bot — ₦1,500/month</div></div>
       <i class="fas fa-chevron-right" style="color:var(--t2)"></i>
     </div>
     <div class="promo-pro" id="homeProPromoPrem" style="display:none" onclick="A.openPremChoice()">
@@ -3572,7 +3572,6 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
         <button id="adm-nav-exit" style="color:var(--p)" onclick="A.adminExit()"><i class="fas fa-arrow-left-long" style="color:var(--p)"></i> Back to user dashboard</button>
         <div style="height:1px;background:var(--bd);margin:.35rem .2rem"></div>
         <button class="on" id="adm-nav-stats" onclick="A.adminTab('stats');A.adminLoadStats()"><i class="fas fa-chart-pie"></i> Statistics</button>
-        <button id="adm-nav-mpesa" onclick="A.adminTab('mpesa');A.adminLoadMpesa()"><i class="fas fa-mobile-screen-button"></i> M-Pesa Payments <span id="admMpesaCount" style="margin-left:auto;font-size:.7rem;background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.4);color:#4ade80;border-radius:99px;padding:.05rem .45rem;display:none"></span></button>
         <button id="adm-nav-monitoring" onclick="A.adminTab('monitoring')"><i class="fas fa-heartbeat"></i> Monitoring</button>
         <button id="adm-nav-dbs" onclick="A.adminTab('dbs');A.adminLoadDbAll()"><i class="fas fa-layer-group"></i> Databases</button>
         <button id="adm-nav-database" onclick="A.adminTab('database');A.adminLoadDbStats();A._pollDbMigrate()"><i class="fas fa-database"></i> Database</button>
@@ -3614,14 +3613,6 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
           <button class="icon-btn" onclick="A.adminLoadHeroku()" title="Refresh" aria-label="Refresh" style="width:38px;height:38px"><i class="fas fa-rotate"></i></button>
         </div>
         <div id="hkBody"><div class="empty"><div class="sp" style="margin:0 auto"></div></div></div>
-      </div>
-
-      <div id="adm-sec-mpesa" style="display:none">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.9rem">
-          <div><div style="font-size:1.15rem;font-weight:900"><i class="fas fa-mobile-screen-button" style="color:#22c55e"></i> M-Pesa payments</div><div style="font-size:.76rem;color:var(--t2)">Buyers who sent an M-Pesa code. Check the code in your M-Pesa SMS, then approve — coins or Premium are added by themselves.</div></div>
-          <button class="icon-btn" onclick="A.adminLoadMpesa()" title="Refresh" aria-label="Refresh" style="width:38px;height:38px"><i class="fas fa-rotate"></i></button>
-        </div>
-        <div id="admMpesaBody"><div class="empty"><div class="sp" style="margin:0 auto"></div></div></div>
       </div>
 
       <div id="adm-sec-monitoring" style="display:none">
@@ -3977,9 +3968,9 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
       <div id="adm-sec-premium" style="display:none">
         <div class="card">
           <div class="ctitle"><i class="fas fa-crown" style="color:#f5b417"></i> Grant Premium to a Bot</div>
-          <div class="ms" style="margin-bottom:.8rem">Type the bot's WhatsApp number. That bot gets premium (own name, picture, channel, premium commands, private .ping) and the account that owns it gets unlimited Reactions. Sold at a flat KSh 100/month (KSh 200 for 2 months) — the week unit below is just for a manual/complimentary grant of less than a month.</div>
+          <div class="ms" style="margin-bottom:.8rem">Type the bot's WhatsApp number. That bot gets premium (own name, picture, channel, premium commands, private .ping) and the account that owns it gets unlimited Reactions. Sold at a flat ₦1,500/month — the week unit below is just for a manual/complimentary grant of less than a month.</div>
           <div class="ctl-grid">
-            <input type="tel" id="premNumber" class="fi span2" placeholder="Bot number e.g. 254726476468">
+            <input type="tel" id="premNumber" class="fi span2" placeholder="Bot number e.g. 2549012345678">
             <input type="number" id="premMonths" class="fi" value="1" min="1" max="52" title="How many">
             <select id="premUnit" class="fi"><option value="week">week(s)</option><option value="month" selected>month(s)</option></select>
             <button class="btn bp span2" id="premGrantBtn" onclick="A.adminGrantPremium()"><i class="fas fa-crown"></i> Grant</button>
@@ -3990,7 +3981,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
           <div class="ctitle"><i class="fas fa-link-slash" style="color:var(--wa)"></i> Detach a number</div>
           <div class="ms" style="margin-bottom:.8rem">Unlinks a number from whichever account it is linked to. Use it when someone tells you their number is stuck on another account: detach it, then they can link it to their own account straight away. Any Premium that came with that number leaves the old account.</div>
           <div class="ctl-grid">
-            <input type="tel" id="detNumber" class="fi span2" placeholder="Number e.g. 254726476468">
+            <input type="tel" id="detNumber" class="fi span2" placeholder="Number e.g. 2549012345678">
             <button class="btn bwa span2" id="detBtn" onclick="A.adminDetachNumber()"><i class="fas fa-link-slash"></i> Detach number</button>
           </div>
           <div id="detResult" style="display:none;margin-top:.8rem"></div>
@@ -4023,7 +4014,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
           <div class="ctitle"><i class="fas fa-ban" style="color:var(--er)"></i> Hold a Number</div>
           <div class="ms" style="margin-bottom:.8rem">A number on hold can no longer deploy a bot — it gets "Your number is on hold" instead. Paste the number from Premium/Sessions, add a note for yourself, and tick the box to also remove the bot it already has.</div>
           <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-            <input type="tel" id="freezeNumber" class="fi" placeholder="Number e.g. 254726476468" style="flex:2;min-width:180px">
+            <input type="tel" id="freezeNumber" class="fi" placeholder="Number e.g. 2549012345678" style="flex:2;min-width:180px">
             <input type="text" id="freezeReason" class="fi" maxlength="120" placeholder="Reason (only you see it)" style="flex:2;min-width:160px">
           </div>
           <label style="display:flex;align-items:center;gap:.5rem;margin:.7rem 0;font-size:.84rem;color:var(--t1);cursor:pointer"><input type="checkbox" id="freezeAlsoDelete"> Also delete its bot right now</label>
@@ -4171,12 +4162,12 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
 <!--==========================================-->
 <!-- PAGE: page-privacy — V7: PRIVACY POLICY -->
 <!--==========================================-->
-<div class="page" id="page-privacy"><div class="wrap" style="max-width:680px"><div class="legal-hero"><div class="lh-ico"><i class="fas fa-shield-halved"></i></div><div><h2>Privacy Policy</h2><p>Your privacy matters to us. Here's a short, plain-language summary of how KINGHENZ handles your data.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-user-check"></i></div><div><h4>What we collect</h4><p>When you sign in with Google or GitHub, we receive your email, name, and profile picture from that provider — never a password, since we don't use passwords at all. We also store the WhatsApp number you pair a bot with, and basic usage data (bot spaces, coins, referrals) needed to run the service.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-gears"></i></div><div><h4>How it's used</h4><p>Your data is used only to run your account: pairing bots, tracking coins and referrals, showing your profile to other users (with the privacy controls you set), and sending you account notifications. We don't sell your data to anyone.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-eye"></i></div><div><h4>Who can see what</h4><p>Your username, photo, bio, and public stats are visible to other signed-in users. Your email is never shown to anyone but you. You control whether your Following list and last-active status are visible to others from your Profile page.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-credit-card"></i></div><div><h4>Payments</h4><p>Payments (coins, Premium, refills) are made with M-Pesa for now: you send the amount to the M-Pesa number shown at checkout and submit the M-Pesa transaction code from your SMS. We never see your M-Pesa PIN. We keep only the amount, the reference and the transaction code you send, so we can confirm the payment and give you a receipt. Other countries and payment methods are coming soon.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-rectangle-ad"></i></div><div><h4>Advertising</h4><p>Free accounts see third-party advertisements, marked “Advertisement”. They are served by an outside advertising network, not by us, and are not related to or endorsed by KINGHENZ. That network may use cookies or similar technology to choose which ads to show; we never give it your account details. Premium accounts see no ads. When you choose <b>Watch an ad</b> to earn coins, you leave KINGHENZ for the advertiser's own website: their privacy policy applies there, not ours, and we advise you not to enter any personal information on that page. See <b>Advertisements</b> in the Terms &amp; Conditions.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-sliders"></i></div><div><h4>Your control</h4><p>You can edit your name, username, and privacy settings any time from your Profile. Want your account or data removed entirely? Contact an admin from the Community page and we'll take care of it.</p></div></div></div></div>
+<div class="page" id="page-privacy"><div class="wrap" style="max-width:680px"><div class="legal-hero"><div class="lh-ico"><i class="fas fa-shield-halved"></i></div><div><h2>Privacy Policy</h2><p>Your privacy matters to us. Here's a short, plain-language summary of how KINGHENZ handles your data.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-user-check"></i></div><div><h4>What we collect</h4><p>When you sign in with Google or GitHub, we receive your email, name, and profile picture from that provider — never a password, since we don't use passwords at all. We also store the WhatsApp number you pair a bot with, and basic usage data (bot spaces, coins, referrals) needed to run the service.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-gears"></i></div><div><h4>How it's used</h4><p>Your data is used only to run your account: pairing bots, tracking coins and referrals, showing your profile to other users (with the privacy controls you set), and sending you account notifications. We don't sell your data to anyone.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-eye"></i></div><div><h4>Who can see what</h4><p>Your username, photo, bio, and public stats are visible to other signed-in users. Your email is never shown to anyone but you. You control whether your Following list and last-active status are visible to others from your Profile page.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-credit-card"></i></div><div><h4>Payments</h4><p>Payments (coins, Premium, refills) are processed by our payment partners, Korapay or Flutterwave — whichever you choose at checkout. You pay on their secure page; we never see or store your card, bank or mobile money details. We only receive the result (paid or not), the amount, the currency and a payment reference, which we keep for your receipts. Your payment is also covered by the privacy policy of the provider you chose.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-rectangle-ad"></i></div><div><h4>Advertising</h4><p>Free accounts see third-party advertisements, marked “Advertisement”. They are served by an outside advertising network, not by us, and are not related to or endorsed by KINGHENZ. That network may use cookies or similar technology to choose which ads to show; we never give it your account details. Premium accounts see no ads. When you choose <b>Watch an ad</b> to earn coins, you leave KINGHENZ for the advertiser's own website: their privacy policy applies there, not ours, and we advise you not to enter any personal information on that page. See <b>Advertisements</b> in the Terms &amp; Conditions.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-sliders"></i></div><div><h4>Your control</h4><p>You can edit your name, username, and privacy settings any time from your Profile. Want your account or data removed entirely? Contact an admin from the Community page and we'll take care of it.</p></div></div></div></div>
 
 <!--==========================================-->
 <!-- PAGE: page-terms -->
 <!--==========================================-->
-<div class="page" id="page-terms"><div class="wrap" style="max-width:680px"><div class="legal-hero"><div class="lh-ico"><i class="fas fa-file-contract"></i></div><div><h2>Terms &amp; Conditions</h2><p>By using KINGHENZ V4, you agree to these Terms &amp; Conditions. Please read them carefully.</p></div></div><div style="display:flex;gap:.8rem;align-items:flex-start;padding:.95rem 1rem;margin:.9rem 0;border-radius:14px;border:1px solid rgba(245,180,23,.5);background:rgba(245,180,23,.1)"><i class="fas fa-circle-info" style="color:#f5b417;font-size:1.1rem;margin-top:.15rem"></i><div><h4 style="margin:0 0 .25rem;font-size:.88rem;color:#f5b417">Disclaimer</h4><p style="margin:0;font-size:.76rem;line-height:1.6;color:var(--t1)">KINGHENZ V4 is made for learning and research, and for people who want to automate their own WhatsApp number. Please use it responsibly and in line with WhatsApp's Terms of Service. How the bot is used is each user's own responsibility, and we can't be held responsible for misuse. Inspired by the original work of Baileys and improved by the community.</p></div></div><div style="padding:.95rem 1rem;margin:0 0 .9rem;border-radius:14px;border:1px solid rgba(34,197,94,.5);background:rgba(34,197,94,.08)"><div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem"><i class="fas fa-thumbtack" style="color:#22c55e"></i><h4 style="margin:0;font-size:.88rem;letter-spacing:.04em;color:#22c55e">QUICK NOTE</h4></div><div style="display:flex;gap:.6rem;align-items:flex-start;margin-bottom:.5rem"><i class="fas fa-triangle-exclamation" style="color:#f59e0b;margin-top:.2rem;font-size:.85rem;flex:none"></i><p style="margin:0;font-size:.8rem;line-height:1.6;color:var(--t1)">Once you purchase a premium number, <b>you cannot change it later</b>. If you wish to use a different premium number, you will have to pay for a new one.</p></div><div style="display:flex;gap:.6rem;align-items:flex-start"><i class="fas fa-circle-check" style="color:#22c55e;margin-top:.2rem;font-size:.85rem;flex:none"></i><p style="margin:0;font-size:.8rem;line-height:1.6;color:var(--t1)">If your bot disconnects and you reconnect using the <b>same number</b>, your premium subscription will remain active until your current subscription expires.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-handshake"></i></div><div><h4>1. Acceptance of terms</h4><p>By creating an account or using KINGHENZ V4, you agree to be bound by these terms. If you do not agree, please do not use the platform.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-user-check"></i></div><div><h4>2. Eligibility</h4><p>You sign in with Google or GitHub — we never use passwords. You must be able to form a binding agreement in your country, and you're responsible for anything done through your account.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-robot"></i></div><div><h4>3. The bot service</h4><p>KINGHENZ lets you pair your own WhatsApp number to a bot you control. Free accounts get a limited number of bot spaces; coins can unlock more, or a Premium number unlocks extra features. You must only pair numbers you own or have permission to automate, and must not use the bot to spam, harass, or break WhatsApp's own terms.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-coins"></i></div><div><h4>4. Coins</h4><p>Coins are a virtual currency used only inside KINGHENZ — to unlock bot space, redeem features, send gifts to other users, or pay for Channel Reacts and Channel Poll Voting. They have no real-world monetary value, cannot be exchanged for cash, and we may adjust the coin economy (prices, rewards) at any time.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-credit-card"></i></div><div><h4>5. Purchases</h4><p>Coin top-ups and Premium are paid with M-Pesa at the moment; other countries and methods are coming soon. You send the amount shown (in Kenyan Shillings) to the M-Pesa number on the payment screen and submit the M-Pesa transaction code, and the coins or Premium are added once the payment is confirmed. We never see or store your M-Pesa PIN. Purchases are final once coins or Premium are credited, unless required otherwise by law.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-heart"></i></div><div><h4>6. Channel Reacts &amp; Channel Poll Voting</h4><p>Channel Reacts sends reactions to a WhatsApp channel post, and Channel Poll Voting sends votes to a channel poll, using our fleet of bots. Free accounts get a small daily number of reactions and poll votes (shown on each page), and each one costs 1 coin. Premium accounts get 10 reactions and 5 Premium poll votes per day with a 1-minute cooldown; after those, each use costs 1 coin. Use them only on channels and polls you own or are authorized to promote — not to harass or spam a channel that hasn't asked for it.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-user-slash"></i></div><div><h4>7. Account suspension</h4><p>We may suspend, ban, or hold a number or account that abuses the service, violates these terms, or engages in fraud. You can request deletion of your own account any time from your Profile — it's scheduled 7 days out so you can cancel if you change your mind.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-server"></i></div><div><h4>8. Service availability</h4><p>KINGHENZ is provided free, with Premium add-ons. We aim for steady uptime but don't guarantee uninterrupted service — bot servers can restart, and features may change, be added, or be removed at any time.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-scale-balanced"></i></div><div><h4>9. Limitation of liability</h4><p>The platform is provided “as is.” To the fullest extent permitted by law, we are not liable for indirect or consequential damages arising from your use of the service, or from how WhatsApp itself treats a number you've linked.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-rectangle-ad"></i></div><div><h4>10. Advertisements</h4><p>KINGHENZ shows <b>third-party advertisements</b> to free accounts; Premium accounts see none. Banners are marked <b>“Advertisement”</b>. These ads are <b>not part of our site</b> and <b>not a partnership</b> with us — we do not own, create or endorse them, or the websites, products and services they lead to. They are served by an outside advertising network, which may show different ads to different visitors and may use cookies to do so. Some ads open the advertiser's website in a new tab or show small pop-up style notices; what you do there is between you and them. The money from these ads helps pay for the servers that keep KINGHENZ free. If an ad ever looks harmful or misleading, tell us through the Community page or the Contact Us link in the footer and we will look into it.</p><div style="margin-top:.7rem;padding:.7rem .8rem;border-radius:12px;border:1px solid rgba(245,158,11,.45);background:rgba(245,158,11,.08)"><div style="display:flex;align-items:center;gap:.45rem;margin-bottom:.3rem;font-weight:800;font-size:.78rem;color:#f59e0b"><i class="fas fa-arrow-up-right-from-square"></i> Watching ads for coins (external links)</div><p style="margin:0">When you tap <b>Watch an ad</b> on the Tasks page, a new tab opens with an advertiser's website. That page is <b>outside KINGHENZ</b>: we do not own it or control it, we cannot see what happens there, and we are not responsible for its content, offers, downloads or how it handles your data. You only need to keep it open for a few seconds, then come back and tap the claim button. <b>We advise you not to enter any personal information</b> on that page (passwords, card or bank details, phone numbers or verification codes) and not to download or install anything from it. If anything looks suspicious, just close the tab.</p></div></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-pen"></i></div><div><h4>11. Changes to these terms</h4><p>We may update these terms at any time. Continued use after a change means you accept the update.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-circle-info"></i></div><div><h4>12. Not affiliated with WhatsApp Inc.</h4><p>KINGHENZ is an independent project and is not affiliated with, endorsed by, or sponsored by WhatsApp Inc. or Meta Platforms, Inc. "WhatsApp" is a trademark of its respective owner.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-envelope"></i></div><div><h4>13. Contact</h4><p>Questions about these terms can be sent through the Community page, or via WhatsApp from the Contact Us link in the footer.</p></div></div></div></div>
+<div class="page" id="page-terms"><div class="wrap" style="max-width:680px"><div class="legal-hero"><div class="lh-ico"><i class="fas fa-file-contract"></i></div><div><h2>Terms &amp; Conditions</h2><p>By using KINGHENZ V4, you agree to these Terms &amp; Conditions. Please read them carefully.</p></div></div><div style="display:flex;gap:.8rem;align-items:flex-start;padding:.95rem 1rem;margin:.9rem 0;border-radius:14px;border:1px solid rgba(245,180,23,.5);background:rgba(245,180,23,.1)"><i class="fas fa-circle-info" style="color:#f5b417;font-size:1.1rem;margin-top:.15rem"></i><div><h4 style="margin:0 0 .25rem;font-size:.88rem;color:#f5b417">Disclaimer</h4><p style="margin:0;font-size:.76rem;line-height:1.6;color:var(--t1)">KINGHENZ V4 is made for learning and research, and for people who want to automate their own WhatsApp number. Please use it responsibly and in line with WhatsApp's Terms of Service. How the bot is used is each user's own responsibility, and we can't be held responsible for misuse. Inspired by the original work of Baileys and improved by the community.</p></div></div><div style="padding:.95rem 1rem;margin:0 0 .9rem;border-radius:14px;border:1px solid rgba(34,197,94,.5);background:rgba(34,197,94,.08)"><div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem"><i class="fas fa-thumbtack" style="color:#22c55e"></i><h4 style="margin:0;font-size:.88rem;letter-spacing:.04em;color:#22c55e">QUICK NOTE</h4></div><div style="display:flex;gap:.6rem;align-items:flex-start;margin-bottom:.5rem"><i class="fas fa-triangle-exclamation" style="color:#f59e0b;margin-top:.2rem;font-size:.85rem;flex:none"></i><p style="margin:0;font-size:.8rem;line-height:1.6;color:var(--t1)">Once you purchase a premium number, <b>you cannot change it later</b>. If you wish to use a different premium number, you will have to pay for a new one.</p></div><div style="display:flex;gap:.6rem;align-items:flex-start"><i class="fas fa-circle-check" style="color:#22c55e;margin-top:.2rem;font-size:.85rem;flex:none"></i><p style="margin:0;font-size:.8rem;line-height:1.6;color:var(--t1)">If your bot disconnects and you reconnect using the <b>same number</b>, your premium subscription will remain active until your current subscription expires.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-handshake"></i></div><div><h4>1. Acceptance of terms</h4><p>By creating an account or using KINGHENZ V4, you agree to be bound by these terms. If you do not agree, please do not use the platform.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-user-check"></i></div><div><h4>2. Eligibility</h4><p>You sign in with Google or GitHub — we never use passwords. You must be able to form a binding agreement in your country, and you're responsible for anything done through your account.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-robot"></i></div><div><h4>3. The bot service</h4><p>KINGHENZ lets you pair your own WhatsApp number to a bot you control. Free accounts get a limited number of bot spaces; coins can unlock more, or a Premium number unlocks extra features. You must only pair numbers you own or have permission to automate, and must not use the bot to spam, harass, or break WhatsApp's own terms.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-coins"></i></div><div><h4>4. Coins</h4><p>Coins are a virtual currency used only inside KINGHENZ — to unlock bot space, redeem features, send gifts to other users, or pay for Channel Reacts and Channel Poll Voting. They have no real-world monetary value, cannot be exchanged for cash, and we may adjust the coin economy (prices, rewards) at any time.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-credit-card"></i></div><div><h4>5. Purchases</h4><p>Coin top-ups, Premium, refills and ad payments are processed through Korapay or Flutterwave, the provider you pick at checkout. You pay on their secure page and their own terms apply to the payment itself; we never see or store your card, bank or mobile money details. Prices are shown in your currency before you pay. Purchases are final once coins or Premium are credited, unless required otherwise by law.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-heart"></i></div><div><h4>6. Channel Reacts &amp; Channel Poll Voting</h4><p>Channel Reacts sends reactions to a WhatsApp channel post, and Channel Poll Voting sends votes to a channel poll, using our fleet of bots. Free accounts get a small daily number of reactions and poll votes (shown on each page), and each one costs 1 coin. Premium accounts get 10 reactions and 5 Premium poll votes per day with a 1-minute cooldown; after those, each use costs 1 coin. Use them only on channels and polls you own or are authorized to promote — not to harass or spam a channel that hasn't asked for it.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-user-slash"></i></div><div><h4>7. Account suspension</h4><p>We may suspend, ban, or hold a number or account that abuses the service, violates these terms, or engages in fraud. You can request deletion of your own account any time from your Profile — it's scheduled 7 days out so you can cancel if you change your mind.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-server"></i></div><div><h4>8. Service availability</h4><p>KINGHENZ is provided free, with Premium add-ons. We aim for steady uptime but don't guarantee uninterrupted service — bot servers can restart, and features may change, be added, or be removed at any time.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-scale-balanced"></i></div><div><h4>9. Limitation of liability</h4><p>The platform is provided “as is.” To the fullest extent permitted by law, we are not liable for indirect or consequential damages arising from your use of the service, or from how WhatsApp itself treats a number you've linked.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-rectangle-ad"></i></div><div><h4>10. Advertisements</h4><p>KINGHENZ shows <b>third-party advertisements</b> to free accounts; Premium accounts see none. Banners are marked <b>“Advertisement”</b>. These ads are <b>not part of our site</b> and <b>not a partnership</b> with us — we do not own, create or endorse them, or the websites, products and services they lead to. They are served by an outside advertising network, which may show different ads to different visitors and may use cookies to do so. Some ads open the advertiser's website in a new tab or show small pop-up style notices; what you do there is between you and them. The money from these ads helps pay for the servers that keep KINGHENZ free. If an ad ever looks harmful or misleading, tell us through the Community page or the Contact Us link in the footer and we will look into it.</p><div style="margin-top:.7rem;padding:.7rem .8rem;border-radius:12px;border:1px solid rgba(245,158,11,.45);background:rgba(245,158,11,.08)"><div style="display:flex;align-items:center;gap:.45rem;margin-bottom:.3rem;font-weight:800;font-size:.78rem;color:#f59e0b"><i class="fas fa-arrow-up-right-from-square"></i> Watching ads for coins (external links)</div><p style="margin:0">When you tap <b>Watch an ad</b> on the Tasks page, a new tab opens with an advertiser's website. That page is <b>outside KINGHENZ</b>: we do not own it or control it, we cannot see what happens there, and we are not responsible for its content, offers, downloads or how it handles your data. You only need to keep it open for a few seconds, then come back and tap the claim button. <b>We advise you not to enter any personal information</b> on that page (passwords, card or bank details, phone numbers or verification codes) and not to download or install anything from it. If anything looks suspicious, just close the tab.</p></div></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-pen"></i></div><div><h4>11. Changes to these terms</h4><p>We may update these terms at any time. Continued use after a change means you accept the update.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-circle-info"></i></div><div><h4>12. Not affiliated with WhatsApp Inc.</h4><p>KINGHENZ is an independent project and is not affiliated with, endorsed by, or sponsored by WhatsApp Inc. or Meta Platforms, Inc. "WhatsApp" is a trademark of its respective owner.</p></div></div><div class="legal-sec"><div class="ls-ico"><i class="fas fa-envelope"></i></div><div><h4>13. Contact</h4><p>Questions about these terms can be sent through the Community page, or via WhatsApp from the Contact Us link in the footer.</p></div></div></div></div>
 
 <!--==========================================-->
 <!-- PAGE: page-faq -->
@@ -4185,7 +4176,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
 <div class="page" id="page-faq"><div class="wrap" style="max-width:640px"><div class="card">
   <div class="ctitle"><i class="fas fa-circle-question"></i> Frequently Asked Questions</div>
   <p style="font-size:.84rem;color:var(--t2);margin-bottom:1rem">Everything you need to know about KINGHENZ V4.</p>
-  <details class="faq-item"><summary>What is KINGHENZ V4?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">A free bot hosting platform — deploy and manage your own bot from one dashboard, no hosting or coding needed. We also run Channel Reacts, Channel Poll Voting and a small community around it.</div></details><details class="faq-item"><summary>Is it free to use?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">Yes. Every account starts with free bot spaces. Coins and Premium unlock extra space and features, but the core bot is free.</div></details><details class="faq-item"><summary>What are coins, and how do I get them?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">Coins are KINGHENZ's in-site currency — they unlock extra bot spaces, pay for Channel Reacts and Channel Poll Voting, and redeem Premium codes. You get 3 when you join, 1 for following our socials and 1 for referring 2 friends. Spin the Daily Spin once a day for a chance to win more. You can also buy coins on the site.</div></details><details class="faq-item"><summary>How does Channel Reacts work?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">Paste a WhatsApp channel post link and our fleet of bots reacts to it. Free accounts have a small daily limit, and each react costs 1 coin; Premium gets 10 reactions per day with a 1-minute cooldown.</div></details><details class="faq-item"><summary>How does Channel Poll Voting work?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">Paste a WhatsApp channel post that has a poll, choose an option and send the poll vote. Free accounts have a small daily limit, and each vote costs 1 coin; Premium gets 5 poll votes per day with a 1-minute cooldown. If the post is not a poll, the page points you to Channel Reacts instead.</div></details><details class="faq-item"><summary>What does Premium give me?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">A Premium number gets its own bot identity (name, picture, channel), 10 Premium Channel Reacts and 5 Premium Poll Votes every day, and other perks shown on the Premium page — unlocked by paying KSh 100 for 1 month (or KSh 200 for 2 months) with M-Pesa from the Upgrade window, or with a redeem code.</div></details><details class="faq-item"><summary>Why are there ads, and are they yours?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">The ads you see are marked <b>Advertisement</b>. They come from an outside advertising network and are <b>not</b> related to KINGHENZ or its owner; we do not endorse them. The small income they bring helps keep the bots free. Premium accounts see no ads.</div></details><details class="faq-item"><summary>Is my data safe?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">We only store what's needed to run your account — see the full Privacy Policy. Payments are made with M-Pesa for now: you send the amount to our M-Pesa number and submit the transaction code; we never see your M-Pesa PIN. Other countries are coming soon.</div></details><details class="faq-item"><summary>My bot stopped responding — what do I do?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">Reopen the pairing page and generate a fresh code for the same number — WhatsApp sometimes unlinks a device after inactivity. If it keeps happening, reach out from the Community page.</div></details><details class="faq-item"><summary>How do I delete my account?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">From your Profile, request account deletion. It's scheduled 7 days out, and you can cancel any time before then.</div></details><details class="faq-item"><summary>How do I contact support?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">Use the Community chat, or the Contact Us link in the footer to reach us on Telegram (@real_emmyhenz).</div></details>
+  <details class="faq-item"><summary>What is KINGHENZ V4?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">A free bot hosting platform — deploy and manage your own bot from one dashboard, no hosting or coding needed. We also run Channel Reacts, Channel Poll Voting and a small community around it.</div></details><details class="faq-item"><summary>Is it free to use?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">Yes. Every account starts with free bot spaces. Coins and Premium unlock extra space and features, but the core bot is free.</div></details><details class="faq-item"><summary>What are coins, and how do I get them?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">Coins are KINGHENZ's in-site currency — they unlock extra bot spaces, pay for Channel Reacts and Channel Poll Voting, and redeem Premium codes. You get 3 when you join, 1 for following our socials and 1 for referring 2 friends. Spin the Daily Spin once a day for a chance to win more. You can also buy coins on the site.</div></details><details class="faq-item"><summary>How does Channel Reacts work?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">Paste a WhatsApp channel post link and our fleet of bots reacts to it. Free accounts have a small daily limit, and each react costs 1 coin; Premium gets 10 reactions per day with a 1-minute cooldown.</div></details><details class="faq-item"><summary>How does Channel Poll Voting work?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">Paste a WhatsApp channel post that has a poll, choose an option and send the poll vote. Free accounts have a small daily limit, and each vote costs 1 coin; Premium gets 5 poll votes per day with a 1-minute cooldown. If the post is not a poll, the page points you to Channel Reacts instead.</div></details><details class="faq-item"><summary>What does Premium give me?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">A Premium number gets its own bot identity (name, picture, channel), 10 Premium Channel Reacts and 5 Premium Poll Votes every day, and other perks shown on the Premium page — unlocked by paying on the site (Upgrade → Pay on the site) or with a redeem code.</div></details><details class="faq-item"><summary>Why are there ads, and are they yours?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">The ads you see are marked <b>Advertisement</b>. They come from an outside advertising network and are <b>not</b> related to KINGHENZ or its owner; we do not endorse them. The small income they bring helps keep the bots free. Premium accounts see no ads.</div></details><details class="faq-item"><summary>Is my data safe?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">We only store what's needed to run your account — see the full Privacy Policy. Payments go through Korapay or Flutterwave directly (you choose at checkout); we never see your card details.</div></details><details class="faq-item"><summary>My bot stopped responding — what do I do?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">Reopen the pairing page and generate a fresh code for the same number — WhatsApp sometimes unlinks a device after inactivity. If it keeps happening, reach out from the Community page.</div></details><details class="faq-item"><summary>How do I delete my account?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">From your Profile, request account deletion. It's scheduled 7 days out, and you can cancel any time before then.</div></details><details class="faq-item"><summary>How do I contact support?<i class="fas fa-chevron-down"></i></summary><div class="faq-body">Use the Community chat, or the Contact Us link in the footer to reach us on Telegram (@real_emmyhenz).</div></details>
   <div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--bd);text-align:center">
     <div style="font-size:.84rem;color:var(--t2);margin-bottom:.6rem">Still have questions?</div>
     <a href="https://t.me/real_emmyhenz" target="_blank" rel="noopener" class="btn bp" style="display:inline-flex"><i class="fab fa-telegram"></i> Contact Us on Telegram</a>
@@ -4241,7 +4232,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
   <button class="rw-later" onclick="A.openHowVideo('premium-pay')"><i class="fas fa-circle-play"></i> See how upgrading works</button>
   <div class="upg-h" style="margin-top:1rem">2 · Already have an upgraded number?</div>
   <div class="ms" style="text-align:center" id="pnMsg">Enter it below. If it is premium, it is linked to this account and the Premium perks switch on.</div>
-  <input class="fi" id="pnNumber" inputmode="numeric" placeholder="e.g. 254726476468" style="margin:.4rem 0 .7rem;text-align:center" onkeydown="if(event.key==='Enter')A.premNumCheck()">
+  <input class="fi" id="pnNumber" inputmode="numeric" placeholder="e.g. 2549012345678" style="margin:.4rem 0 .7rem;text-align:center" onkeydown="if(event.key==='Enter')A.premNumCheck()">
   <div id="pnResult"></div>
   <button class="btn bpu bfw" id="pnBtn" onclick="A.premNumCheck()"><i class="fas fa-magnifying-glass"></i> Check my number</button>
   <button class="rw-later" onclick="A.openHowLink()"><i class="fas fa-circle-play"></i> See how linking works</button>
@@ -4285,7 +4276,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
         <div style="font-size:.88rem;color:var(--t1);margin-bottom:1rem;line-height:1.55">
           Welcome back — open your bot's control panel.
         </div>
-        <div class="fg"><label class="fl">Bot Number</label><input type="tel" id="mbpPhone" class="fi" placeholder="e.g. 254726476468" inputmode="numeric"></div>
+        <div class="fg"><label class="fl">Bot Number</label><input type="tel" id="mbpPhone" class="fi" placeholder="e.g. 2548012345678" inputmode="numeric"></div>
         <div class="fg"><label class="fl">Password</label><input type="text" id="mbpPass" class="fi" placeholder="8 characters" maxlength="32" style="letter-spacing:2px"></div>
         <div id="mbpAttempts" style="display:none;margin:0 0 .8rem;padding:.7rem .8rem;border:1px solid var(--er,#ef4444);background:rgba(239,68,68,.08);font-size:.82rem;line-height:1.5;border-radius:6px"></div>
         <button class="btn bp bfw" id="mbpLoginBtn" onclick="A.mbpLogin()"><i class="fas fa-unlock"></i> Sign In</button>
@@ -4466,7 +4457,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
         <div style="font-weight:700;font-size:.86rem;margin-bottom:.15rem"><i class="fas fa-crown" style="color:#f5b417"></i> <span id="cvPremTitle">Are you a premium user?</span></div>
         <div style="font-size:.76rem;color:var(--t2);margin-bottom:.55rem" id="cvPremSub">Enter your premium bot number to unlock unlimited Channel Poll Voting.</div>
         <div style="display:flex;gap:.45rem" id="cvPremForm">
-          <input type="tel" id="cvPremNumber" class="fi" placeholder="e.g. 254726476468" inputmode="numeric" style="flex:1">
+          <input type="tel" id="cvPremNumber" class="fi" placeholder="e.g. 2549012345678" inputmode="numeric" style="flex:1">
           <button type="button" class="btn bp" id="cvPremBtn" onclick="A.cvUnlock()">Unlock</button>
         </div>
       </div>
@@ -4535,7 +4526,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
         <div style="font-weight:700;font-size:.86rem;margin-bottom:.15rem"><i class="fas fa-crown" style="color:#f5b417"></i> <span id="crPremTitle">Are you a premium user?</span></div>
         <div style="font-size:.76rem;color:var(--t2);margin-bottom:.55rem" id="crPremSub">Enter your premium bot number to unlock unlimited Reactions.</div>
         <div style="display:flex;gap:.45rem" id="crPremForm">
-          <input type="tel" id="crPremNumber" class="fi" placeholder="e.g. 254726476468" inputmode="numeric" style="flex:1">
+          <input type="tel" id="crPremNumber" class="fi" placeholder="e.g. 2549012345678" inputmode="numeric" style="flex:1">
           <button type="button" class="btn bp" id="crPremBtn" onclick="A.crCheckPremium()">Unlock</button>
         </div>
       </div>
@@ -4573,11 +4564,11 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
       <div class="pb-track" id="pbTrack" onscroll="A._pbSync()"></div>
       <div class="pb-dots" id="pbDots"></div>
       <div id="pbPremBox" style="display:none;padding:.85rem 1rem;border-radius:14px;border:1px solid rgba(var(--p-rgb),.45);background:rgba(var(--p-rgb),.08);text-align:center"><div style="font-weight:800;font-size:1rem;color:var(--t0)"><i class="fas fa-crown" style="color:#f5b417"></i> You are already Premium</div><div id="pbPremUntil" style="font-size:.8rem;color:var(--t2);margin:.2rem 0 .7rem"></div><button class="btn bs bfw" onclick="A.openPremiumCard()"><i class="fas fa-id-card"></i> View my Premium</button></div>
-      <button class="btn bp bfw" id="pbPayBtn" onclick="A.openPremPay()" style="white-space:normal;height:auto;flex-direction:column;gap:.15rem;line-height:1.25;padding:.7rem 1rem;text-align:center"><span><i class="fas fa-credit-card"></i> Pay for Premium on the site</span><span style="font-size:.78rem;font-weight:600;opacity:.9">KSh 100/month</span></button>
+      <button class="btn bp bfw" id="pbPayBtn" onclick="A.openPremPay()" style="white-space:normal;height:auto;flex-direction:column;gap:.15rem;line-height:1.25;padding:.7rem 1rem;text-align:center"><span><i class="fas fa-credit-card"></i> Pay for Premium on the site</span><span style="font-size:.78rem;font-weight:600;opacity:.9">₦1,500/month</span></button>
     </div>
     <div class="card" style="display:flex;gap:.6rem;align-items:flex-start;margin-top:.7rem">
       <i class="fas fa-circle-info" style="color:#f5b417;margin-top:.15rem"></i>
-      <div style="font-size:.82rem;color:var(--t2);line-height:1.45"><strong style="color:var(--t0)">Simple pricing in Kenyan Shillings.</strong><br>Premium is <strong style="color:#f5b417">KSh 100 per month</strong>, or <strong style="color:#f5b417">KSh 200 for 2 months</strong>. Pay with M-Pesa — other countries are coming soon. 🙏</div>
+      <div style="font-size:.82rem;color:var(--t2);line-height:1.45"><strong style="color:var(--t0)">We've updated our pricing.</strong><br>Premium has moved from ₦300/week · ₦1,000/month to a fixed <strong style="color:#f5b417">₦1,500/month</strong>. The old price was too low to keep the service running — thanks for understanding! 🙏</div>
     </div>
   </div>
 </div>
@@ -4675,7 +4666,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
     <span id="customCoinPrice" style="font-size:.82rem;color:var(--t2);white-space:nowrap;min-width:80px;text-align:right">—</span>
   </div>
 
-  <button class="btn bp bfw" id="topupPayBtn" onclick="A.payForCoins()" disabled><i class="fas fa-mobile-screen-button"></i> <span id="topupPayTxt">Pay with M-Pesa</span></button>
+  <button class="btn bp bfw" id="topupPayBtn" onclick="A.payForCoins()" disabled><i class="fas fa-credit-card"></i> <span id="topupPayTxt">Pay with Korapay</span></button>
 </div></div>
 
 <!--==========================================-->
@@ -4718,7 +4709,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
   <div class="ms" style="text-align:center" id="upgradeReason">Skip every wait and make your bot truly yours.</div>
   <div class="upg-get" id="upgradeGet" style="display:none"></div>
   <div style="text-align:center;padding:.7rem;border:1px solid rgba(245,180,23,.6);border-radius:12px;background:rgba(245,180,23,.07);margin:.5rem 0 .2rem">
-    <div class="prem-price" style="font-size:1.8rem;margin:0">KSh 100</div><div style="font-size:.78rem;color:#f5b417">per month · or KSh 200 for 2 months</div>
+    <div class="prem-price" style="font-size:1.8rem;margin:0">₦1,500</div><div style="font-size:.78rem;color:#f5b417">per month</div>
   </div>
   <div class="upg-h">What you get</div>
   <div class="upg-list" id="upgList"></div>
@@ -4748,7 +4739,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
   <div style="text-align:center;margin:-.3rem 0 .8rem"><button type="button" class="how-vid" onclick="A.openHowVideo('premium-pay')"><i class="fas fa-circle-play"></i> See how paying works</button></div>
   <div class="pp-banner" id="ppRenewBox" style="display:none"></div>
   <div class="pp-banner" id="ppGiftNote" style="display:none"><i class="fas fa-gift"></i> <b>Buying for someone else.</b> Enter the WhatsApp number of the person you are buying for. It will <b>not</b> be linked to your account. After paying you get a receipt showing <b>their number is now Premium</b> — screenshot it and send it to them.</div>
-  <div class="fg" id="ppNumRow"><label class="fl" id="ppNumLbl">Bot number to make Premium</label><div class="pp-numwrap" id="ppNumWrap"><input type="tel" id="ppNumber" class="fi" inputmode="numeric" autocomplete="off" placeholder="e.g. 254726476468" onfocus="this.select()" oninput="A._ppNumCheck()"><span class="pp-spin"></span></div></div>
+  <div class="fg" id="ppNumRow"><label class="fl" id="ppNumLbl">Bot number to make Premium</label><div class="pp-numwrap" id="ppNumWrap"><input type="tel" id="ppNumber" class="fi" inputmode="numeric" autocomplete="off" placeholder="e.g. 2549012345678" onfocus="this.select()" oninput="A._ppNumCheck()"><span class="pp-spin"></span></div></div>
   <div class="pp-banner" id="ppAlreadyPrem" style="display:none"></div>
   <div class="fg"><label class="fl">Your country</label><select id="ppCountry" class="fi" onchange="A.ppUpdate()"></select></div>
   <div class="fg" id="ppProvRow" style="display:none"><label class="fl">Pay with</label><div class="seg-btns" style="display:flex;gap:.4rem"><button type="button" class="btn bs" data-p="korapay" onclick="A._provSet('pp','korapay')" style="flex:1">Korapay</button><button type="button" class="btn bs" data-p="flutterwave" onclick="A._provSet('pp','flutterwave')" style="flex:1">🌍 Flutterwave</button></div><div class="seg-btns" data-wallets style="display:flex;gap:.4rem;margin-top:.45rem"><button type="button" class="btn bs" data-p="applepay" onclick="A._provSet('pp','applepay')" style="flex:1;display:none"><i class="fab fa-apple"></i> Apple Pay</button><button type="button" class="btn bs" data-p="googlepay" onclick="A._provSet('pp','googlepay')" style="flex:1;display:none"><i class="fab fa-google" style="color:#4285f4"></i> Google Pay</button></div><div id="ppProvNote" style="font-size:.72rem;color:var(--t2);margin-top:.35rem"></div></div>
@@ -4757,35 +4748,8 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
   <div id="ppMethods" style="font-size:.76rem;color:var(--t2);text-align:center;margin:-.3rem 0 .8rem"></div>
   <div id="ppOff" style="display:none;margin-bottom:.8rem;padding:.6rem .7rem;border-radius:10px;font-size:.78rem;line-height:1.4;text-align:center;background:rgba(245,180,23,.08);border:1px solid rgba(245,180,23,.35);color:var(--t1)"><i class="fas fa-pause-circle"></i> <strong>Payments are turned off right now.</strong> Please check back later.</div>
   <button class="btn bp bfw" id="ppBtn" onclick="A.ppPay()"><i class="fas fa-lock"></i> Pay securely</button>
-  <div id="ppHandled" style="font-size:.7rem;color:var(--t2);text-align:center;margin-top:.6rem">You pay with M-Pesa: send the exact amount, then type the M-Pesa code on the next screen.</div>
+  <div id="ppHandled" style="font-size:.7rem;color:var(--t2);text-align:center;margin-top:.6rem">Payment is handled by Korapay. We never see your card or account details.</div>
   <div class="pp-gift-wrap"><button type="button" class="pp-gift" id="ppGift" onclick="A.ppGiftToggle()"><i class="fas fa-gift"></i> <span id="ppGiftTxt">Buying for someone else?</span></button><div class="pp-gift-sub" id="ppGiftSub">Pay for another person's number — it won't be linked to your account.</div></div>
-</div></div>
-
-<!--==========================================-->
-<!-- WINDOW: m-mpesa -->
-<!--==========================================-->
-<div class="modal" id="m-mpesa"><div class="mc" style="max-width:420px;max-height:92vh;overflow-y:auto">
-  <button class="mc-close" onclick="A._mpStop();A.closeM('mpesa')"><i class="fas fa-times"></i></button>
-  <div class="mt" style="text-align:center" id="mpTitle"><i class="fas fa-mobile-screen-button" style="color:#34d399"></i> Pay with M-Pesa</div>
-  <div class="ms" style="text-align:center" id="mpItem">Your payment</div>
-  <div style="text-align:center;padding:.7rem;border:1px solid rgba(52,211,153,.45);border-radius:12px;background:rgba(52,211,153,.07);margin:.5rem 0 .9rem">
-    <div style="font-size:1.8rem;font-weight:800" id="mpAmount">—</div>
-    <div style="font-size:.72rem;color:var(--t2)" id="mpRef"></div>
-  </div>
-  <div id="mpStk" style="display:none;margin-bottom:.8rem;padding:.6rem .7rem;border-radius:10px;font-size:.78rem;line-height:1.45;background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.35)"><i class="fas fa-bell"></i> An M-Pesa prompt was sent to your phone. Enter your PIN there, or follow the steps below.</div>
-  <div style="padding:.7rem .8rem;border-radius:12px;border:1px solid var(--bd);background:var(--bgg);margin-bottom:.8rem">
-    <div style="font-size:.72rem;color:var(--t2);font-weight:700">SEND TO THIS M-PESA NUMBER</div>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-top:.25rem">
-      <b id="mpNumber" style="font-size:1.15rem;letter-spacing:.02em">—</b>
-      <button type="button" class="btn bs" onclick="A.copyMpesaNumber()" style="padding:.35rem .7rem"><i class="fas fa-copy"></i> Copy</button>
-    </div>
-  </div>
-  <div id="mpSteps" style="font-size:.82rem;line-height:1.5;margin-bottom:.9rem"></div>
-  <div class="fg"><label class="fl">M-Pesa transaction code</label><input type="text" id="mpCode" class="fi" autocapitalize="characters" autocomplete="off" placeholder="e.g. SJK4X8Y2Z1" style="text-transform:uppercase"></div>
-  <div style="font-size:.72rem;color:var(--t2);margin:-.4rem 0 .8rem">The 10-character code in the M-Pesa SMS — not your PIN.</div>
-  <div id="mpOut"></div>
-  <button class="btn bp bfw" id="mpBtn" onclick="A.mpesaSubmit()"><i class="fas fa-check"></i> I have paid</button>
-  <div style="font-size:.7rem;color:var(--t2);text-align:center;margin-top:.6rem">Coins or Premium are added as soon as the owner confirms your M-Pesa payment.</div>
 </div></div>
 
 <!--==========================================-->
@@ -4946,31 +4910,17 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
   <div class="mt" style="text-align:center">Welcome to KINGHENZ V4</div>
   <div class="ms" style="text-align:center;margin-bottom:.9rem" id="loginModalMsg">Sign in, or create your account in one tap.</div>
   <div id="rememberedLogin" style="display:none;margin-top:.4rem"></div>
-  <div id="lgSignInContent">
   <div class="lg-btns">
     <button type="button" class="lg-btn lg-google" onclick="A.openOAuth('google')"><span class="lg-ic"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span><span>Continue with Google</span></button>
     <button type="button" class="lg-btn lg-github" onclick="A.openOAuth('github')"><span class="lg-ic"><i class="fab fa-github"></i></span><span>Continue with GitHub</span></button>
   </div>
-  <button type="button" class="btn bpu bfw" style="margin:.55rem 0 .15rem;padding:.58rem .85rem;min-height:42px;font-size:.86rem" onclick="A.showEmailRegister()"><i class="fas fa-user-plus"></i> Create account</button>
   <div class="lg-or"><span>No password needed</span></div>
   <ul class="lg-perks">
     <li><i class="fas fa-robot"></i> Deploy your own WhatsApp bot, free</li>
     <li><i class="fas fa-bolt"></i> Channel reacts, poll votes and daily rewards</li>
     <li><i class="fas fa-crown"></i> Go Premium any time for more</li>
   </ul>
-  <p class="lg-legal">New here? Create an account with your details, or continue with Google/GitHub.<br>By continuing you agree to our <a href="#" onclick="A.closeM('login');A.go('privacy');return false" style="color:var(--p);font-weight:600">Privacy Policy</a> and <a href="#" onclick="A.closeM('login');A.go('terms');return false" style="color:var(--p);font-weight:600">Terms &amp; Conditions</a>.</p>
-  </div>
-  <div id="lgRegisterContent" style="display:none;text-align:left">
-    <div style="text-align:center;margin:0 0 14px"><div style="font-weight:800;font-size:1.15rem">Create your account</div><div class="ms" style="margin-top:5px">Enter your name, email and password to get started.</div></div>
-    <div class="fg"><label class="fl" for="lgRegName">Full name</label><input id="lgRegName" class="fi" type="text" maxlength="60" autocomplete="name" placeholder="Enter your full name"></div>
-    <div class="fg"><label class="fl" for="lgRegEmail">Email address</label><input id="lgRegEmail" class="fi" type="email" maxlength="254" autocomplete="email" autocapitalize="none" placeholder="you@example.com"></div>
-    <div class="fg"><label class="fl" for="lgRegPassword">Password</label><input id="lgRegPassword" class="fi" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="At least 8 characters"></div>
-    <div class="fg"><label class="fl" for="lgRegConfirm">Confirm password</label><input id="lgRegConfirm" class="fi" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Enter password again"></div>
-    <div id="lgRegError" role="alert" style="display:none;color:#fb7185;font-size:.82rem;margin:8px 0"></div>
-    <button type="button" id="lgRegSubmit" class="btn bp bfw" onclick="A.submitEmailRegister()"><i class="fas fa-user-plus"></i> Create account</button>
-    <button type="button" class="btn bs bfw" style="margin-top:.55rem" onclick="A.showEmailSignIn()"><i class="fas fa-arrow-left"></i> Back to sign in</button>
-    <p class="lg-legal" style="margin-top:.8rem">Your account details are saved securely. By creating an account you agree to our <a href="#" onclick="A.closeM('login');A.go('privacy');return false" style="color:var(--p);font-weight:600">Privacy Policy</a> and <a href="#" onclick="A.closeM('login');A.go('terms');return false" style="color:var(--p);font-weight:600">Terms &amp; Conditions</a>.</p>
-  </div>
+  <p class="lg-legal">New here? Your account is created automatically.<br>By continuing you agree to our <a href="#" onclick="A.closeM('login');A.go('privacy');return false" style="color:var(--p);font-weight:600">Privacy Policy</a> and <a href="#" onclick="A.closeM('login');A.go('terms');return false" style="color:var(--p);font-weight:600">Terms &amp; Conditions</a>.</p>
 </div></div>
 
 <!--==========================================-->
@@ -4992,7 +4942,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
   </div>
   <div class="fg">
     <label class="fl">Bot Number (optional)</label>
-    <input type="tel" id="onbNumber" class="fi" placeholder="e.g. 254726476468 — your WhatsApp bot number" inputmode="numeric" oninput="A.checkOnboardNumber(this.value)">
+    <input type="tel" id="onbNumber" class="fi" placeholder="e.g. 2549012345678 — your WhatsApp bot number" inputmode="numeric" oninput="A.checkOnboardNumber(this.value)">
     <div class="uname-status" id="onbNumberStatus"></div>
     <div style="font-size:.7rem;color:var(--t2);margin-top:.25rem;line-height:1.4">Link it now and Premium works on this account straight away if the number is premium. You can unbind it any time from your profile.</div>
   </div>
@@ -5054,7 +5004,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
 <!--==========================================-->
 <!-- WINDOW: m-redeemNum -->
 <!--==========================================-->
-<div class="modal" id="m-redeemNum"><div class="mc" style="max-width:420px"><button class="mc-close" onclick="A.closeM('redeemNum')"><i class="fas fa-times"></i></button><div class="mt"><i class="fas fa-crown" style="color:#f5b417"></i> Extra Premium days</div><div class="ms" id="rnText">Which Premium number should get the days?</div><div id="rnLinked" style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.7rem .85rem;border:1px solid var(--bd);border-radius:10px;margin-bottom:.7rem"><div><small style="color:var(--t2)">Your linked number</small><div style="font-weight:800" id="rnNum"></div><small id="rnState"></small></div><button type="button" class="btn bs" style="padding:.35rem .8rem;font-size:.78rem" onclick="A.redeemNumChange()">Change</button></div><div class="fg" id="rnOther" style="display:none"><label class="fl">Premium number (with country code)</label><input type="tel" id="rnInput" class="fi" placeholder="e.g. 254726476468" inputmode="numeric"></div><button class="btn bp bfw" id="rnGo" onclick="A.redeemNumGo()"><i class="fas fa-gift"></i> Add the days</button></div></div>
+<div class="modal" id="m-redeemNum"><div class="mc" style="max-width:420px"><button class="mc-close" onclick="A.closeM('redeemNum')"><i class="fas fa-times"></i></button><div class="mt"><i class="fas fa-crown" style="color:#f5b417"></i> Extra Premium days</div><div class="ms" id="rnText">Which Premium number should get the days?</div><div id="rnLinked" style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.7rem .85rem;border:1px solid var(--bd);border-radius:10px;margin-bottom:.7rem"><div><small style="color:var(--t2)">Your linked number</small><div style="font-weight:800" id="rnNum"></div><small id="rnState"></small></div><button type="button" class="btn bs" style="padding:.35rem .8rem;font-size:.78rem" onclick="A.redeemNumChange()">Change</button></div><div class="fg" id="rnOther" style="display:none"><label class="fl">Premium number (with country code)</label><input type="tel" id="rnInput" class="fi" placeholder="e.g. 2548012345678" inputmode="numeric"></div><button class="btn bp bfw" id="rnGo" onclick="A.redeemNumGo()"><i class="fas fa-gift"></i> Add the days</button></div></div>
 
 <!--==========================================-->
 <!-- WINDOW: m-createCode -->
@@ -5162,7 +5112,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
 <div class="modal" id="m-premReplace"><div class="mc ak" style="max-width:400px"><button class="mc-close" onclick="A.closeM('premReplace')"><i class="fas fa-times"></i></button>
   <div class="mt">Replace number</div>
   <div class="ms" id="premReplaceSub" style="margin-bottom:.9rem"></div>
-  <div class="fg"><label class="fl">New bot number (with country code)</label><input type="tel" id="premReplaceTo" class="fi" placeholder="e.g. 254726476468" inputmode="numeric"></div>
+  <div class="fg"><label class="fl">New bot number (with country code)</label><input type="tel" id="premReplaceTo" class="fi" placeholder="e.g. 2549012345678" inputmode="numeric"></div>
   <button class="btn bp bfw" id="premReplaceBtn" onclick="A.confirmPremReplace()"><i class="fas fa-right-left"></i> Replace</button>
 </div></div>
 
@@ -5179,7 +5129,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
 <!-- WINDOW: m-adminPair -->
 <!--==========================================-->
 <div class="modal" id="m-adminPair"><div class="mc"><button class="mc-close" onclick="A.closeM('adminPair')"><i class="fas fa-times"></i></button><div class="mt"><i class="fas fa-user-shield" style="color:var(--p)"></i> Pair to a Specific Server</div><div class="ms">Bypasses normal routing — pairs directly to the server you pick, for testing. Not used by real users.</div>
-  <div class="fg"><label class="fl">Phone Number (with country code)</label><input type="tel" id="adminPairPhone" class="fi" placeholder="e.g. 254726476468"></div>
+  <div class="fg"><label class="fl">Phone Number (with country code)</label><input type="tel" id="adminPairPhone" class="fi" placeholder="e.g. 2549012345678"></div>
   <div class="fg"><label class="fl">Target Server</label><select id="adminPairServer" class="fi"><option value="">Loading…</option></select></div>
   <button class="btn bp bfw" id="adminPairBtn" onclick="A.adminPairSubmit()"><i class="fas fa-bolt"></i> Generate Pairing Code</button>
   <div id="adminPairResult" style="display:none;margin-top:1rem"></div>
@@ -10234,70 +10184,10 @@ const A = {
   },
 
   //==========================================
-  // Email/password registration in the existing sign-in modal
-  //==========================================
-  showEmailRegister() {
-    const signIn = document.getElementById('lgSignInContent');
-    const register = document.getElementById('lgRegisterContent');
-    if (signIn) signIn.style.display = 'none';
-    if (register) register.style.display = '';
-    const title = document.querySelector('#m-login .mt');
-    const msg = document.getElementById('loginModalMsg');
-    if (title) title.textContent = 'Create your KINGHENZ account';
-    if (msg) msg.textContent = 'Your name, email and password — all in this same sign-in box.';
-    const err = document.getElementById('lgRegError'); if (err) { err.textContent = ''; err.style.display = 'none'; }
-    setTimeout(() => document.getElementById('lgRegName')?.focus(), 80);
-  },
-  showEmailSignIn() {
-    const signIn = document.getElementById('lgSignInContent');
-    const register = document.getElementById('lgRegisterContent');
-    if (register) register.style.display = 'none';
-    if (signIn) signIn.style.display = '';
-    const title = document.querySelector('#m-login .mt');
-    const msg = document.getElementById('loginModalMsg');
-    if (title) title.textContent = 'Welcome to KINGHENZ V4';
-    if (msg) msg.textContent = this._LOGIN_MSG_DEFAULT;
-  },
-  async submitEmailRegister() {
-    const name = (document.getElementById('lgRegName')?.value || '').trim().replace(/\s+/g, ' ');
-    const email = (document.getElementById('lgRegEmail')?.value || '').trim().toLowerCase();
-    const password = document.getElementById('lgRegPassword')?.value || '';
-    const confirm = document.getElementById('lgRegConfirm')?.value || '';
-    const error = document.getElementById('lgRegError');
-    const btn = document.getElementById('lgRegSubmit');
-    const fail = (message) => { if (error) { error.textContent = message; error.style.display = 'block'; } if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-user-plus"></i> Create account'; } };
-    if (error) { error.textContent = ''; error.style.display = 'none'; }
-    if (name.length < 2 || name.length > 60) return fail('Please enter your full name (2–60 characters).');
-    if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Please enter a valid email address.');
-    if (password.length < 8) return fail('Password must be at least 8 characters.');
-    if (password !== confirm) return fail('The passwords do not match.');
-    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account…'; }
-    try {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, referralCode: this._pendingRef || '' })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.success || !data.token) return fail(data.error || 'Could not create your account. Please try again.');
-      this.token = data.token;
-      localStorage.setItem('eh_tok', this.token);
-      await this._refreshUser();
-      this._rememberLogin();
-      this.closeM('login');
-      this.showEmailSignIn();
-      this.toast('Welcome to KINGHENZ, ' + ((data.user && (data.user.name || data.user.username)) || name) + '!', 'ok');
-      if (this._loadMyBotsCard) this._loadMyBotsCard();
-      if (window._ehApp) { try { sessionStorage.setItem('eh_welcome', String(data.signupBonusCoins ?? 3)); } catch (_) {} this.appHome(); }
-      else if (this._routeSharedLink) this._routeSharedLink();
-    } catch (_) { fail('Network error. Check your connection and try again.'); }
-    finally { if (btn && btn.disabled) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-user-plus"></i> Create account'; } }
-  },
-
-  //==========================================
   // openM()
   //==========================================
   openM(id) {
-    if (id === 'login') { this._renderRememberedLogin(); this.showEmailSignIn(); }
+    if (id === 'login') this._renderRememberedLogin();
     const m = document.getElementById(`m-${id}`); if (!m) return;
     // opened from a gift sheet (leaderboard, gift panel…), which sits above the page: this popup goes on top of it, not behind it
     m.style.zIndex = document.querySelector('.ehg-ov') ? '2147482100' : '';
@@ -10335,7 +10225,7 @@ const A = {
       btn.insertAdjacentElement('afterend', note);
     }
     if (note) {
-      note.innerHTML = off ? '<i class="fas fa-pause-circle"></i> <strong>Payments are turned off right now.</strong> Please check back later.' : '<i class="fas fa-clock"></i> <strong>M-Pesa is not set up yet</strong> — payments are coming soon.';
+      note.innerHTML = off ? '<i class="fas fa-pause-circle"></i> <strong>Payments are turned off right now.</strong> Please check back later.' : '<i class="fas fa-clock"></i> <strong>Korapay is not set up yet</strong> — payments are coming soon.';
       note.style.display = live ? 'none' : 'block';
     }
   },
@@ -10416,14 +10306,16 @@ const A = {
   //==========================================
   async payForCoins() {
     if (!this._selectedPkg) { this.toast('Choose a package or amount first', 'er'); return; }
+    const _o = this._coinOpt || { symbol: 'KSh ', currency: 'KES', month: 1, base: 1 };
+    const ask = await this._payAsk(this._coinOpt, this._prov.tu, _o.symbol + this._coinPrice(this._selectedPkg.nairaPrice, _o).toLocaleString('en-US')); if (!ask) return;   // Flutterwave: our list of ways to pay first
     try {
       const res = await fetch('/api/coins/topup/initiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-auth-token': this.token },
-        body: JSON.stringify({ coins: this._selectedPkg.coins, country: 'KE', provider: 'mpesa' })
+        body: JSON.stringify({ ...this._selectedPkg, country: document.getElementById('topupCountry').value, provider: ask.provider, method: ask.method })
       });
       const data = await res.json();
-      if (data.success && data.mpesa) { this.closeM('topup'); this.openMpesaPay(data); return; }
+      if (data.checkoutUrl) { location.href = data.checkoutUrl; return; }   // Korapay's hosted checkout
       if (data.comingSoon) {
         // that country is not ready with any provider yet: the list is loaded again and now shows it as Coming soon
         this.toast(data.error, 'in');
@@ -11394,7 +11286,7 @@ const A = {
     const el = document.getElementById('onbNumberStatus'); if (!el) return;
     const n = String(v || '').replace(/\D/g, '');
     if (!n) { el.textContent = ''; el.className = 'uname-status'; return; }
-    if (n.length < 10 || n.length > 15 || n.startsWith('0')) { el.textContent = 'Use the country code, e.g. 254726476468'; el.className = 'uname-status bad'; this._onbNumberOk = false; return; }
+    if (n.length < 10 || n.length > 15 || n.startsWith('0')) { el.textContent = 'Use the country code, e.g. 2549012345678'; el.className = 'uname-status bad'; this._onbNumberOk = false; return; }
     el.textContent = 'Checking…'; el.className = 'uname-status';
     this._onbNumTimer = setTimeout(async () => {
       try {
@@ -11712,7 +11604,7 @@ const A = {
     const u = this.user || {}, max = u.maxBoundNumbers || 5;
     const list = Array.isArray(u.boundNumbers) ? u.boundNumbers : (u.boundNumber ? [{ number: u.boundNumber, premium: !!u.isPremium }] : []);
     const rows = list.map(x => `<div style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;padding:.4rem 0;border-bottom:1px solid var(--bd)"><div><div style="font-weight:800;font-size:.95rem">+${this._esc(x.number)} ${x.premium ? '<span class="badge b-y" style="font-size:.6rem"><i class="fas fa-crown"></i> Premium</span>' : ''}</div><div style="font-size:.7rem;color:var(--t2)">${x.premium && x.until ? 'Premium until ' + new Date(x.until).toLocaleDateString() : 'Linked to this account'}</div></div><button class="btn bdr" style="padding:.35rem .7rem;font-size:.75rem" onclick="A.unbindNumber('${this._esc(x.number)}')"><i class="fas fa-link-slash"></i> Unlink</button></div>`).join('');
-    const add = list.length < max ? `<div style="display:flex;gap:.45rem;margin-top:${list.length ? '.6rem' : '0'}"><input type="tel" id="profNumInput" class="fi" placeholder="e.g. 254726476468" inputmode="numeric" style="flex:1"><button class="btn bp" id="profNumBtn" onclick="A.bindNumber()">${list.length ? 'Link another' : 'Link'}</button></div>` : '';
+    const add = list.length < max ? `<div style="display:flex;gap:.45rem;margin-top:${list.length ? '.6rem' : '0'}"><input type="tel" id="profNumInput" class="fi" placeholder="e.g. 2549012345678" inputmode="numeric" style="flex:1"><button class="btn bp" id="profNumBtn" onclick="A.bindNumber()">${list.length ? 'Link another' : 'Link'}</button></div>` : '';
     body.innerHTML = rows + add + `<div style="font-size:.7rem;color:var(--t2);margin-top:.5rem;line-height:1.4">${list.length ? `You can link up to ${max} numbers (${list.length} linked). While any of them is Premium your account is Premium; when one ends it switches to the next Premium number, and with none left your account becomes free.` : `Link your bot numbers to this account (up to ${max}). If one is Premium, Premium works here too.`}</div>` + (list.length ? '' : `<button type="button" onclick="A.openHowLink()" style="background:none;border:none;color:var(--p);font-weight:700;font-size:.78rem;margin-top:.55rem;cursor:pointer;padding:0;font-family:inherit"><i class="fas fa-circle-play"></i> See how linking works</button>`);
   },
   //==========================================
@@ -12295,36 +12187,16 @@ const A = {
   //==========================================
   // uploadPhoto()
   //==========================================
-  // the front picture is cut square and shrunk to 512px, so it uploads fast on mobile data
-  _photoBlob(file) {
-    return new Promise((resolve, reject) => {
-      const img = new Image(), url = URL.createObjectURL(file);
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        try {
-          const S = 512, c = document.createElement('canvas'); c.width = S; c.height = S;
-          const r = Math.max(S / img.width, S / img.height), w = img.width * r, h = img.height * r;
-          c.getContext('2d').drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
-          c.toBlob(b => b ? resolve(b) : reject(new Error('x')), 'image/jpeg', 0.85);
-        } catch (e) { reject(e); }
-      };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('x')); };
-      img.src = url;
-    });
-  },
   async uploadPhoto(input) {
-    const f = input.files && input.files[0]; input.value = '';
-    if (!f || !this.token) return;
+    if (!input.files[0] || !this.token) return;
     this.toast('Uploading photo...', 'in');
-    let blob; try { blob = await this._photoBlob(f); } catch (_) { this.toast('That picture could not be read — try a JPG or PNG', 'er'); return; }
-    const fd = new FormData(); fd.append('photo', blob, 'photo.jpg');
+    const fd = new FormData(); fd.append('photo', input.files[0]);
     try {
       const res = await fetch('/api/profile/photo', { method: 'POST', headers: { 'x-auth-token': this.token }, body: fd });
       const data = await res.json();
       if (data.success) {
-        const url = data.photo || data.avatar;
-        this.user.photo = url; this.user.avatar = url; try { localStorage.setItem('eh_usr', JSON.stringify(this.user)); } catch (_) {}
-        document.getElementById('profAv').innerHTML = `<img src="${url}" alt="">`;
+        this.user.photo = data.photo; localStorage.setItem('eh_usr', JSON.stringify(this.user));
+        document.getElementById('profAv').innerHTML = `<img src="${data.photo}" alt="">`;
         this._updateMenu(); this.toast('Photo updated!', 'ok');
       } else this.toast(data.error || 'Upload failed', 'er');
     } catch { this.toast('Upload failed', 'er'); }
@@ -14910,7 +14782,6 @@ const A = {
   _adminTabMeta: {
     followers:  ['fa-user-plus', 'Channel Followers'],
     stats:      ['fa-chart-pie', 'Statistics'],
-    mpesa:      ['fa-mobile-screen-button', 'M-Pesa Payments'],
     heroku:     ['fa-cloud', 'Server Accounts'],
     monitoring: ['fa-heartbeat', 'Monitoring'],
     dbs:        ['fa-layer-group', 'Databases'],
@@ -15031,50 +14902,6 @@ const A = {
   },
 
   //==========================================
-  // adminLoadMpesa()
-  // Pending M-Pesa payments: the buyer sent the transaction code, the owner confirms it here.
-  //==========================================
-  async adminLoadMpesa() {
-    const box = document.getElementById('admMpesaBody'); if (!box) return;
-    box.innerHTML = '<div class="empty"><div class="sp" style="margin:0 auto"></div></div>';
-    try {
-      const d = await (await fetch('/api/admin/mpesa/pending', { headers: { 'x-auth-token': this.token } })).json();
-      const L = (d && d.payments) || [];
-      const c = document.getElementById('admMpesaCount');
-      if (c) { c.textContent = L.length; c.style.display = L.length ? '' : 'none'; }
-      if (!d || !d.success) { box.innerHTML = `<div class="empty"><i class="fas fa-triangle-exclamation"></i><p>${this._esc(d && d.error || 'Could not load payments')}</p></div>`; return; }
-      box.innerHTML = L.length ? L.map(p => `<div class="card" style="margin-bottom:.7rem">
-        <div style="display:flex;justify-content:space-between;gap:.7rem;align-items:flex-start">
-          <div style="min-width:0"><div style="font-weight:800">${this._esc(p.item || '')}</div>
-          <div style="font-size:.76rem;color:var(--t2)">+${this._esc(p.number || '')} · ref ${this._esc(p.reference)} · ${this._ago(p.createdAt)}</div></div>
-          <div style="font-weight:900;white-space:nowrap">${this._esc(p.symbol || 'KSh ')}${Number(p.amount || 0).toLocaleString('en-US')}</div></div>
-        <div style="margin:.7rem 0;padding:.6rem .7rem;border-radius:10px;background:var(--bgg);border:1px solid var(--bd)">
-          <div style="font-size:.7rem;color:var(--t2);font-weight:700">M-PESA CODE</div>
-          <div style="font-size:1.05rem;font-weight:800;letter-spacing:.06em">${this._esc(p.receipt || '— none yet')}</div></div>
-        <div style="display:flex;gap:.5rem">
-          <button class="btn bp" style="flex:1" onclick="A.adminMpesaApprove('${this._esc(p.reference)}')"><i class="fas fa-check"></i> Approve</button>
-          <button class="btn bs" style="flex:1" onclick="A.adminMpesaReject('${this._esc(p.reference)}')"><i class="fas fa-xmark"></i> Reject</button>
-        </div></div>`).join('') : '<div class="empty"><i class="fas fa-circle-check" style="color:#22c55e"></i><p>No payments waiting. New M-Pesa payments show here as soon as a buyer sends the code.</p></div>';
-    } catch (_) { box.innerHTML = '<div class="empty"><p>No connection — try again.</p></div>'; }
-  },
-  async adminMpesaApprove(ref) {
-    if (!confirm('Approve this payment? Coins or Premium are added to the buyer straight away.')) return;
-    try {
-      const d = await (await fetch('/api/admin/mpesa/approve', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-auth-token': this.token }, body: JSON.stringify({ checkoutId: ref }) })).json();
-      this.toast(d.success ? 'Payment approved' : (d.error || 'Failed'), d.success ? 'ok' : 'er');
-      this.adminLoadMpesa();
-    } catch (_) { this.toast('No connection', 'er'); }
-  },
-  async adminMpesaReject(ref) {
-    if (!confirm('Reject this payment? The buyer is told it was not confirmed.')) return;
-    try {
-      const d = await (await fetch('/api/admin/mpesa/reject', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-auth-token': this.token }, body: JSON.stringify({ checkoutId: ref }) })).json();
-      this.toast(d.success ? 'Payment rejected' : (d.error || 'Failed'), d.success ? 'ok' : 'er');
-      this.adminLoadMpesa();
-    } catch (_) { this.toast('No connection', 'er'); }
-  },
-
-  //==========================================
   // adminTab()
   //==========================================
   adminTab(name) {
@@ -15189,7 +15016,7 @@ const A = {
     const c = this._fl.channel, endAt = c && c.followers != null && n >= i.min && n <= i.available ? `<div style="font-size:.84rem;color:var(--t2);margin-bottom:.55rem;line-height:1.55">Your channel: <b style="color:var(--t0)">${Number(c.followers).toLocaleString()}</b> now → about <b style="color:#22c55e">${Number(c.followers + n).toLocaleString()}</b> after delivery<br><small>(we add up to 5 extra, so it may reach ${Number(c.followers + n + 5).toLocaleString()})</small></div>` : '';
     document.getElementById('flPrice').innerHTML = endAt + (i.price ? `<div style="font-size:.8rem;color:var(--t2)">${Number(n).toLocaleString()} followers × ₦${i.price}</div><div style="font-size:1.6rem;font-weight:900;color:var(--t0)">${opt ? this._esc(opt.symbol) : '₦'}${Number(inCur).toLocaleString()}</div>` : '');
     const btn = document.getElementById('flPayBtn'); btn.disabled = !ok;
-    document.getElementById('flPayTxt').textContent = !i.paymentLive ? 'Payments coming soon' : 'Pay with M-Pesa';
+    document.getElementById('flPayTxt').textContent = !i.paymentLive ? 'Payments coming soon' : 'Pay with ' + (this._provName[this._prov.fl] || 'Korapay');
   },
   //==========================================
   // flPay()
@@ -18245,7 +18072,7 @@ const A = {
   // downloaded until the page is opened, and then only the first bit until play is pressed.
   //==========================================
   _tutorialSteps: [
-    { t: 'Type your WhatsApp number', d: 'On the home page, enter your number with the country code — no + and no spaces, e.g. 254726476468. Tick the verify box.' },
+    { t: 'Type your WhatsApp number', d: 'On the home page, enter your number with the country code — no + and no spaces, e.g. 2549012345678. Tick the verify box.' },
     { t: 'Tap "Generate Pairing Code"', d: 'You get a short code. Keep this page open — you will type it into WhatsApp next.' },
     { t: 'Open Linked Devices', d: 'In WhatsApp go to Settings → Linked Devices → Link a Device, then choose "Link with phone number instead".' },
     { t: 'Enter the code', d: 'Type the code exactly as shown. WhatsApp says the device is linked and your bot comes online.' },
@@ -18920,7 +18747,7 @@ const A = {
   },
   //==========================================
   // _moneyStr()
-  // money in several currencies: KSh 100 + $2
+  // money in several currencies: ₦1,500 + $2
   //==========================================
   _moneyStr(m) { const S = { NGN: '₦', USD: '$', GBP: '£', EUR: '€', GHS: 'GH₵', KES: 'KSh', ZAR: 'R', UGX: 'USh', RWF: 'RF', ZMW: 'K', TZS: 'TSh', XOF: 'CFA ', XAF: 'CFA ', EGP: 'E£' }; const parts = Object.entries(m || {}).filter(([, v]) => v).map(([c, v]) => (S[c] || c + ' ') + Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 })); return parts.length ? parts.join(' + ') : '₦0'; },
   //==========================================
@@ -19787,7 +19614,7 @@ const A = {
     document.getElementById('rfMsg').innerHTML = feature === 'cv' ? `You have used all your <b>${cv} Premium Poll Votes</b> for today.`
       : feature === 'cr' ? `You have used all your <b>${cr} Premium Channel Reacts</b> for today.` : 'Your Premium uses for today are finished.';
     document.getElementById('rfWhat').innerHTML = `<i class="fas fa-rotate-right" style="color:#f5b417"></i> <b>Refill</b> makes your <b>${cr} Channel Reacts</b> and <b>${cv} Poll Votes</b> free again, for today.`;
-    document.getElementById('rfPayBtn').innerHTML = `<i class="fas fa-rotate-right"></i> Refill usage — KSh ${Number(this._refillPrice).toLocaleString()}`;
+    document.getElementById('rfPayBtn').innerHTML = `<i class="fas fa-rotate-right"></i> Refill usage — ₦${Number(this._refillPrice).toLocaleString()}`;
     const coins = (this.user && this.user.coins) || 0, cb = document.getElementById('rfCoinBtn');
     cb.style.display = feature ? '' : 'none';
     cb.innerHTML = coins >= 1 ? `<span class="cr-coin">EH</span> Use coins instead (you have ${coins})` : '<span class="cr-coin">EH</span> No coins — buy coins';
@@ -19827,7 +19654,7 @@ const A = {
 
   //==========================================
   // _pp, _ppMonths
-  // ── Pay for Premium on the site (M-Pesa, Kenya) ──
+  // ── Pay for Premium on the site (Korapay checkout, any country) ──
   //==========================================
   _pp: null, _ppMonths: 1,
   //==========================================
@@ -19863,19 +19690,30 @@ const A = {
   //==========================================
   // _provPaint()
   //==========================================
-  // M-Pesa is the only live method: Korapay / Flutterwave are gone from every pay window.
   _provPaint(pre, o) {
-    this._prov[pre] = 'mpesa';
-    const row = document.getElementById(pre + 'ProvRow'); if (row) row.style.display = 'none';
-    if (pre === 'tu') { const t = document.getElementById('topupPayTxt'); if (t) t.textContent = 'Pay with M-Pesa'; }
-    if (pre === 'pp') { const h = document.getElementById('ppHandled'); if (h) h.textContent = 'You pay with M-Pesa: send the exact amount, then type the M-Pesa code on the next screen.'; }
+    const list = this._provList(o);
+    if (!(this._provTapped || {})[pre] || !this._prov[pre] || !list.includes(this._prov[pre])) this._prov[pre] = list.includes('korapay') && list.includes('flutterwave') ? (o.currency === 'NGN' ? 'korapay' : 'flutterwave') : list[0] || null;
+    const row = document.getElementById(pre + 'ProvRow'); if (!row) return;
+    row.style.display = list.length > 1 ? '' : 'none';
+    row.querySelectorAll('[data-p]').forEach(b => { const on = b.dataset.p === this._prov[pre]; b.style.display = list.includes(b.dataset.p) ? '' : 'none'; b.classList.toggle('bp', on); b.classList.toggle('bs', !on); });
+    const wl = row.querySelector('[data-wallets]'); if (wl) wl.style.display = list.includes('applepay') || list.includes('googlepay') ? 'flex' : 'none';
+    const p = this._prov[pre], note = document.getElementById(pre + 'ProvNote');
+    if (note) note.textContent = p === 'flutterwave' ? 'Card and the other ways Flutterwave has for your country — tap "Change payment method" there to switch.' : p === 'applepay' || p === 'googlepay' ? `Pay with ${this._provName[p]} (handled by Flutterwave).` : 'Card, bank transfer and mobile money — best for Kenya and Africa.';
+    const name = this._provName[p] || 'Korapay';
+    if (pre === 'tu') { const t = document.getElementById('topupPayTxt'); if (t) t.textContent = 'Pay with ' + name; }
+    if (pre === 'pp') { const h = document.getElementById('ppHandled'); if (h) h.textContent = `Payment is handled by ${name}. We never see your card or account details.`; }
   },
   //==========================================
   // _payAsk()
   // Before Flutterwave opens, OUR page lists the ways to pay for that currency; the person picks one and Flutterwave opens straight
   // on it. Korapay lists its own, so it goes straight on. -> { provider, method } or null when closed.
   //==========================================
-  _payAsk(o, p, total) { return Promise.resolve({ provider: 'mpesa' }); },   // M-Pesa is the only method for now
+  _payAsk(o, p, total) {
+    return new Promise(done => {
+      if (p !== 'flutterwave') return done(p === 'applepay' || p === 'googlepay' ? { provider: p, method: p } : { provider: p || undefined });
+      done({ provider: 'flutterwave' });   // straight to Flutterwave's own page; people switch there with "Change payment method"
+    });
+  },
   //==========================================
   // _provSet()
   //==========================================
@@ -19907,7 +19745,7 @@ const A = {
     this._ppGift = false;
     this._ppRender();
     const sel = document.getElementById('ppCountry'), keep = sel.value || this._ppGuess();
-    sel.innerHTML = d.options.map(o => `<option value="${o.id}"${o.live ? '' : ' disabled'}>${o.flag} ${this._esc(o.country)} — ${o.live ? 'M-Pesa · ' + this._esc(d.symbol || 'KSh ') + Number(d.price || 100).toLocaleString() + '/month' : 'Coming soon'}</option>`).join('');
+    sel.innerHTML = d.options.map(o => `<option value="${o.id}"${o.live ? '' : ' disabled'}>${o.flag} ${this._esc(o.country)} — ${o.live ? `${this._esc(o.symbol)}${o.month.toLocaleString()}/month` : 'Coming soon'}</option>`).join('');
     const firstLive = (d.options.find(o => o.live) || d.options[0]).id;
     sel.value = d.options.some(o => o.id === keep && o.live) ? keep : firstLive;
     document.getElementById('ppMonths').innerHTML = [1, 2].filter(n => n <= d.maxMonths).map(n => `<button type="button" data-n="${n}" onclick="A.ppMonths(${n})">${n} month${n === 1 ? '' : 's'}</button>`).join('');
@@ -19957,7 +19795,7 @@ const A = {
     document.getElementById('ppRenewBox').style.display = renew ? '' : 'none';
     document.getElementById('ppNumLbl').textContent = g ? 'Their WhatsApp number (with country code)' : renew ? 'Your Premium number' : 'Bot number to make Premium';
     inp.readOnly = renew && !!d.number;
-    inp.placeholder = g ? 'Their number, e.g. 254726476468' : 'e.g. 254726476468';
+    inp.placeholder = g ? 'Their number, e.g. 2548012345678' : 'e.g. 2549012345678';
     document.getElementById('ppGiftTxt').textContent = g ? 'Buying for yourself instead?' : 'Buying for someone else?';
     document.getElementById('ppGiftSub').textContent = g ? 'Go back to paying for your own number.' : "Pay for another person's number — it won't be linked to your account.";
     document.getElementById('ppBtn').innerHTML = `<i class="fas fa-lock"></i> ${g ? 'Pay for their Premium' : renew ? 'Renew securely' : 'Pay securely'}`;
@@ -19987,11 +19825,15 @@ const A = {
   ppUpdate() {
     const d = this._pp; if (!d) return;
     const o = d.options.find(x => x.id === document.getElementById('ppCountry').value) || d.options[0];
-    const n = this._ppMonths || 1, sym = d.symbol || 'KSh ', month = Number(d.price || 100);
-    document.getElementById('ppTotal').textContent = `${sym}${(month * n).toLocaleString('en-US')}`;
+    const n = this._ppMonths || 1;
+    document.getElementById('ppTotal').textContent = `${o.symbol}${(Math.round(o.month * n * 100) / 100).toLocaleString()}`;
     this._provPaint('pp', o);
     document.getElementById('ppFor').textContent = `for ${n} month${n === 1 ? '' : 's'} of Premium`;
-    document.getElementById('ppMethods').textContent = 'M-Pesa · send to ' + (d.mpesaNumber || '') + (o.live ? '' : ' · Coming soon in this country');
+    const label = { card: 'Card', bank_transfer: 'Bank transfer', pay_with_bank: 'Pay with bank', mobile_money: 'Mobile money' };
+    document.getElementById('ppMethods').textContent = this._prov.pp === 'flutterwave'
+      ? 'Pay with Flutterwave — card, and more ways under "Change payment method"'
+      : this._prov.pp === 'applepay' || this._prov.pp === 'googlepay' ? `Pay with ${this._provName[this._prov.pp]} (Flutterwave)`
+      : 'Pay with: ' + (o.methods || []).map(m => label[m] || m).join(' · ');
     const rb = document.getElementById('ppRenewBox');
     if (this._ppRenew && rb) {
       const f = (x) => x.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -20010,95 +19852,28 @@ const A = {
     const number = (document.getElementById('ppNumber').value || '').replace(/\D/g, '');
     if (!number) { this.toast(this._ppGift ? "Enter their WhatsApp number with the country code" : 'Enter the bot number with the country code', 'er'); return; }
     // the same rules as the server, so a number is never changed behind your back: country code first, no leading 0
-    if (number.startsWith('0')) { this.toast(number.length === 10 ? `Start with the country code instead of 0 — ${number} becomes 254${number.slice(1)}` : 'Start with the country code, not 0 (for example 254726476468)', 'er'); return; }
-    if (!/^254\d{9}$/.test(number)) { this.toast('M-Pesa is live for Kenyan numbers only (2547XXXXXXXX). Other countries are coming soon.', 'er'); return; }
+    if (number.startsWith('0')) { this.toast(number.length === 11 ? `Start with the country code instead of 0 — for Kenya, ${number} becomes 234${number.slice(1)}` : 'Start with the country code, not 0 (for example 2548012345678)', 'er'); return; }
+    if (number.length < 10 || number.length > 15) { this.toast('That number looks wrong — type it with the country code, digits only (for example 2548012345678)', 'er'); return; }
     const bind = !this._ppGift;
-    btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = '<span class="eh-btn-spin"></span> Starting M-Pesa…';
+    const ask = await this._payAsk(d.options.find(x => x.id === document.getElementById('ppCountry').value), this._prov.pp, document.getElementById('ppTotal').textContent); if (!ask) return;   // Flutterwave: our list first
+    btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = '<span class="eh-btn-spin"></span> Opening checkout…';
     try {
       const go = (replace) => fetch('/api/premium/pay/initiate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-auth-token': this.token },
-        body: JSON.stringify({ country: 'KE', months: this._ppMonths || 1, number, bind, replace, provider: 'mpesa' }) }).then(r => r.json());
+        body: JSON.stringify({ country: document.getElementById('ppCountry').value, months: this._ppMonths || 1, number, bind, replace, provider: ask.provider, method: ask.method }) }).then(r => r.json());
       let data = await go(false);
       if (data.needsReplace) {
         if (!(await this._askReplace(data, number, true))) { btn.disabled = false; btn.innerHTML = old; return; }
         data = await go(true);
       }
-      btn.disabled = false; btn.innerHTML = old;
-      if (data.success && data.mpesa) { this.closeM('premPay'); this.openMpesaPay(data); return; }
-      this.toast(data.error || 'Could not start the payment', data.comingSoon ? 'in' : 'er');
-    } catch (_) { this.toast('No connection — check your network and try again', 'er'); btn.disabled = false; btn.innerHTML = old; }
-  },
-
-  //==========================================
-  // openMpesaPay(data)
-  // The payment the server created (Premium, coins…): send the exact amount to the M-Pesa number,
-  // type the transaction code from the SMS, and the screen updates by itself once the owner confirms it.
-  //==========================================
-  _mp: null, _mpTimer: null,
-  openMpesaPay(data) {
-    if (!data) return;
-    this._mpStop();
-    this._mp = data;
-    const m = data.mpesa || {}, ref = data.reference || data.checkoutId || '';
-    const payTo = m.payTo || m.number || '';
-    document.getElementById('mpItem').textContent = (data.payment && data.payment.item) || 'Your payment';
-    document.getElementById('mpAmount').textContent = `${data.symbol || 'KSh '}${Number(data.amount || 0).toLocaleString('en-US')}`;
-    document.getElementById('mpRef').textContent = ref ? `Reference ${ref}` : '';
-    document.getElementById('mpNumber').textContent = payTo || '—';
-    document.getElementById('mpSteps').innerHTML = (m.steps || []).map((t, i) => `<div style="display:flex;gap:.5rem;margin:.3rem 0"><b style="color:#f5b417">${i + 1}.</b><span>${this._esc(t)}</span></div>`).join('');
-    document.getElementById('mpStk').style.display = m.stk ? '' : 'none';
-    document.getElementById('mpCode').value = '';
-    document.getElementById('mpOut').innerHTML = '';
-    const btn = document.getElementById('mpBtn');
-    btn.disabled = false; btn.innerHTML = '<i class="fas fa-check"></i> I have paid';
-    document.getElementById('mpCode').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); this.mpesaSubmit(); } };
-    this.openM('mpesa');
-    if (ref) this._mpTimer = setInterval(() => this._mpPoll(ref), 6000);
-  },
-  _mpStop() { if (this._mpTimer) { clearInterval(this._mpTimer); this._mpTimer = null; } },
-  copyMpesaNumber() {
-    const m = (this._mp && this._mp.mpesa) || {}, n = m.payTo || m.number || '';
-    if (!n) return;
-    try { navigator.clipboard.writeText(n).then(() => this.toast('Number copied', 'ok'), () => this.toast(n, 'in')); } catch (_) { this.toast(n, 'in'); }
-  },
-  async mpesaSubmit() {
-    const data = this._mp || {}, ref = data.reference || data.checkoutId || '';
-    const code = (document.getElementById('mpCode').value || '').trim().toUpperCase();
-    if (!/^[A-Z0-9]{8,16}$/.test(code)) { this.toast('Type the M-Pesa transaction code from the SMS (not your PIN).', 'er'); return; }
-    const btn = document.getElementById('mpBtn'), out = document.getElementById('mpOut');
-    btn.disabled = true; btn.innerHTML = '<span class="eh-btn-spin"></span> Sending…';
-    try {
-      const r = await fetch('/api/mpesa/pay-with-pin', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-auth-token': this.token }, body: JSON.stringify({ checkoutId: ref, reference: ref, receiptCode: code }) });
-      const d = await r.json();
-      if (d.success && d.status === 'completed' && d.payment) { this._mpDone(d.payment); return; }
-      if (!d.success) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-check"></i> I have paid'; out.innerHTML = `<div class="pp-banner" style="border-color:rgba(239,68,68,.5)">${this._esc(d.error || 'Could not send the code')}</div>`; return; }
-      btn.style.display = 'none';
-      document.getElementById('mpCode').disabled = true;
-      out.innerHTML = '<div class="pp-banner" style="border-color:rgba(52,211,153,.5)"><i class="fas fa-circle-check" style="color:#34d399"></i> <b>Code received — thank you.</b> Coins or Premium are added as soon as the owner confirms your payment. This screen updates by itself.</div>';
-      this._mpTimer = setInterval(() => this._mpPoll(ref), 6000);
-    } catch (_) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-check"></i> I have paid'; this.toast('No connection — try again', 'er'); }
-  },
-  async _mpPoll(ref) {
-    try {
-      const r = await fetch('/api/payments/status/' + encodeURIComponent(ref), { headers: { 'x-auth-token': this.token } });
-      const d = await r.json(), p = d.payment;
-      if (!p) return;
-      if (p.status === 'paid') this._mpDone(p);
-      else if (p.status === 'failed') {
-        this._mpStop();
-        document.getElementById('mpOut').innerHTML = `<div class="pp-banner" style="border-color:rgba(239,68,68,.5)">${this._esc(p.reason || 'That payment was not confirmed.')}</div>`;
+      if (data.checkoutUrl) { location.href = data.checkoutUrl; return; }   // Korapay's hosted checkout
+      if (data.currencyUnavailable) {
+        // that country is not ready yet: the list is fetched again (it now shows it as Coming soon) and a ready country is picked
+        try { const fresh = await (await fetch('/api/premium/pay-info', { headers: { 'x-auth-token': this.token } })).json(); if (fresh && fresh.success) { this._pp = fresh; const sel = document.getElementById('ppCountry'); sel.innerHTML = fresh.options.map(o => `<option value="${o.id}"${o.live ? '' : ' disabled'}>${o.flag} ${this._esc(o.country)} — ${o.live ? `${this._esc(o.symbol)}${o.month.toLocaleString()}/month` : 'Coming soon'}</option>`).join(''); } } catch (_) {}
+        const live = (this._pp.options.find(o => o.live) || {}).id; if (live) { document.getElementById('ppCountry').value = live; this.ppUpdate(); }
       }
-    } catch (_) {}
-  },
-  _mpDone(p) {
-    this._mpStop();
-    const mc = document.querySelector('#m-mpesa .mc'); if (!mc) return;
-    mc.innerHTML = `<button class="mc-close" onclick="A.closeM('mpesa')"><i class="fas fa-times"></i></button>
-      <div style="text-align:center;padding:.6rem .2rem .2rem"><div style="font-size:2.6rem">✅</div>
-      <div class="mt" style="margin:.3rem 0">Payment confirmed</div>
-      <div class="ms">${this._esc(p.symbol || 'KSh ')}${Number(p.amount || 0).toLocaleString('en-US')} · ${this._esc(p.item || '')}${p.receipt ? ' · ' + this._esc(p.receipt) : ''}</div>
-      <button class="btn bp bfw" style="margin-top:1rem" onclick="A.closeM('mpesa')">Done</button></div>`;
-    this.toast('Payment confirmed — thank you!', 'ok');
-    if (this._refreshUser) this._refreshUser().catch(() => {});
+      this.toast(data.error || 'Could not start the payment', data.comingSoon ? 'in' : 'er');
+    } catch (_) { this.toast('No connection — check your network and try again', 'er'); }
+    btn.disabled = false; btn.innerHTML = old;
   },
 
   //==========================================
@@ -20362,7 +20137,7 @@ const _SUP_KEY = 'eh_sup_chat';
 //==========================================
 // _SUP_GREETING
 //==========================================
-const _SUP_GREETING = "Hi! 👋 I'm *KINGHENZ V4 AI*, Denzel personal assistant. I can help with anything about the site or your bot. What do you need?";
+const _SUP_GREETING = "Hi! 👋 I'm *KINGHENZ V4 AI*, Emmy's personal assistant. I can help with anything about the site or your bot. What do you need?";
 //==========================================
 // _supSleep
 //==========================================
@@ -20582,7 +20357,7 @@ async function supSend(textOverride) {
         typing.remove();
         _supBubble('a', j.reply);
         _SUP.msgs.push({ r: 'a', t: j.reply, at: Date.now() });
-        if (j.escalated) { const n = _supBubble('a', '✅ Denzel has been notified about this.'); n.classList.add('note'); }
+        if (j.escalated) { const n = _supBubble('a', '✅ Emmy has been notified about this.'); n.classList.add('note'); }
     } catch (e) {
         typing.remove();
         const n = _supBubble('a', e.message || 'The assistant is busy. Please try again.'); n.classList.add('note');
@@ -20614,7 +20389,7 @@ function _dmBadgeHtml(b) { return b ? (b.verified ? A._vBadge(14) : '') + (b.pre
 //==========================================
 // dmProfile()
 //==========================================
-function dmProfile(name, ev) { if (ev) ev.stopPropagation(); if (!name || name === 'Denzel') return; dmClose(); A.viewUser(name); }   // the picture or the name opens that person's profile
+function dmProfile(name, ev) { if (ev) ev.stopPropagation(); if (!name || name === 'Emmy') return; dmClose(); A.viewUser(name); }   // the picture or the name opens that person's profile
 //==========================================
 // _dmEsc()
 //==========================================
