@@ -187,7 +187,15 @@ try {
   console.warn('[OAuth] oauth.config.json unavailable; using environment variables:', err.message);
 }
 const VERCEL_CONFIG = require('./vercel.config');
-const APP_URL = (process.env.APP_URL || ((process.env.VERCEL || process.env.NETLIFY) ? VERCEL_CONFIG.getVercelAppUrl() : '') || OAUTH_FILE_CONFIG.appUrl || 'kingmd-v4-254.up.railway.app').replace(/\/+$/, '');
+// Prefer the configured canonical production URL over VERCEL_URL. VERCEL_URL
+// may point at a preview deployment and causes OAuth callback URL mismatches.
+const APP_URL = String(
+  process.env.APP_URL || APP_CONFIG.APP_URL ||
+  (APP_CONFIG.OAUTH && APP_CONFIG.OAUTH.appUrl) || OAUTH_FILE_CONFIG.appUrl ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL : '') ||
+  ((process.env.VERCEL || process.env.NETLIFY) ? VERCEL_CONFIG.getVercelAppUrl() : '') ||
+  'https://kinghenz.vercel.app'
+).replace(/\/+$/, '');
 const JWT_SECRET = process.env.JWT_SECRET || PAIRING_CONFIG.JWT_SECRET;
 // Vercel functions are read-only except for /tmp. Local JSON is only a cache;
 // Supabase is the shared persistent store when configured.
@@ -810,7 +818,7 @@ app.use(async (req, res, next) => {
     // Authentication must not continue against an empty per-instance cache on
     // Vercel: doing so can create duplicate users or reject valid existing users.
     if (/^\/api\/auth\/(register|login|check-email)/.test(req.path) && (process.env.VERCEL || process.env.NETLIFY)) {
-      return res.status(503).json({ success: false, error: 'Account storage is temporarily unavailable. Please check the Supabase connection and try again.' });
+      return res.status(503).json({ success: false, error: 'We could not complete sign-in right now. Please try again in a moment.' });
     }
     next();
   }
@@ -1235,15 +1243,16 @@ function findUsername(s) { return users.find(u => u.username.toLowerCase() === S
 function oauth(provider) {
   const p = provider.toUpperCase();
   const fileProvider = OAUTH_FILE_CONFIG[provider] || {};
-  const rawId = process.env[p + '_CLIENT_ID'] || fileProvider.clientId || '';
-  const rawSecret = process.env[p + '_CLIENT_SECRET'] || fileProvider.clientSecret || '';
-  const id = String(rawId).startsWith('PASTE_') ? '' : rawId;
-  const secret = String(rawSecret).startsWith('PASTE_') ? '' : rawSecret;
-  return {
-    id,
-    secret,
-    callback: APP_URL + '/api/auth/' + provider + '/callback'
-  };
+  const centralProvider = (APP_CONFIG.OAUTH && APP_CONFIG.OAUTH[provider]) || {};
+  // Support both the existing central config.js and oauth.config.json. Real
+  // environment values override either file; placeholders are never accepted.
+  const rawId = process.env[p + '_CLIENT_ID'] || centralProvider.clientId || fileProvider.clientId || '';
+  const rawSecret = process.env[p + '_CLIENT_SECRET'] || centralProvider.clientSecret || fileProvider.clientSecret || '';
+  const idText = String(rawId).trim();
+  const secretText = String(rawSecret).trim();
+  const id = /^(PASTE_|replace-with)/i.test(idText) ? '' : idText;
+  const secret = /^(PASTE_|replace-with)/i.test(secretText) ? '' : secretText;
+  return { id, secret, callback: APP_URL + '/api/auth/' + provider + '/callback' };
 }
 
 const resetTokens = new Map();
@@ -1598,7 +1607,7 @@ app.post('/api/auth/register', async (req, res) => {
     // Vercel instances are ephemeral. Never report a successful signup unless
     // the account has been committed to the shared Supabase state store.
     if ((process.env.VERCEL || process.env.NETLIFY) && !supabase) {
-      return res.status(503).json({ success: false, error: 'Account storage is not configured. Please contact the site administrator.' });
+      return res.status(503).json({ success: false, error: 'We could not create your account right now. Please try again in a moment.' });
     }
     users.push(u);
     let saved = false;
@@ -1608,8 +1617,8 @@ app.post('/api/auth/register', async (req, res) => {
     if ((process.env.VERCEL || process.env.NETLIFY) && (!supabase || saved !== true)) {
       users = users.filter(x => x.id !== u.id);
       return res.status(503).json({ success: false, error: !supabase
-        ? 'Account database is not configured on this deployment. Please contact the administrator.'
-        : 'KING MD could not save your account to Supabase. Please try again shortly.' });
+        ? 'We could not create your account right now. Please try again in a moment.'
+        : 'Your account could not be saved right now. Please try again in a moment.' });
     }
     res.status(201).json({ success: true, token: tokenFor(u), user: publicUser(u), signupBonusCoins: owner ? OWNER_START_COINS : 3 });
   } catch (e) {
@@ -1834,7 +1843,7 @@ app.post('/api/onboarding/complete', singleImage('photo'), async (req, res) => {
   }
   if ((process.env.VERCEL || process.env.NETLIFY) && (!supabase || saved !== true)) {
     users = users.filter(item => item.id !== u.id);
-    return res.status(503).json({ success: false, error: 'KING MD could not save your account to the database. Please try again shortly.' });
+    return res.status(503).json({ success: false, error: 'Your account could not be saved right now. Please try again in a moment.' });
   }
   res.json({ success: true, token: tokenFor(u), signupBonusCoins: owner ? OWNER_START_COINS : 3, numberLinked: false });
 });

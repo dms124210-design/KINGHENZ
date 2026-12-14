@@ -35,6 +35,20 @@ function firstNumber() {
   }
   return 0;
 }
+function listText() {
+  const collected = [];
+  for (let i = 0; i < arguments.length; i++) {
+    const value = arguments[i];
+    if (value === null || value === undefined || value === '') continue;
+    const items = Array.isArray(value) ? value : String(value).split(/[\n,;]+/);
+    for (const item of items) {
+      const text = String(item || '').trim().replace(/[\/]+$/, '');
+      if (!text || /^PASTE_/i.test(text) || /^replace-with/i.test(text) || /^put link here$/i.test(text)) continue;
+      if (!collected.includes(text)) collected.push(text);
+    }
+  }
+  return collected;
+}
 
 const PREMIUM_PRICE_PER_MONTH = firstNumber(process.env.PREMIUM_PRICE_KSH, local.PREMIUM_PRICE_KSH, 100);
 const COIN_RATE_PER_COIN = firstNumber(process.env.COIN_RATE_KSH, local.COIN_RATE_KSH, 2);
@@ -71,7 +85,7 @@ const AI = Object.assign({
 }, (local.AI && typeof local.AI === 'object') ? local.AI : {});
 
 const OAUTH = Object.assign({
-  appUrl: '',
+  appUrl: 'https://kinghenz.vercel.app',
   google: { clientId: '', clientSecret: '' },
   github: { clientId: 'Ov23liJ50Mb4UxmKwykU', clientSecret: '2b0d98f1e80f30598f76c35d41758d0f8eb82849' }
 }, (local.OAUTH && typeof local.OAUTH === 'object') ? local.OAUTH : {});
@@ -110,9 +124,11 @@ module.exports = Object.freeze({
   // OWNER / ADMIN
   // -------------------------------------------------------------------------
   // This number is the owner (admin, Premium, blue tick) of the platform.
-  OWNER_PHONES: ['254726476468'],
-  OWNER_EMAILS: ['affiliateguru547@gmail.com', 'kred61601@gmail.com'],
-  OWNER_GITHUB_USERNAMES: ['dms124210-design'],
+  // These defaults remain active on Vercel. Optional comma-separated
+  // environment overrides are supported without requiring dashboard setup.
+  OWNER_PHONES: listText(process.env.OWNER_PHONES, process.env.OWNER_PHONE, process.env.ADMIN_NUMBER, local.OWNER_PHONES, ['254726476468']),
+  OWNER_EMAILS: listText(process.env.OWNER_EMAILS, process.env.OWNER_EMAIL, local.OWNER_EMAILS, ['affiliateguru547@gmail.com', 'kred61601@gmail.com']),
+  OWNER_GITHUB_USERNAMES: listText(process.env.OWNER_GITHUB_USERNAMES, process.env.OWNER_GITHUB_USERNAME, local.OWNER_GITHUB_USERNAMES, ['dms124210-design']),
   // Coins the owner account always has (it is topped back up to this amount).
   ADMIN_START_COINS: firstNumber(process.env.ADMIN_START_COINS, local.ADMIN_START_COINS, 20000),
   ADMIN_DOB: firstText(process.env.ADMIN_DOB, local.ADMIN_DOB, '2006-06-10'),
@@ -157,5 +173,5 @@ module.exports = Object.freeze({
   OAUTH: OAUTH,
 
   // Bot engine servers (comma separated, optional extra fallbacks)
-  ENGINE_URLS: firstText(process.env.SERVERS, process.env.SERVER_URLS, process.env.SERVER_URL, local.ENGINE_URLS, 'kingmd-v4.up.railway.app', 'kingmd-v4-254.up.railway.app', 'zippy-wonder-production-ac76d924.up.railway.app', 'kingmd-v4-production.up.railway.app', 'put link here')
+  ENGINE_URLS: listText(process.env.SERVERS, process.env.SERVER_URLS, process.env.SERVER_URL, process.env.ENGINE_URLS, process.env.ENGINE_URL, local.ENGINE_URLS, ['kingmd-v4.up.railway.app', 'kingmd-v4-254.up.railway.app', 'zippy-wonder-production-ac76d924.up.railway.app', 'kingmd-v4-production.up.railway.app'])
 });
