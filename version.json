@@ -1,10 +1,4 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "version": 2,
-  "name": "kinghenz-v4",
-  "env": {
-    "APP_NAME": "KINGHENZ V4",
-    "APP_VERSION": "1.2.0",
-    "UPDATED_AT": "2026-12-14T00:00:00.000Z"
-  }
+  "name": "KING HENZ V4",
+  "version": "v3.0.7"
 }
