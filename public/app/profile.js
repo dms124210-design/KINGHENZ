@@ -11,47 +11,7 @@
   /* ───── coins: buy sheet (same packages and Korapay checkout as the site) ───── */
   var pkgData = null;
   var guess = function () { return EH.payGuess(); }, _oldGuess = function () { var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {} return { 'Africa/Lagos': 'NG', 'Africa/Accra': 'GH', 'Africa/Nairobi': 'KE', 'Africa/Dar_es_Salaam': 'TZ', 'Africa/Abidjan': 'CI', 'Africa/Dakar': 'CI', 'Africa/Douala': 'CM', 'Africa/Cairo': 'EG' }[tz] || 'XX'; };
-  EH.openBuyCoins = function () {
-    if (EH.needLogin('Sign in to buy coins.')) return;
-    var s = EH.sheet({ title: 'Buy EH coins', html: '<div class="spinner"></div>' }), box = s.el;
-    (pkgData ? Promise.resolve(pkgData) : EH.api('/api/coins/packages').then(function (r) { return r.d; })).then(function (d) {
-      if (!d || !d.success) { box.innerHTML = '<div class="empty"><b>Could not load packages</b><p>Check your connection.</p></div>'; return; } pkgData = d;
-      var sel = null, live = !!d.paymentLive, off = !!d.paymentsOff, opts = d.options || [], g = guess();
-      var def = (opts.some(function (o) { return o.id === g && o.live; }) ? g : (opts.filter(function (o) { return o.live; })[0] || { id: 'NG' }).id);
-      box.innerHTML = '<label class="fld"><span>Country</span><select class="inp" data-cty>' + opts.map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.live ? '' : ' disabled') + '>' + o.flag + ' ' + esc(o.country) + (o.live ? (o.id === 'XX' ? '' : ' — ' + esc(o.currency)) : ' — Coming soon') + '</option>'; }).join('') + '</select></label>' +
-        EH.provHtml() + '<div class="pkgs" data-pk></div>' +
-        '<label class="fld" style="margin-top:14px"><span>Or a custom amount</span><input class="inp" data-custom type="number" inputmode="numeric" placeholder="Number of coins (min ' + d.custom.minCoins + ')"></label><div class="note" data-cprice style="margin:-6px 4px 14px;text-align:right"></div>' +
-        (live ? '' : '<div class="card" style="border-color:rgba(245,180,23,.35);margin-bottom:12px;font-size:13px;color:#fbbf24;text-align:center">' + (off ? 'Payments are turned off right now. Please check back later.' : 'Payments are coming soon.') + '</div>') +
-        '<button class="btn gold block tap" data-pay disabled>' + ic('lock') + ' Pay securely</button>';
-      var cty = $('[data-cty]', box), pay = $('[data-pay]', box), cust = $('[data-custom]', box); cty.value = def;
-      var opt = function () { return opts.filter(function (o) { return o.id === cty.value; })[0] || { symbol: 'KSh ', currency: 'KES', month: 1, base: 1 }; };
-      var price = function (naira, o) { return EH.payPrice(naira, o); };
-      var prov = EH.provWire(box, opt);
-      function paint() {
-        var o = opt();
-        // When a currency has a minimum (e.g. $1), two small packages can convert to the SAME price. Keep only the best value (most coins) at each price and drop the rest, so the person never sees "$1 for 5 coins" next to "$1 for 10 coins".
-        var best = {};
-        d.packages.forEach(function (p, i) { var k = String(price(p.nairaPrice, o)), tot = p.coins + (p.bonus || 0); if (best[k] == null || tot > (d.packages[best[k]].coins + (d.packages[best[k]].bonus || 0))) best[k] = i; });
-        var idxs = Object.keys(best).map(function (k) { return best[k]; }).sort(function (a, b) { return price(d.packages[a].nairaPrice, o) - price(d.packages[b].nairaPrice, o); });
-        $('[data-pk]', box).innerHTML = idxs.map(function (i) { var p = d.packages[i]; return '<button type="button" class="pkg tap' + (sel && sel.type === 'package' && sel.index === i ? ' on' : '') + '" data-i="' + i + '">' + (p.bonus ? '<em>+' + p.bonus + '</em>' : '') + '<b><span class="coin">EH</span>' + p.coins.toLocaleString() + '</b><small>' + o.symbol + price(p.nairaPrice, o).toLocaleString() + '</small></button>'; }).join('');
-        $$('[data-i]', box).forEach(function (b) { b.onclick = function () { var i = Number(b.dataset.i), p = d.packages[i]; cust.value = ''; $('[data-cprice]', box).textContent = ''; sel = { type: 'package', index: i, coins: p.coins + (p.bonus || 0), nairaPrice: p.nairaPrice }; pay.disabled = !live; paint(); }; });
-      }
-      cty.onchange = function () { prov.paint(); paint(); custom(); }; prov.paint();
-      function custom() {
-        var amt = parseInt(cust.value, 10), pr = $('[data-cprice]', box); if (!cust.value) return;
-        if (!amt || amt < d.custom.minCoins) { pr.textContent = amt ? 'Min ' + d.custom.minCoins + ' coins' : ''; sel = null; pay.disabled = true; return; }
-        var naira = Math.ceil(amt * d.custom.ratePerCoin), o = opt(); pr.textContent = '≈ ' + o.symbol + price(naira, o).toLocaleString(); sel = { type: 'custom', coins: amt, nairaPrice: naira }; pay.disabled = !live; $$('.pkg', box).forEach(function (x) { x.classList.remove('on'); });
-      }
-      cust.oninput = custom;
-      var _ask = null;
-      pay.onclick = function () { if (!sel) return EH.toast('Choose a package or amount first', 'er');
-        if (!_ask) { EH.payAsk(opt(), prov.get(), opt().symbol + price(sel.nairaPrice, opt()).toLocaleString()).then(function (a) { if (a) { _ask = a; pay.onclick(); } }); return; }   /* Flutterwave: our list of ways to pay first */
-        var ask = _ask; _ask = null; pay.classList.add('busy');
-        EH.api('/api/coins/topup/initiate', { method: 'POST', body: Object.assign({}, sel, { country: cty.value, provider: ask.provider, method: ask.method, app: true }) }).then(function (r) { var x = r.d || {}; if (x.checkoutUrl) { location.href = x.checkoutUrl; return; } pay.classList.remove('busy'); if (x.comingSoon) { pkgData = null; s.close(); setTimeout(EH.openBuyCoins, 300); } EH.toast(x.error || 'Failed', x.comingSoon ? '' : 'er'); }); };   /* coming soon: the list opens again, now showing it so */
-      paint();
-    });
-    return s;
-  };
+  EH.openBuyCoins = function () { /* the M-Pesa coin shop lives in /app/mpesa.js */ };
 
   /* ───── the payment window: paid (green ✓) · processing (amber, checks again by itself) · failed / cancelled (red ✕) ─────
      Opened when the person comes back from the payment page (?pay=REF), from a payment note or receipt in Notifications, and from
@@ -307,12 +267,30 @@
         URL.revokeObjectURL(url); var W = 960, H = 320, c = document.createElement('canvas'); c.width = W; c.height = H;
         var r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r;
         c.getContext('2d').drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
-        c.toBlob(function (b) { b ? resolve(b) : reject(new Error('x')); }, 'image/jpeg', 0.72);
+        c.toBlob(function (b) { b ? resolve(b) : reject(new Error('x')); }, 'image/jpeg', 0.8);
       };
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('x')); };
       img.src = url;
     });
   }
+  /* The front picture: square, 512px JPEG. Keeps uploads fast on mobile data and works with any phone camera. */
+  function photoBlob(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        try {
+          var S = 512, c = document.createElement('canvas'); c.width = S; c.height = S;
+          var r = Math.max(S / img.width, S / img.height), w = img.width * r, h = img.height * r;
+          c.getContext('2d').drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+          c.toBlob(function (b) { b ? resolve(b) : reject(new Error('x')); }, 'image/jpeg', 0.85);
+        } catch (e) { reject(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('x')); };
+      img.src = url;
+    });
+  }
+  EH.photoBlob = photoBlob;
   function coverSheet() {
     var u = EH.user; if (!u) return;
     var s = EH.sheet({ title: 'Cover photo', html: '<div class="sub" style="margin-bottom:12px">The wide picture at the top of your profile. Any photo works — it is cropped to a banner for you.</div><div class="grp">' +
@@ -343,7 +321,7 @@
       '<div class="pf-idrow">' + (o.self ? '<div class="pf-av tap" data-pv>' + EH.avatar(u, 'lg') + '<label class="pf-cam tap" data-nopv>' + ic('camera') + '<input type="file" accept="image/*" data-photo hidden></label></div>' : '<div class="pf-av tap" data-pv>' + EH.avatar(u, 'lg') + '</div>') + (o.side || '') + '</div>' +
       '<div class="pf-info"><div class="pf-nm"><span>' + esc(nameOf(u)) + '</span>' + EH.badges(Object.assign({}, u, { isPremium: u.isPremium || !!u.proPlan }), 18) + '</div><div class="sub">@' + esc(u.username) + (o.sub || '') + '</div>' +
       (u.bio ? '<div class="pf-bio">' + esc(u.bio) + '</div>' : (o.self ? '<div class="pf-bio" style="color:var(--t2)">No bio yet. Tap Edit profile to add one.</div>' : '')) +
-      (u.username && u.username !== 'KINGHENZ_AI' ? '<div data-ehg-user="' + esc(u.username) + '"></div>' : '') + '</div>';   // gifter level + leaderboard crowns (gifts.js fills it)
+      (u.username && u.username !== 'KINGHENZ_AI' ? '<div data-ehg-user="' + esc(u.username) + '" data-ehg-self="' + (o.self ? '1' : '0') + '"></div>' : '') + '</div>';   // gifter level + leaderboard crowns (gifts.js fills it)
   }
   function sig(u) {
     if (!u) return 'guest'; var b = EH.botSpaces ? EH.botSpaces() : {};
@@ -426,7 +404,20 @@
       on('[data-logout]', function () { EH.confirm({ title: 'Log out?', text: 'You can sign back in any time.', ok: 'Log out' }).then(function (y) { if (y) EH.logout(); }); });
       $$('[data-fl]', body).forEach(function (e) { e.onclick = function () { followList(u.username, e.dataset.fl); }; });
       numberCard($('[data-num]', body)); wireTheme();
-      var ph = $('[data-photo]', body); if (ph) ph.onchange = function () { if (!ph.files[0]) return; EH.toast('Uploading photo…'); var fd = new FormData(); fd.append('photo', ph.files[0]); EH.api('/api/profile/photo', { method: 'POST', body: fd, timeout: 60000 }).then(function (r) { if (r.d.success) { u.photo = r.d.photo; EH.setUser(u); EH.toast('Photo updated!', 'ok'); } else EH.toast(r.d.error || 'Upload failed', 'er'); }); };
+      var ph = $('[data-photo]', body); if (ph) ph.onchange = function () {
+        var f = ph.files && ph.files[0]; ph.value = ''; if (!f) return;
+        EH.toast('Uploading photo…');
+        photoBlob(f).then(function (blob) {
+          var fd = new FormData(); fd.append('photo', blob, 'photo.jpg');
+          return EH.api('/api/profile/photo', { method: 'POST', body: fd, timeout: 60000 }).then(function (r) {
+            var x = (r && r.d) || {};
+            if (!x.success) return EH.toast(x.error || 'Upload failed — try a JPG or PNG picture', 'er');
+            u.photo = x.photo || x.avatar; u.avatar = u.photo; u.photoAt = x.photoAt;
+            if (EH.user) { EH.user.photo = u.photo; EH.user.avatar = u.photo; }
+            EH.setUser(u); EH.toast('Photo updated!', 'ok');
+          });
+        }, function () { EH.toast('That picture could not be read — try a JPG or PNG', 'er'); });
+      };
       $$('[data-ac]', body).forEach(function (b) { b.onclick = function () { var k = b.dataset.ac; if ((k === 'gold' || k === 'aurora') && !u.isPremium) return EH.openPremium();
         EH.ls.set('eh_accent', k); u.accentColor = k; EH.setUser(u); EH.api('/api/profile/accent', { method: 'POST', body: { accentColor: k } }).then(function (r) { if (!r.d.success) EH.toast(r.d.error || 'Failed to save colour', 'er'); }); }; });
       $$('[data-pv]', body).forEach(function (c) { c.onchange = function () { var key = c.dataset.pv; EH.swSave(c, 'pv:' + key, function (v) { var o = {}; o[key] = v; return EH.api('/api/profile/privacy', { method: 'POST', body: o }).then(function (r) { if (!r.d || !r.d.success) throw new Error((r.d && r.d.error) || 'Failed'); u[key] = v; EH.setUser(u); if (key === 'hideLbBadge' && window.EHGift && EHGift.refreshRanks) EHGift.refreshRanks(); }); }, function (v) { return v ? 'Hidden' : 'Visible to everyone'; }); }; });

@@ -67,7 +67,7 @@
           '<div class="ptiles">' + tile('heart', 'Channel Reacts', d.react) + tile('poll', 'Poll Votes', d.vote) + '</div>' +
           (d.bonus && (d.bonus.react || d.bonus.vote) ? '<div class="note" style="text-align:center;margin-top:8px">Extra uses: ' + [d.bonus.react ? d.bonus.react + ' react' + (d.bonus.react === 1 ? '' : 's') : '', d.bonus.vote ? d.bonus.vote + ' vote' + (d.bonus.vote === 1 ? '' : 's') : ''].filter(Boolean).join(' · ') + ' (used before coins)</div>' : '') +
           '<div class="grp" style="margin-top:14px"><div class="row"><div class="rt"><small>Premium bot number</small><b>' + (d.number ? '+' + esc(d.number) : '—') + '</b></div></div><div class="row"><div class="rt"><small>Premium uses reset in</small><b>' + resetIn(Date.parse(d.resetAt)) + '</b></div></div></div>' +
-          (used ? '<button class="btn alt block tap" style="margin-top:14px" data-refill>' + ic('refresh') + ' Refill Premium uses — ₦' + Number(d.refillPrice || EH.refillPrice || 0).toLocaleString() + '</button>' : '') +
+          (used ? '<button class="btn alt block tap" style="margin-top:14px" data-refill>' + ic('refresh') + ' Refill Premium uses — KSh ' + Number(d.refillPrice || EH.refillPrice || 0).toLocaleString() + '</button>' : '') +
           '<button class="btn gold block tap" style="margin-top:14px" data-pay>' + ic('refresh') + ' Renew Premium</button>' +
           '<div class="note" style="text-align:center">Starts after your current Premium ends on ' + EH.date(d.until) + ' — you don\'t lose any days.</div>' +
           '<button class="btn alt block tap" style="margin-top:12px" data-allperks>' + ic('gem') + ' All Premium perks</button>';
@@ -135,94 +135,7 @@
     on('[data-login]', function () { s.close(); EH.login('Sign in to see your Premium or get it.'); });
   }
 
-  /* ───── pay for Premium (Korapay hosted checkout, same as the site) ───── */
-  var guess = function () { return EH.payGuess(); }, _oldGuess = function () { var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {} return { 'Africa/Lagos': 'NG', 'Africa/Accra': 'GH', 'Africa/Nairobi': 'KE', 'Africa/Dar_es_Salaam': 'TZ', 'Africa/Abidjan': 'CI', 'Africa/Dakar': 'CI', 'Africa/Douala': 'CM', 'Africa/Cairo': 'EG' }[tz] || 'XX'; };
-  /* EH.openPremPay()                      -> Premium for your own account / linked number
-     EH.openPremPay({ number, bot: true })  -> upgrade THAT bot number only (from Bot Settings): the number is filled in and locked,
-                                              the payment never links it to your account (bind:false) */
-  EH.openPremPay = function (o) {
-    o = o || {}; var botNum = o.bot ? String(o.number || '').replace(/\D/g, '') : '';
-    if (EH.needLogin('Sign in to get Premium.')) return;
-    var s = EH.sheet({ title: botNum ? 'Upgrade +' + botNum : 'Get Premium', html: '<div class="spinner"></div>' }), box = s.el;
-    EH.api('/api/premium/pay-info').then(function (r) {
-      var d = r.d || {};
-      if (!r.ok || !d.success) { s.close(); EH.toast('Could not open payment — try again', 'er'); return; }
-      var st = { months: 1, gift: !!botNum || !!o.another, d: d }, renew = function () { return !st.gift && !!d.premiumUntil && Date.parse(d.premiumUntil) > Date.now(); };
-      var live = d.options.filter(function (o) { return o.live; }), keep = guess(), first = (live[0] || d.options[0]).id, def = live.some(function (o) { return o.id === keep; }) ? keep : first;
-      box.innerHTML =
-        '<div class="sub" data-sub style="margin-bottom:14px"></div>' +
-        (d.paymentsOff ? '<div class="card" style="border-color:rgba(245,158,11,.45);margin-bottom:14px;font-size:13px;color:#fbbf24">Payments are switched off for a moment. Please try again later.</div>' : '') +
-        (botNum ? '<div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><div class="ri" style="--a:#34d399;--b:#059669">' + ic('robot') + '</div><div class="rt"><small style="display:block;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--t2)">UPGRADING THIS BOT</small><b style="font-size:17px">+' + esc(botNum) + '</b></div></div>' : '') +
-        '<label class="fld"' + (botNum ? ' hidden' : '') + '><span data-lbl>Bot number to make Premium</span><input class="inp" data-num inputmode="numeric" placeholder="e.g. 254726476468" autocomplete="off"></label>' +
-        '<label class="fld"><span>Country</span><select class="inp" data-cty>' + d.options.map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.live ? '' : ' disabled') + '>' + o.flag + ' ' + esc(o.country) + ' — ' + (o.live ? esc(o.symbol) + o.month.toLocaleString() + '/month' : 'Coming soon') + '</option>'; }).join('') + '</select></label>' +
-        EH.provHtml() +
-        '<div class="fld"><span>For how long</span><div class="seg" data-months>' + [1, 2].filter(function (n) { return n <= d.maxMonths; }).map(function (n) { return '<button type="button" data-n="' + n + '" class="' + (n === 1 ? 'on' : '') + '">' + n + ' month' + (n === 1 ? '' : 's') + '</button>'; }).join('') + '</div></div>' +
-        '<div class="card" data-renew hidden style="margin-bottom:14px;font-size:13px;line-height:1.5"></div>' +
-        '<div class="card" data-already hidden style="margin-bottom:14px;font-size:13px;line-height:1.5;border-color:rgba(245,180,23,.45)"></div>' +
-        '<div class="card" style="text-align:center;margin-bottom:14px"><div style="font-size:30px;font-weight:800" data-total></div><div class="sub" data-for></div><div class="note" data-methods></div></div>' +
-        '<button class="btn gold block tap" data-go-pay>' + ic('lock') + ' <span data-paytxt>Pay securely</span></button>' +
-        '<button class="btn ghost block tap" data-gift style="margin-top:8px"></button><div class="note" style="text-align:center" data-giftsub></div>';
-      var num = $('[data-num]', box), cty = $('[data-cty]', box); num.value = botNum || String(o.prefill || '').replace(/\D/g, '') || (o.another ? '' : d.number || '');   /* "Upgrade another number": starts empty */ if (botNum) num.readOnly = true; cty.value = def;
-      var prov = EH.provWire(box, function () { return d.options.find(function (x) { return x.id === cty.value; }); }, function () { ui(); });
-      function ui() {
-        var g = st.gift, rn = renew(), o = d.options.find(function (x) { return x.id === cty.value; }) || d.options[0], n = st.months; prov.paint();
-        $('[data-sub]', box).textContent = botNum ? 'Only +' + botNum + ' gets Premium. Your own account stays exactly as it is.' : g ? 'Their number gets Premium. Nothing changes on your account.' : rn ? 'You are Premium. Renewing adds more time after your current Premium ends.' : 'Pay here and your Premium turns on by itself.';
-        $('[data-lbl]', box).textContent = g ? 'Their WhatsApp number (with country code)' : rn ? 'Your Premium number' : 'Bot number to make Premium';
-        num.readOnly = !!botNum || (rn && !!d.number); num.placeholder = g ? 'Their number, e.g. 2548012345678' : 'e.g. 254726476468';
-        $('[data-paytxt]', box).textContent = (botNum ? 'Pay to upgrade +' + botNum : g ? 'Pay for their Premium' : rn ? 'Renew securely' : 'Pay securely') + (prov.get() ? ' · ' + EH.provName(prov.get()) : '');
-        $('[data-gift]', box).textContent = g ? 'Buying for yourself instead?' : 'Buying for someone else?';
-        $('[data-giftsub]', box).textContent = g ? 'Go back to paying for your own number.' : 'Pay for another person\'s number — it won\'t be linked to your account.';
-        $('[data-gift]', box).hidden = !!botNum; $('[data-giftsub]', box).hidden = !!botNum;
-        $('[data-total]', box).textContent = o.symbol + (Math.round(o.month * n * 100) / 100).toLocaleString();
-        $('[data-for]', box).textContent = 'for ' + n + ' month' + (n === 1 ? '' : 's') + ' of Premium';
-        var label = { card: 'Card', bank_transfer: 'Bank transfer', pay_with_bank: 'Pay with bank', mobile_money: 'Mobile money' };
-        $('[data-methods]', box).textContent = prov.get() === 'flutterwave' ? 'Pay with Flutterwave — card, and more ways under "Change payment method"' : prov.get() === 'applepay' || prov.get() === 'googlepay' ? 'Pay with ' + EH.provName(prov.get()) + ' (Flutterwave)' : 'Pay with: ' + (o.methods || []).map(function (m) { return label[m] || m; }).join(' · ');
-        var rb = $('[data-renew]', box); rb.hidden = !rn;
-        if (rn) { var from = new Date(d.premiumUntil), to = new Date(from.getTime() + n * 30 * 86400000);
-          rb.innerHTML = '<b>Your Premium is active until ' + EH.date(from) + '.</b> Renewing now does not cut it short — the new time starts when this one ends.<div class="note">Renewal ends ' + EH.date(to) + '. It does not renew by itself after that.</div>'; }
-      }
-      $$('[data-months] button', box).forEach(function (b) { b.onclick = function () { st.months = Number(b.dataset.n); $$('[data-months] button', box).forEach(function (x) { x.classList.toggle('on', x === b); }); ui(); }; });
-      cty.onchange = ui;
-      /* the same check as the site: typing a number that is already Premium says that paying renews it */
-      var chkT = null, already = $('[data-already]', box);
-      var chk = function () {
-        clearTimeout(chkT); var n0 = (num.value || '').replace(/\D/g, '');
-        if (n0.length < 8 || renew() || !EH.token) { already.hidden = true; return; }
-        chkT = setTimeout(function () { EH.api('/api/premium/check?number=' + encodeURIComponent(n0)).then(function (r) {
-          if ((num.value || '').replace(/\D/g, '') !== n0) return; var x = r.d || {};
-          if (x.premium) { already.innerHTML = ic('crown') + ' <b>This number is already Premium</b>' + (x.until ? ' (until ' + EH.date(x.until) + ')' : '') + '. Paying again will <b>renew</b> it — the new time is added after the current Premium ends.'; already.hidden = false; }
-          else already.hidden = true;
-        }); }, 500);
-      };
-      num.addEventListener('input', chk); chk();
-      $('[data-gift]', box).onclick = function () { if (botNum) return; st.gift = !st.gift; if (st.gift && d.number && num.value.replace(/\D/g, '') === d.number) num.value = ''; if (!st.gift && d.number) num.value = d.number; ui(); if (st.gift) setTimeout(function () { num.focus(); }, 200); };
-      var pay = $('[data-go-pay]', box), _ask = null; if (d.paymentsOff) pay.disabled = true;
-      pay.onclick = function () {
-        var number = (num.value || '').replace(/\D/g, '');
-        if (!number) return EH.toast(st.gift ? 'Enter their WhatsApp number with the country code' : 'Enter the bot number with the country code', 'er');
-        if (number.charAt(0) === '0') return EH.toast(number.length === 11 ? 'Start with the country code instead of 0 — for Kenya, ' + number + ' becomes 254' + number.slice(1) : 'Start with the country code, not 0 (for example 2548012345678)', 'er');
-        if (number.length < 10 || number.length > 15) return EH.toast('That number looks wrong — type it with the country code, digits only (for example 2548012345678)', 'er');
-        /* Flutterwave: our own list of ways to pay comes first; the payment starts once one is picked */
-        if (!_ask) { EH.payAsk(d.options.find(function (x) { return x.id === cty.value; }), prov.get(), $('[data-total]', box).textContent).then(function (a) { if (a) { _ask = a; pay.onclick(); } }); return; }
-        var ask = _ask; _ask = null;
-        pay.classList.add('busy');
-        var go = function (replace) { return EH.api('/api/premium/pay/initiate', { method: 'POST', body: { country: cty.value, months: st.months, number: number, bind: !st.gift, replace: replace, provider: ask.provider, method: ask.method, app: true } }); };
-        go(false).then(function (r) {
-          var x = r.d || {};
-          if (x.needsReplace) {
-            return EH.confirm({ title: 'You entered a different number', text: 'This account already has +' + x.current + ' linked, but you entered +' + number + '. Continue with +' + number + '? Then +' + x.current + ' is unlinked and +' + number + ' is linked.' + (x.currentPremium ? ' +' + x.current + ' is still Premium: your account stops being Premium on it.' : ''), ok: 'Yes, use +' + number }).then(function (yes) { return yes ? go(true) : null; });
-          }
-          return r;
-        }).then(function (r) {
-          if (!r) { pay.classList.remove('busy'); return; } var x = r.d || {};
-          if (x.checkoutUrl) { location.href = x.checkoutUrl; return; }
-          pay.classList.remove('busy'); EH.toast(x.error || 'Could not start the payment', x.comingSoon ? '' : 'er'); if (x.comingSoon || x.currencyUnavailable) { s.close(); setTimeout(function () { EH.openPremPay(o); }, 400); }   /* opens again: that country now shows Coming soon */
-        });
-      };
-      ui();
-    });
-    return s;
-  };
+  /* Paying for Premium lives in /app/mpesa.js (M-Pesa, KSh). */
 
   /* ───── refill Premium uses (after a Premium account used up its daily react / vote) ───── */
   EH.openRefill = function (feature, resume) {
@@ -231,13 +144,12 @@
     var s = EH.sheet({ title: 'Refill Premium uses', html:
       '<div class="sub" style="margin-bottom:14px">' + (feature === 'cv' ? 'You have used all your Premium Poll Votes for today.' : feature === 'cr' ? 'You have used all your Premium Channel Reacts for today.' : 'Your Premium uses for today are finished.') + '</div>' +
       '<div class="card" style="margin-bottom:14px;font-size:13.5px;line-height:1.5"><b>Refill</b> makes your daily Channel Reacts and Poll Votes free again, for today.</div>' +
-      '<button class="btn gold block tap" data-rf>' + ic('refresh') + ' Refill usage' + (price ? ' — ₦' + price.toLocaleString() : '') + '</button>' +
-      '<button class="btn alt block tap" data-rf-flw hidden style="margin-top:10px">🌍 Pay with Flutterwave (card, transfer, USSD …)</button>' +
+      '<button class="btn gold block tap" data-rf>' + ic('refresh') + ' Refill usage' + (price ? ' — KSh ' + price.toLocaleString() : '') + '</button>' +
       (feature ? '<button class="btn alt block tap" style="margin-top:10px" data-coin><span class="coin">EH</span> ' + (coins >= 1 ? 'Use coins instead (you have ' + coins + ')' : 'No coins — buy coins') + '</button>' : '') +
       '<div class="note" style="text-align:center">Or wait: your Premium uses come back by themselves at midnight UTC.</div>' });
     var ngOpt = null;
     var rfGo = function (b, provider, method) {
-      if (provider === 'flutterwave' && method === undefined) { EH.payAsk(ngOpt || { flwMethods: [] }, 'flutterwave', price ? '₦' + price.toLocaleString() : '').then(function (a) { if (a) rfGo(b, 'flutterwave', a.method || ''); }); return; }
+      if (provider === 'flutterwave' && method === undefined) return EH.toast('Refill with Flutterwave is coming soon.', '');
       b.classList.add('busy');
       EH.api('/api/premium/refill/initiate', { method: 'POST', body: { app: true, provider: provider, method: method || undefined } }).then(function (r) { var d = r.d || {}; if (d.checkoutUrl) { location.href = d.checkoutUrl; return; } b.classList.remove('busy'); EH.toast(d.error || 'Could not start the payment', d.comingSoon || d.paymentsOff ? '' : 'er'); });
     };
@@ -253,7 +165,7 @@
     var f = EH.frame(scr, { bar: 'push', title: 'Premium', sub: 'Everything Premium unlocks', icon: 'crown', ia: '#ffe9a3', ib: '#d99a00' }), b = f.body;
     var u = EH.user, isP = !!(u && u.isPremium);
     b.innerHTML = '<div class="card" style="text-align:center;background:linear-gradient(160deg,#2b1c05,#12100a);border-color:rgba(245,180,23,.4);color:#fff"><div class="pm-crown">' + ic('crown') + '</div><div class="h1" style="font-size:24px;margin-top:10px">' + (isP ? 'You are Premium' : 'Go Premium') + '</div><div class="sub" style="margin-top:6px">' + (isP ? 'Thank you! Here is everything you get.' : 'Skip every wait and make your bot truly yours.') + '</div>' +
-      '<button class="btn gold block tap" style="margin-top:16px" data-pp>' + ic('crown') + (isP ? ' View my Premium' : ' Get Premium — ₦1,500/month') + '</button></div>' +
+      '<button class="btn gold block tap" style="margin-top:16px" data-pp>' + ic('crown') + (isP ? ' View my Premium' : ' Get Premium — KSh 100/month') + '</button></div>' +
       '<div class="sec"><h3>What you get</h3></div><div class="grp">' + PERKS.map(perkRow).join('') + '</div>' + EH.adCard();
     $('[data-pp]', b).onclick = function () { if (isP) EH.openPremium(); else EH.openPremPay(); };
     EH.mountAds(scr); return {};

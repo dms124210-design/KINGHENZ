@@ -171,6 +171,7 @@
     ['a-dbtools', 'Database tools', 'doc', '#14b8a6', '#0f766e', 'move bots to another database home migrate reset clean unused dead servers collections clear memory backup audit chat breakdown'],
     ['a-community', 'Community', 'chat', '#22c55e', '#15803d', 'chat lock clear stickers mute'],
     ['a-followers', 'Channel followers', 'users', '#22c55e', '#15803d', 'channel followers orders buy paid price per follower done screenshot requests'],
+    ['a-mpesa', 'M-Pesa Payments', 'wallet', '#22c55e', '#15803d', 'mpesa payments pending approve reject coins premium receipts mpesa code confirm'],
     ['a-notify', 'Notifications', 'bell', '#f97316', '#c2410c', 'send notification push popup broadcast clear'],
     ['a-ratings', 'Ratings', 'star', '#eab308', '#a16207', 'reviews ratings app'],
     ['a-pages', 'Page Management', 'sliders', '#ec4899', '#be185d', 'maintenance pages payments ads themes seasonal daily limits free spaces auto follow mobile app android'],
@@ -1509,6 +1510,44 @@
     };
     $('[data-clear]', b).onclick = function () { EH.confirm({ title: 'Clear every notification?', text: 'This deletes the notifications of every user. It cannot be undone.', ok: 'Clear all', danger: true }).then(function (y) { if (y) api('/api/admin/notifications/clearall', { method: 'DELETE' }).then(function (x) { EH.toast(x.success ? 'Cleared' : (x.error || 'Failed'), x.success ? 'ok' : 'er'); if (x.success) { notes = []; drawN(); } }); }); };
     return {};
+  } });
+
+  /* ════════════ M-Pesa payments (approve what buyers sent) ════════════ */
+  EH.screen('a-mpesa', { mount: function (scr) {
+    var f = frame(scr, { bar: 'push', title: 'M-Pesa Payments', icon: 'wallet', ia: '#22c55e', ib: '#15803d' }), b = f.body;
+    if (guard(b)) return {};
+    function load() {
+      b.innerHTML = skel(4, 70);
+      api('/api/admin/mpesa/pending').then(function (d) {
+        if (!d.success) { b.innerHTML = '<div class="empty"><b>Could not load payments</b><p>' + esc(d.error || '') + '</p></div>'; return; }
+        var L = d.payments || [];
+        b.innerHTML = '<div class="sub" style="margin-bottom:12px">Buyers who sent an M-Pesa code and are waiting for you. Check the code in your M-Pesa SMS, then approve — coins or Premium are added by themselves.</div>' +
+          (L.length ? L.map(function (p) {
+            return '<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:10px"><div><b>' + esc(p.item || '') + '</b><div class="note" style="margin:2px 0 0">+' + esc(p.number || '') + ' · ref ' + esc(p.reference) + '</div></div><div style="text-align:right;font-weight:800;white-space:nowrap">' + esc(p.symbol || 'KSh ') + Number(p.amount || 0).toLocaleString() + '</div></div>' +
+              '<div class="card" style="margin:10px 0;padding:10px;background:var(--bgg)"><div class="note" style="margin:0">M-Pesa code</div><b style="font-size:18px;letter-spacing:.06em">' + esc(p.receipt || '— none yet') + '</b></div>' +
+              '<div style="display:flex;gap:8px"><button class="btn tap" style="flex:1" data-ok="' + esc(p.reference) + '">' + ic('check') + ' Approve</button><button class="btn alt tap" data-no="' + esc(p.reference) + '">' + ic('trash') + ' Reject</button></div></div>';
+          }).join('') : '<div class="empty"><div class="ei">' + ic('check') + '</div><b>No payments waiting</b><p>New M-Pesa payments show here as soon as a buyer sends the code.</p></div>') +
+          '<button class="btn alt block tap" style="margin-top:12px" data-reload>' + ic('refresh') + ' Refresh</button>';
+        $$('[data-ok]', b).forEach(function (x) {
+          x.onclick = function () {
+            EH.confirm({ title: 'Approve this payment?', text: 'Coins or Premium are added to the buyer straight away.', ok: 'Approve' }).then(function (y) {
+              if (!y) return;
+              api('/api/admin/mpesa/approve', { method: 'POST', body: { checkoutId: x.dataset.ok } }).then(function (r) { EH.toast(r.success ? 'Approved' : (r.error || 'Failed'), r.success ? 'ok' : 'er'); load(); });
+            });
+          };
+        });
+        $$('[data-no]', b).forEach(function (x) {
+          x.onclick = function () {
+            EH.confirm({ title: 'Reject this payment?', text: 'The buyer is told the payment was not confirmed. No coins or Premium are added.', ok: 'Reject', danger: true }).then(function (y) {
+              if (!y) return;
+              api('/api/admin/mpesa/reject', { method: 'POST', body: { checkoutId: x.dataset.no } }).then(function (r) { EH.toast(r.success ? 'Rejected' : (r.error || 'Failed'), r.success ? 'ok' : 'er'); load(); });
+            });
+          };
+        });
+        $('[data-reload]', b).onclick = load;
+      });
+    }
+    load(); return {};
   } });
 
   /* ════════════ Community ════════════ */
