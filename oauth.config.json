@@ -1,5 +1,5 @@
 {
-  "appUrl": "https://kinghenz.up.railway.app",
+  "appUrl": "https://kinghenz.vercel.app",
   "google": {
     "clientId": "PASTE_GOOGLE_CLIENT_ID_HERE",
     "clientSecret": ""
