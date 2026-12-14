@@ -1,0 +1,670 @@
+[
+  {
+    "at": "2026-12-13T18:00:00+01:00",
+    "kind": "site",
+    "title": "Site & app update",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "All bot commands page: every command by category. Tap one to see what it does and how to use it, with a Copy button. Open it from \"All bot commands\" under the pairing form, on the site and in the app",
+          "YouTube links in announcement posts show the video's picture and play right inside the post",
+          "Translate on community chat messages: tap Translate under a message, Show original to go back"
+        ]
+      },
+      {
+        "name": "Improved",
+        "notes": [
+          "App: the gift, gifter level, leaderboard and avatar decoration windows now use the app's own design and follow light / dark mode",
+          "Channel followers: each channel can be ordered once",
+          "Premium follows your number: linking the number again keeps your Premium, today's uses and bonus coins",
+          "Safer profile picture uploads"
+        ]
+      },
+      {
+        "name": "Fixed",
+        "notes": [
+          "Gift leaderboard: badges stay on the same line as the name"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-12-13T18:00:00+01:00",
+    "kind": "bot",
+    "title": "Bot update",
+    "sections": [
+      {
+        "name": "New commands",
+        "cmds": [
+          ".antihide",
+          ".translate"
+        ]
+      },
+      {
+        "name": "How it works",
+        "notes": [
+          {
+            "cmd": ".antihide",
+            "text": "Owner only: .antihide on / off turns anti-delete, anti-edit and anti-view-once on or off together, so nobody can hide a message from you. Anti view-once needs Premium. .antideleteall still works"
+          },
+          {
+            "cmd": ".translate",
+            "text": "Reply to any message with .translate to get it in English, or .translate fr (or .translate french) for another language. .tr works too"
+          }
+        ]
+      },
+      {
+        "name": "Improved",
+        "notes": [
+          "The menu now says OWNER COMMANDS, GROUP COMMANDS, BOT COMMANDS and so on",
+          "Faster, more reliable YouTube downloads (.play, .song, .video)",
+          "Welcome and goodbye messages are sent faster",
+          "Anti-delete for statuses is removed (it used too much memory)"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T20:00:00+01:00",
+    "kind": "site",
+    "title": "Payments update",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Flutterwave payments next to Korapay: pick \"Pay with Korapay\" or \"Pay with Flutterwave\" when buying coins, Premium or a refill",
+          "International payments: pay by card in US dollars, pounds or euros, and more countries (Uganda, Rwanda, Zambia, South Africa)"
+        ]
+      },
+      {
+        "name": "Improved",
+        "notes": [
+          "Countries a payment provider has not switched on yet show \"Coming soon\" instead of an error",
+          "The pay button and receipts say which provider you are paying with (Korapay or Flutterwave); other currencies default to Flutterwave",
+          "Terms and Privacy updated for Korapay and Flutterwave"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-11-25T00:30:00+01:00",
+    "kind": "bot",
+    "title": "Poll Voting update",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Polls that allow several answers: you can tick more than one option. Picking 2 options counts as 2 votes (2 Premium uses or double the coins), and you are asked to confirm first",
+          "Poll Voting shows whether a poll is Single selection or Multiple selection, and a ⚠️ note with the exact cost when you tick more than one option",
+          "API: /api/v1/poll-vote accepts options=0,2 for multi-select polls (each option counts as one more vote)"
+        ]
+      },
+      {
+        "name": "Fixed",
+        "notes": [
+          "\"Could not find the channel id … is not valid JSON\": the bots now read the channel id from WhatsApp's answer even when it is not clean",
+          "Poll Voting: every server is handed the poll, so all your bots vote instead of only a few",
+          "The website now shows the exact error, like the app"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T22:00:00+01:00",
+    "kind": "site",
+    "title": "App & bot update",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "App notifications: you get one when someone replies to your message or tags you in Community chat, sends you a private message, or replies to your private message (app only, not the website)",
+          ".vv / .vv2: when a view-once is not in your bot's memory, it reacts ❌ and your DM tells you why (for example it was sent before your bot was linked) and to ask the sender to send it again"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T19:00:00+01:00",
+    "kind": "site",
+    "title": "Site, app & bot update",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Celebrations: every occasion now has its own big floating figure (golden New Year bells, a carved pumpkin, an Easter basket, a ribboned heart, an Eid lantern, the Kenyan flag), like the Christmas tree",
+          "The app's greeting card shows Father Christmas with his gifts at Christmas, and fireworks with champagne at New Year",
+          "Downloaders (TikTok, Instagram, Facebook, X, .download) send the video, and you can reply 1 to it for the audio",
+          "Premium: you can remove the default \".\" prefix (keep at least one other prefix)"
+        ]
+      },
+      {
+        "name": "Improved",
+        "notes": [
+          "Community chat: a clock while your message sends, two grey ticks once it is sent, and a red ! with tap-to-retry if it could not be sent",
+          "Group notices now say \"You have to be admin to use this feature\" instead of asking you to make the bot admin"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T15:00:00+01:00",
+    "kind": "bot",
+    "title": "Bot update",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          ".info — every command with how to use it, grouped by category. .info <command> shows just one (e.g. .info autotyping)",
+          ".menu now starts with \"Hey @you\", tagging whoever asked for it. Turn it off with .menutag off or in Manage Bot",
+          "Usage messages end with \"Use .info to learn how to use the bot\". Never on Premium bots; turn it off with .usagetip off or in Manage Bot"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T12:00:00+01:00",
+    "kind": "bot",
+    "title": "Bot update",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Premium: .groupprivate on/off — your bot answers nobody but you in groups. Typed inside a group it is for that group only; typed in your DM (or the new \"Private in groups\" switch in Manage Bot → Premium settings) it is for every group. Anti-link and the other group protections keep working."
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-11-24T10:00:00+01:00",
+    "kind": "site",
+    "title": "Site & app update",
+    "sections": [
+      {
+        "name": "Improved",
+        "notes": [
+          "Your coin balance now shows a quick −2 / +1 next to it whenever coins are used or added",
+          "Links open the page they point to (Poll Voting, Channel React, Community…), and refreshing keeps you on the page you were on",
+          "Every site page now has its own address you can share"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-11-23T23:30:00+01:00",
+    "kind": "bot",
+    "title": "Bot update",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          ".download / .dl — send any direct file link: photos come in HD, videos in HD (up to 50 MB), music as audio, anything else as a file (free up to 500 MB, Premium up to 1 GB)",
+          ".antichannelfwd on/off — deletes messages forwarded from WhatsApp channels in your group",
+          ".fwd — a TikTok, Instagram or Facebook video in full quality to a number, a group, your channel or your status",
+          ".movie — movies and series (seasons and episodes), plus .cinesubz",
+          ".play2 — music player card with synced lyrics",
+          "New audio effects: .8d .echo .reverb .vibrato .tremolo .radio and more",
+          "Brat stickers: .bratvid .bratclassic .bratimg"
+        ]
+      },
+      {
+        "name": "Fixed",
+        "notes": [
+          ".vv / .vv2 — fixed; free bots open 5 a day, Premium bots no limit; a failed one is not counted",
+          ".password — always arrives in your own chat",
+          ".sudo — sudo users are recognised again",
+          ".antigroupstatus on — now deletes group status posts",
+          ".tiktok .instagram .facebook .video .fwd — videos and photos now arrive in HD",
+          ".chreact — only the emojis you chose show under the post",
+          ".pollvote — votes stay on the option you picked",
+          "Anti-delete sees every incoming message"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-11-23T23:20:00+01:00",
+    "kind": "site",
+    "title": "Channel React & Poll Vote API",
+    "sections": [
+      {
+        "name": "Improved",
+        "notes": [
+          "Free accounts: up to 1,000 per request; leave out the amount and you get up to 1,000",
+          "Premium accounts: up to 5,000 per request with coins",
+          "Asking for more than 1,000 on a free account gives a clear reason and nothing is charged",
+          "Every failed request now says why (not enough coins, too many, server busy…)",
+          "The API docs show the real price by amount: 1 coin up to 500, 2 up to 1,000 … 6 up to 5,000"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-11-23T23:10:00+01:00",
+    "kind": "site",
+    "title": "Chats",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Delete, edit and react show at once and save in the background (community chat and private messages, site and app)",
+          "Private messages: ticks, Delivered / Seen, pictures, replies, reactions and @AI",
+          "Report a private chat (the reason is optional)",
+          "Community chat: an eye under your own messages shows how many people saw them",
+          "Chats load faster"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-11-23T23:00:00+01:00",
+    "kind": "site",
+    "title": "Premium & redeem codes",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Redeem codes for extra Premium days — they start when your current Premium ends and show as Extra days on your Premium card",
+          "Redeem codes for free Channel React and Poll Vote uses (used before coins)",
+          "Some codes are for Premium accounts only",
+          "Your bot card: a small Limits button (free) or a gold PRO button (Premium) shows today's movies and view-once left"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-11-23T22:50:00+01:00",
+    "kind": "site",
+    "title": "Android app 1.2.6",
+    "sections": [
+      {
+        "name": "Improved",
+        "notes": [
+          "\"You're offline\" only shows when your phone has no network",
+          "On a weak network the app tries again by itself",
+          "Try again never opens a blank screen, and the app reopens by itself when the network comes back",
+          "Link your bot with a QR code as well as a pairing code"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-29T19:05:55+01:00",
+    "kind": "site",
+    "title": "Community chat",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "The chat opens where you stopped reading, with +N for the messages still waiting below",
+          "@2, @1…: messages that tag you or reply to you — tap it to jump to the oldest one",
+          "Type @ and a name to tag someone; a tag is a link to their profile"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-29T18:37:18+01:00",
+    "kind": "site",
+    "title": "Premium",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Community chat: a Premium member's messages come in a gold double-line frame with little gold bots on the corners"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-29T18:25:00+01:00",
+    "kind": "site",
+    "title": "Community chat",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Stickers: tap the smiley next to the message box and send Thank you, Okay, LOL, Sorry or Congrats"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-29T17:21:00+01:00",
+    "kind": "site",
+    "title": "Community chat",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Copy, Reply and Delete are under every message",
+          "Swipe a message to the right to reply to it, like on WhatsApp"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-29T15:47:00+01:00",
+    "kind": "site",
+    "title": "New look",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Home page: picture cards for everything you can do here",
+          "Community chat has a new look, and the menu shows how many new messages are waiting",
+          "Poll Vote from the bot: .pollvote <poll link> shows the options as a list you can tap"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-29T12:47:00+01:00",
+    "kind": "bot",
+    "title": "Bot update",
+    "sections": [
+      {
+        "name": "New commands",
+        "cmds": [
+          ".pollvote"
+        ]
+      },
+      {
+        "name": "How it works",
+        "notes": [
+          {
+            "cmd": ".chreact",
+            "text": "Premium, owner only: .chreact <channel post link> [emojis] sends reactions through your website account (free reacts first, then 1 EH coin)"
+          },
+          {
+            "cmd": ".pollvote",
+            "text": "Premium, owner only: .pollvote <poll link> shows the options, .pollvote <poll link> <number> votes"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-29T12:47:00+01:00",
+    "kind": "site",
+    "title": "Channel React & Poll Vote from your bot",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Premium: switch on Enable channel react and Enable poll vote at the bottom of Manage Bot → Premium Settings to use them from your bot",
+          "Premium accounts can now have 5 API keys (free accounts 3)",
+          "Manage Bot has a cleaner, wider look"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-29T04:14:00+01:00",
+    "kind": "site",
+    "title": "Premium Settings",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Premium: set one goodbye message for all your groups (or use .goodbye set in a group)"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-29T03:17:00+01:00",
+    "kind": "bot",
+    "title": "Bot update",
+    "sections": [
+      {
+        "name": "New commands",
+        "cmds": [
+          ".antispam",
+          ".tovn"
+        ]
+      },
+      {
+        "name": "How it works",
+        "notes": [
+          {
+            "cmd": ".antispam",
+            "text": "in a group (admins): deletes and warns anyone who floods the chat, removes them after 3 warnings; also in Manage Bot → Group Settings"
+          },
+          {
+            "cmd": ".tovn",
+            "text": "reply to an audio or song with .tovn (or .vn) and it comes back as your own voice note"
+          },
+          {
+            "cmd": ".tts",
+            "text": "now with 322 voices: .tts your text, then pick the language and the voice from the list"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-29T03:17:00+01:00",
+    "kind": "site",
+    "title": "Watch ads for coins",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Tasks page: watch ads to earn EH coins (5 ads = 1 coin, up to 2 coins a day)",
+          "Premium Settings: hide the top watermark on every reply"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-29T01:10:00+01:00",
+    "kind": "bot",
+    "title": "Bot update",
+    "sections": [
+      {
+        "name": "How it works",
+        "notes": [
+          {
+            "cmd": ".anticall set",
+            "text": "Premium: your own message for people who call you (also in Manage Bot → Premium Settings)"
+          }
+        ]
+      },
+      {
+        "name": "Changed",
+        "notes": [
+          "Welcome and goodbye messages no longer have the bot watermark on top (Premium bots: no watermark at all)",
+          "Premium: set one welcome message for all your groups in Manage Bot → Premium Settings"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-28T18:04:00+01:00",
+    "kind": "site",
+    "title": "Daily Spin & EH coins",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Daily Spin on the Tasks page: spin once a day to win EH coins"
+        ]
+      },
+      {
+        "name": "Changed",
+        "notes": [
+          "Coins are now called EH coins",
+          "The daily coin claim is replaced by the Daily Spin (your coins stay in your account)",
+          "Free coins: 3 when you join, 1 for following all our socials, 1 for referring 2 friends",
+          "Bot spaces: 3 for every account, 6 with Premium; spaces bought with coins are kept. Bots you already have keep working"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-25T17:22:00+01:00",
+    "kind": "site",
+    "title": "Channel Auto React moved",
+    "sections": [
+      {
+        "name": "Changed",
+        "notes": [
+          "Channel Auto React is now on the Channel React page: it reacts automatically to any channel post you make (Premium feature only)",
+          "It belongs to your account, so you do not have to deploy a bot to use it"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-25T17:20:00+01:00",
+    "kind": "bot",
+    "title": "Bot update",
+    "sections": [
+      {
+        "name": "New command",
+        "cmds": [
+          ".reshare"
+        ]
+      },
+      {
+        "name": "How it works",
+        "notes": [
+          {
+            "cmd": ".reshare",
+            "text": "reply to someone's status with it to post the same status on your own status (owner only)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-22T17:53:00+01:00",
+    "kind": "site",
+    "title": "My Bot Sessions upgrade",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Each bot shows Online (green) or Offline (blinking red)",
+          "When your bot spaces are full, the page takes you to your bots so you can delete one or upgrade"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-22T05:06:00+01:00",
+    "kind": "bot",
+    "title": "Bot update",
+    "sections": [
+      {
+        "name": "New commands",
+        "cmds": [
+          ".antideletestatus",
+          ".lovemsg",
+          ".teddy",
+          ".gcset",
+          ".tagnotadmin",
+          ".privacy",
+          ".shazam",
+          ".ytsearch",
+          ".scloud",
+          ".wiki",
+          ".element",
+          ".wattpad",
+          ".readqr",
+          ".qmaker",
+          ".stext",
+          ".ephoto",
+          ".excard",
+          ".smallcaps",
+          ".forwarded",
+          ".grayscale",
+          ".invert",
+          ".sepia",
+          ".sharpen"
+        ]
+      },
+      {
+        "name": "Stalk commands",
+        "cmds": [
+          ".gitstalk",
+          ".npmstalk",
+          ".tgstalk",
+          ".ttstalk",
+          ".xstalk",
+          ".thrstalk",
+          ".pinstalk",
+          ".genshin"
+        ]
+      },
+      {
+        "name": "Fixed",
+        "notes": [
+          {
+            "cmd": ".getpp",
+            "text": "gets other people's profile pictures again"
+          },
+          {
+            "cmd": ".ig",
+            "text": "Instagram videos and photos download properly"
+          },
+          {
+            "cmd": ".vv",
+            "text": "now works for view-once voice notes"
+          },
+          {
+            "cmd": ".vv2",
+            "text": "now works for view-once voice notes"
+          },
+          {
+            "cmd": ".couple",
+            "text": "now works in private chats too"
+          },
+          "Welcome message greets new members reliably",
+          "Chatbot uses the owner's own name"
+        ]
+      },
+      {
+        "name": "Improved",
+        "notes": [
+          "Group settings are saved and survive restarts",
+          "New bots link as Safari on Mac OS"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-21T17:41:00+01:00",
+    "kind": "site",
+    "title": "Fresh new look",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "Moving light lines around cards, the header and the footer",
+          "Raised 3D buttons",
+          "New loading screen",
+          "Animations also run in smooth mode on low-end phones"
+        ]
+      }
+    ]
+  },
+  {
+    "at": "2026-10-21T16:18:00+01:00",
+    "kind": "site",
+    "title": "API and Channel Growth",
+    "sections": [
+      {
+        "name": "New",
+        "notes": [
+          "API keys in Profile → API keys",
+          "Public API documentation page with a demo you can download",
+          "Playground to test the API with a copyable request link",
+          "Daily coin can be claimed through the API",
+          "Channel Growth page with Channel React and Poll Voting together"
+        ]
+      }
+    ]
+  }
+]
