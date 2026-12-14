@@ -484,12 +484,38 @@ async function fetchBotStatuses(numbers, records) {
   await Promise.all([...groups.entries()].map(async ([base, nums]) => {
     try {
       const data = await fetchFromEngine(base, '/api/status?numbers=' + encodeURIComponent(nums.join(',')));
+      const missing = [];
       for (const n of nums) {
         const info = data.bots && data.bots[n];
-        output[n] = info ? { info, available: true } : { info: null, available: true };
+        if (info) output[n] = { info, available: true };
+        else missing.push(n);
+      }
+      // A stored owner URL can be stale after server migration. Check the other
+      // configured engines before marking an active WhatsApp session offline.
+      if (missing.length) {
+        const alternatives = await Promise.all(ENGINE_URLS.filter(x => x !== base).map(async other => {
+          try { return await fetchFromEngine(other, '/api/status?numbers=' + encodeURIComponent(missing.join(','))); } catch (_) { return null; }
+        }));
+        for (const n of missing) {
+          const candidates = alternatives.filter(Boolean).map(x => x.bots && x.bots[n]).filter(Boolean);
+          const found = candidates.find(x => x.connected === true || normalizeBotState(x.state, x) === 'online') ||
+            candidates.find(x => normalizeBotState(x.state, x) === 'pairing') || candidates[0] || null;
+          output[n] = { info: found, available: true };
+        }
       }
     } catch (_) {
-      for (const n of nums) output[n] = { info: null, available: false };
+      // If the recorded engine is down, look across the remaining fleet before
+      // leaving a bot in CHECKING. This also covers sessions moved manually.
+      const alternatives = await Promise.all(ENGINE_URLS.filter(x => x !== base).map(async other => {
+        try { return await fetchFromEngine(other, '/api/status?numbers=' + encodeURIComponent(nums.join(','))); } catch (_) { return null; }
+      }));
+      const reachable = alternatives.filter(Boolean);
+      for (const n of nums) {
+        const candidates = reachable.map(x => x.bots && x.bots[n]).filter(Boolean);
+        const found = candidates.find(x => x.connected === true || normalizeBotState(x.state, x) === 'online') ||
+          candidates.find(x => normalizeBotState(x.state, x) === 'pairing') || candidates[0] || null;
+        output[n] = { info: found, available: reachable.length > 0 };
+      }
     }
   }));
   if (fallback.length) {
@@ -576,7 +602,7 @@ let users = loadUsers();
 users.forEach(u => {
   if (isOwner(u.email, u.phone, u.githubUsername)) {
     u.isAdmin = true; u.isVerified = true; u.isPremium = true; u.botSpaces = 999999;
-    if (!u.adminCoinGrantVersion) { u.coins = 9999; u.adminCoinGrantVersion = 1; }
+    if (!u.adminCoinGrantVersion) { u.coins = 200000; u.adminCoinGrantVersion = 1; }
   }
   if (!Array.isArray(u.followers)) u.followers = [];
   if (!Array.isArray(u.following)) u.following = [];
@@ -1636,7 +1662,7 @@ app.post('/api/auth/exchange', (req, res) => {
 });
 
 app.post('/api/logout', (req, res) => res.json({ success: true }));
-app.get('/api/me', requireUser, (req, res) => res.json({ success: true, user: publicUser(req.account), token: tokenFor(req.account) }));
+app.get('/api/me', requireUser, (req, res) => res.json({ success: true, user: { ...publicUser(req.account), phone: req.account.phone || '' }, token: tokenFor(req.account) }));
 
 function readOnboardingTicket(token) {
   try {
@@ -1711,6 +1737,13 @@ app.post('/api/profile/edit', requireUser, (req, res) => {
   u.firstName = String(b.firstName || '').trim();
   u.lastName = String(b.lastName || '').trim();
   u.name = (u.firstName + ' ' + u.lastName).trim();
+  if (Object.prototype.hasOwnProperty.call(b, 'phone') && String(b.phone || '').trim()) {
+    const phone = normalizePhone(b.phone);
+    if (phone && !/^\d{8,15}$/.test(phone)) return res.json({ success:false, error:'Enter a valid phone number with country code.' });
+    const duplicate = phone && users.find(x => x.id !== u.id && normalizePhone(x.phone) === phone);
+    if (duplicate) return res.json({ success:false, error:'That phone number is already linked to another account.' });
+    u.phone = phone;
+  }
   saveUsers();
   res.json({ success: true, user: publicUser(u) });
 });
@@ -2483,7 +2516,7 @@ function calcStats() {
   const { total, online } = countBots();
   const availableSlots = Math.max(0, serverStatsConfig().totalSlots - total);
   return {
-    botsPaired: total, total, count: total, bots: total, online, offline: total - online,
+    botsPaired: total, total, count: total, bots: total, users: users.length, registeredUsers: users.length, online, offline: total - online,
     servers: serverStatsConfig().activeServers, totalServers: serverStatsConfig().totalServers, totalSlots: serverStatsConfig().totalSlots,
     availableSlots, serversLeft: availableSlots, slots: availableSlots, slotsLeft: availableSlots
   };
@@ -2499,12 +2532,12 @@ async function calcStatsLive() {
     const capacity = await getFleetCapacityStats();
     const availableSlots = capacity.availableSlots;
     return {
-      botsPaired: total, total, count: total, bots: total, online, offline: Math.max(0, total - online),
+      botsPaired: total, total, count: total, bots: total, users: users.length, registeredUsers: users.length, online, offline: Math.max(0, total - online),
       servers: serverStatsConfig().activeServers, totalServers: serverStatsConfig().totalServers, totalSlots: capacity.totalSlots,
       availableSlots, serversLeft: availableSlots, slots: availableSlots, slotsLeft: availableSlots, live: true
     };
   } catch (e) {
-    return { ...calcStats(), live: false };
+    return { ...calcStats(), users: users.length, registeredUsers: users.length, live: false };
   }
 }
 
@@ -3060,6 +3093,24 @@ app.post('/api/channel-react/premium-link', requireUser, (req, res) => {
   req.account.boundNumber = number;
   saveUsers();
   res.json({ success: true, until: req.account.premiumUntil || null });
+});
+
+// Public command directory consumed by the app. Prefer the live bot-engine
+// catalogue when available; a useful built-in directory keeps the page working
+// when an engine does not expose that optional endpoint.
+app.get('/api/bot-commands', async (req,res) => {
+  const rows = [
+    ['General','ping','Check whether the bot is responding.','ping'],['General','menu','Show the available bot commands.','menu'],['General','alive','Show bot uptime and connection status.','alive'],
+    ['General','owner','Show the bot owner contact.','owner'],['General','help','Show help information.','help'],['Media','sticker','Convert a replied image or video into a sticker.','sticker'],
+    ['Media','toimg','Convert a replied sticker into an image.','toimg'],['Media','vv','View a once-view media message when supported.','vv'],
+    ['Groups','antilink','Manage group invite-link protection.','antilink on'],['Groups','welcome','Toggle group welcome messages.','welcome on'],
+    ['Groups','promote','Promote a group member (admin only).','promote @user'],['Groups','demote','Remove a member’s group admin role.','demote @user'],
+    ['Owner','restart','Restart the bot process (owner only).','restart'],['Owner','shutdown','Stop the bot process (owner only).','shutdown']
+  ];
+  const grouped = {};
+  rows.forEach(([cat,c,d,how]) => { (grouped[cat] ||= []).push({ c,d,how:'Send this command in the WhatsApp chat.' ,ex:['.'+how] }); });
+  const cats = Object.entries(grouped).map(([name,items],i)=>({id:name.toLowerCase(),name:name+' Commands',ic:['zap','image','users','crown'][i]||'terminal',items}));
+  res.json({ success:true, total:rows.length, cats });
 });
 
 // ===== SETTINGS - BOT COMMANDS + CHANNEL =====
@@ -3776,7 +3827,13 @@ function hasRedeemedGiftCode(account) {
 app.get('/api/gifts/leaderboard', requireUser, (req,res) => {
   if (!hasRedeemedGiftCode(req.account)) return res.status(403).json({ success:false, error:'Redeem a gift code to unlock the Gift leaderboard.' });
   const period = String(req.query.period || 'daily').toLowerCase() === 'weekly' ? 'weekly' : 'daily';
-  res.json({ success:true, period, leaderboard:giftLeaderboard(period) });
+  const rows = giftLeaderboard(period).map(r => {
+    const u = users.find(x => String(x.id) === String(r.userId));
+    return { ...r, photo: r.avatar || (u && (u.photo || u.avatar)) || '', verified: !!(u && u.isVerified), isPremium: !!(u && isPremiumUser(u)), isAdmin: !!(u && isAdminAccount(u)), nb: !!(u && u.hideLbBadge) };
+  });
+  const now = Date.now();
+  const resetsAt = period === 'weekly' ? (now + (7 * 86400000 - ((now - Date.UTC(1970,0,1)) % (7 * 86400000)))) : (now + 86400000);
+  res.json({ success:true, period, list:rows, leaderboard:rows, now:new Date(now).toISOString(), resetsAt:new Date(resetsAt).toISOString(), badgePlaces:10 });
 });
 app.get('/api/gifts/leaderboard/status', requireUser, (req,res) => {
   const period = String(req.query.period || 'daily').toLowerCase() === 'weekly' ? 'weekly' : 'daily';
@@ -3799,7 +3856,60 @@ function gifterProgress(userId) {
   while(total>=spent+next && level<100) { spent+=next; level++; next=level*5+3; }
   return {level,totalSpent:total,levelSpent:Math.max(0,total-spent),nextLevelCost:next,progress:Math.min(1,Math.max(0,total-spent)/next)};
 }
-app.get('/api/gifts/catalog', (req,res)=>res.json({success:true,gifts:VIRTUAL_GIFT_CATALOG}));
+// Gift media are stored in the project's original asset folders. Keep the legacy
+// /gifts URLs used by gifts.js working on both Railway and the app deployment.
+app.get('/gifts/thumb/:id.webp', (req,res) => {
+  if (!/^\d{3}$/.test(req.params.id)) return res.sendStatus(404);
+  return res.sendFile(path.join(__dirname, 'public', 'assets', 'thumbnails', req.params.id + '.webp'));
+});
+app.get('/gifts/anim/:id.mp4', (req,res) => {
+  if (!/^\d{3}$/.test(req.params.id)) return res.sendStatus(404);
+  return res.sendFile(path.join(__dirname, 'public', 'assets', 'animations', req.params.id + '.mp4'));
+});
+app.get('/gifts/sound/:id.m4a', (req,res) => {
+  if (!/^\d{3}$/.test(req.params.id)) return res.sendStatus(404);
+  return res.sendFile(path.join(__dirname, 'public', 'assets', 'sounds', req.params.id + '.m4a'));
+});
+app.get('/api/gifts/catalog', (req,res)=>{
+  try {
+    const catalog = JSON.parse(fs.readFileSync(path.join(__dirname,'public','js','catalog-response.json'),'utf8'));
+    return res.json(catalog);
+  } catch (_) {
+    return res.json({success:true,fee:1,gifts:VIRTUAL_GIFT_CATALOG.map((g,i)=>({id:g.id,name:g.name,price:g.amount,thumb:'',anim:''}))});
+  }
+});
+// Compatibility endpoint used by the animated gift panel (gifts.js).
+app.post('/api/gifts/give', requireUser, (req,res) => {
+  const b=req.body||{}, catalogPath=path.join(__dirname,'public','js','catalog-response.json');
+  let catalog=[]; try { catalog=JSON.parse(fs.readFileSync(catalogPath,'utf8')).gifts||[]; } catch (_) {}
+  const def=catalog.find(x=>String(x.id)===String(b.giftId||''));
+  const count=Math.max(1,Math.min(99,Math.floor(Number(b.count)||1)));
+  const amount=Number(def&&def.price||0)*count;
+  if(!def || !amount) return res.status(400).json({success:false,error:'Choose a valid gift.'});
+  if(Number(req.account.coins||0)<amount) return res.status(400).json({success:false,need:true,balance:Number(req.account.coins||0),error:'Not enough coins. Please add coins and try again.'});
+  const context=String(b.context||'direct'); let recipient=null, post=null;
+  if(context==='announcement') {
+    post=v12Data.posts.find(x=>String(x.id)===String(b.postId||'')&&!x.deletedAt);
+    if(!post) return res.status(404).json({success:false,error:'Announcement not found.'});
+    recipient=findAnnouncementAuthor(post);
+  } else {
+    const username=String(b.to||'').trim().replace(/^@/,'').toLowerCase();
+    recipient=users.find(u=>String(u.username||'').toLowerCase()===username);
+  }
+  if(!recipient) return res.status(404).json({success:false,error:'Choose a valid recipient.'});
+  if(String(recipient.id)===String(req.account.id)) return res.status(400).json({success:false,error:'You cannot gift yourself.'});
+  const now=new Date().toISOString(), event={id:crypto.randomUUID(),giftId:def.id,giftName:def.name,emoji:'🎁',fromUserId:req.account.id,fromUsername:req.account.username,toUserId:recipient.id,toUsername:recipient.username,amount,message:'',status:'accepted',targetType:post?'post':'user',postId:post&&post.id,createdAt:now,acceptedAt:now};
+  req.account.coins=Number(req.account.coins||0)-amount;
+  recipient.coins=Number(recipient.coins||0)+Math.max(0,amount-count);
+  if(post){post.gifts=Array.isArray(post.gifts)?post.gifts:[];post.gifts.unshift(event);post.gifts=post.gifts.slice(0,500);}
+  v12Data.gifts.unshift(event);v12Data.gifts=v12Data.gifts.slice(0,5000);
+  giftCoinHistory(req.account,'Gift sent',-amount,'🎁 '+def.name+' ×'+count+' to @'+recipient.username,event.id);
+  giftCoinHistory(recipient,'Gift received',Math.max(0,amount-count),'🎁 '+def.name+' ×'+count+' from @'+req.account.username,event.id);
+  addUserNotification(recipient,'gift_received','You received a gift','@'+req.account.username+' sent '+def.name+'.',{giftId:event.id});
+  saveUsers();saveV12();
+  res.json({success:true,event,balance:req.account.coins,level:gifterProgress(req.account.id)});
+});
+
 app.get('/api/gifts/summary/:username', (req,res)=>{
   const u=users.find(x=>String(x.username||'').toLowerCase()===String(req.params.username||'').toLowerCase());
   if(!u) return res.status(404).json({success:false,error:'User not found.'});
