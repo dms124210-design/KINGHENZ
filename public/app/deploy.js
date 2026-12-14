@@ -89,7 +89,7 @@
         '<div style="padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.1)"><div class="note" style="text-align:center;margin:0 0 8px">Choose how to link your bot</div><div class="btns"><button type="button" class="btn sm tap" data-pm="code">' + ic('bolt') + ' Pair code</button><button type="button" class="btn sm alt tap" data-pm="qr">' + ic('qr') + ' QR code</button></div></div>' +
         '<label class="fld"><span>Your WhatsApp number</span><div class="inwrap"><span class="pre">' + ic('phone') + '</span><input class="inp big" data-phone type="tel" inputmode="numeric" placeholder="254726476468" autocomplete="off"></div></label>' +
         '<div class="note" style="margin:-6px 4px 14px">Start with the country code, no + and no leading 0. Example for Kenya: <b>254726476468</b>.</div>' +
-        '<div data-qalt hidden>' + EH.altchaBox('[data-go-btn]') + '</div>' +
+        '<div data-qalt hidden></div>' +
         '<div data-cf style="margin-bottom:14px;display:none;justify-content:center"></div>' +
         '<div class="dp-bar" data-bar hidden><i data-fill></i></div>' +
         '<button class="btn block tap" type="submit" data-go-btn>' + ic('bolt') + ' Generate pairing code</button>' +
@@ -170,31 +170,31 @@
     $$('[data-pm]', body).forEach(function (b) { b.onclick = function () { setMode(b.dataset.pm); }; });
     // the QR, refreshed every 3 s (WhatsApp changes it about every 20 s); after 3 minutes it is gone (the server deletes it)
     var qrLoop = null;
-    function showQr(d, phone) {
+    function showQr(d) {
       var box = $('[data-result]', body); box.classList.remove('hide'); clearTimeout(qrLoop); clearInterval(watch);
-      var end = Date.now() + Math.min(30000, d.expiresInMs || 30000), stop = false;
-      box.innerHTML = '<div class="card dp-code" style="text-align:center"><small>SCAN THIS QR CODE</small><img data-qr alt="QR code" style="display:block;margin:10px auto;width:240px;max-width:100%;background:#fff;border-radius:12px;padding:6px" src="' + esc(d.qr) + '">' +
+      var deviceId = String(d.deviceId || EH.devId()), end = Date.now() + Math.min(30000, d.expiresInMs || 30000), stop = false;
+      box.innerHTML = '<div class="card dp-code" style="text-align:center"><small>SCAN THIS QR CODE</small><img data-qr alt="QR code" style="display:block;margin:10px auto;width:240px;max-width:100%;background:#fff;border-radius:12px;padding:6px" src="' + esc(d.qrImage || d.qr) + '">' +
         '<div class="dp-live" data-live><i class="live off"></i><span data-qn></span></div>' +
         '<div class="btns" style="margin-top:12px"><button class="btn sm alt tap" data-hide>' + ic('x') + ' Close</button></div></div>' +
-        '<div class="card" style="margin-top:12px"><div class="dp-steps"><div><i>1</i><span>Open <b>WhatsApp</b> on the phone you want as the bot</span></div><div><i>2</i><span>Tap <b>Menu, Linked devices, Link a device</b></span></div><div><i>3</i><span>Scan the QR code above. No number needed.</span></div></div></div>';
+        '<div class="card" style="margin-top:12px"><div class="dp-steps"><div><i>1</i><span>Open <b>WhatsApp</b> on the phone you want as the bot</span></div><div><i>2</i><span>Tap <b>Menu, Linked devices, Link a device</b></span></div><div><i>3</i><span>Scan the QR code above. No phone number is needed.</span></div></div></div>';
       var img = $('[data-qr]', box), qn = $('[data-qn]', box), live = $('[data-live]', box);
       var end2 = function (html) { stop = true; clearTimeout(qrLoop); img.style.opacity = '.3'; live.innerHTML = html; };
       $('[data-hide]', box).onclick = function () { stop = true; clearTimeout(qrLoop); box.classList.add('hide'); };
       EH.reveal(box, 'center');
-      (function tick() { if (stop || !alive) return; var left = Math.max(0, Math.round((end - Date.now()) / 1000)); qn.textContent = left ? 'Expires in ' + left + 's' : 'Checking…'; setTimeout(tick, 1000); })();
+      (function tick() { if (stop || !alive) return; var left = Math.max(0, Math.round((end - Date.now()) / 1000)); qn.textContent = left ? 'Expires in ' + left + 's' : 'Waiting for scan…'; setTimeout(tick, 1000); })();
       (function poll() {
         qrLoop = setTimeout(function () {
           if (stop || !alive) return;
-          EH.api('/api/pair-qr', { method: 'POST', auth: false, timeout: 12000, body: { qrToken: d.qrToken } }).then(function (r) {
+          EH.api('/request-qr-status?deviceId=' + encodeURIComponent(deviceId), { method: 'GET', timeout: 12000 }).then(function (r) {
             if (stop) return; var x = r.d || {};
-            if (x.frozen) { EH.frozenSheet(x.reason); return end2('<span style="color:#f87171"><b>Your number has been banned by an admin from deploying this bot.</b></span>'); }
             if (x.connected) {
-              end2('<i class="live"></i><span class="okc"><b>Linked' + (x.number ? ' +' + esc(x.number) : '') + '!</b> Your bot is coming online. You can now type <b>.menu</b> in DM.</span>'); EH.buzz(20);
-              if (x.number) { var list = sess(), y = { phoneNumber: x.number, timestamp: Date.now(), status: 'active', deviceId: EH.devId() }, k = -1; list.forEach(function (s0, j) { if (digits(s0.phoneNumber) === x.number) k = j; }); if (k >= 0) list[k] = y; else list.push(y); saveSess(list); online[x.number] = 'pairing'; paintBots(); if (EH.user) EH.refreshUser().then(paintBots); }
-              (function () { var kq = 0, wq = setInterval(function () { if (!alive || ++kq > 30) { clearInterval(wq); return; } pollStates().then(function () { paintBots(); if (x.number && online[x.number] === 'online') clearInterval(wq); }); }, 4000); })(); return;
+              var number = digits(x.number || '');
+              end2('<i class="live"></i><span class="okc"><b>Linked' + (number ? ' +' + esc(number) : '') + '!</b> Your bot is coming online. You can now type <b>.menu</b> in DM.' + (x.botPassword ? '<br><b>Manage Bot password: ' + esc(x.botPassword) + '</b>' : '') + '</span>'); EH.buzz(20);
+              if (number) { var list = sess(), y = { phoneNumber: number, timestamp: Date.now(), status: 'active', deviceId: EH.devId() }, k = -1; list.forEach(function (s0, j) { if (digits(s0.phoneNumber) === number) k = j; }); if (k >= 0) list[k] = y; else list.push(y); saveSess(list); online[number] = 'pairing'; paintBots(); if (EH.user) EH.refreshUser().then(paintBots); }
+              (function () { var kq = 0, wq = setInterval(function () { if (!alive || ++kq > 30) { clearInterval(wq); return; } pollStates().then(function () { paintBots(); if (number && online[number] === 'online') clearInterval(wq); }); }, 4000); })(); return;
             }
-            if (x.expired || Date.now() > end + 3000) return end2('<span style="color:#f59e0b"><b>QR code expired.</b> Please generate a new one.</span>');
-            if (x.qr) img.src = x.qr;
+            if (r.status === 404 || x.expired || Date.now() > end + 3000) return end2('<span style="color:#f59e0b"><b>QR code expired.</b> Please generate a new one.</span>');
+            if (r.ok && (x.qrImage || x.qr)) { img.src = x.qrImage || x.qr; end = Date.now() + 30000; }
             poll();
           }).catch(function () { poll(); });
         }, 3000);
@@ -243,25 +243,24 @@
       if (u && b.used >= b.total) { EH.spaceFull(); return; }
       busy = true; var btn = $('[data-go-btn]', body); btn.classList.add('busy');
       var go = pairToken ? Promise.resolve() : getToken(), alt;
-      go.then(function () { return pairMode === 'qr' ? EH.altchaPayload($('[data-qalt]', body)).then(function (p) { alt = p; }) : null; }).then(cfEnsure).then(function (cf) {
-        if (pairMode === 'qr' && !alt) { busy = false; btn.classList.remove('busy'); EH.toast('Tick “I’m not a robot” first', 'er'); return null; }
+      go.then(function () { return null; }).then(cfEnsure).then(function (cf) {
         if (cfSite && !cf) { busy = false; btn.classList.remove('busy'); return null; }
         var bar = $('[data-bar]', body), fill = $('[data-fill]', body); bar.hidden = false; var prog = 0; fill.style.width = '0';
         var iv = setInterval(function () { prog = Math.min(90, prog + Math.random() * 15); fill.style.width = prog + '%'; }, 200);
-        return EH.api('/request-pairing', { method: 'POST', timeout: 60000, body: { confirmReplace: confirmReplace ? true : undefined, phoneNumber: phone, deviceId: EH.devId(), username: u ? u.username : null, pairToken: pairToken, cfToken: cf, mode: pairMode === 'qr' ? 'qr' : undefined, altcha: pairMode === 'qr' ? alt : undefined } }).then(function (r) {
+        var qrRequest = pairMode === 'qr';
+        var request = qrRequest
+          ? EH.api('/request-qr', { method: 'POST', timeout: 30000, body: { pairToken: pairToken, deviceId: EH.devId() } })
+          : EH.api('/request-pairing', { method: 'POST', timeout: 60000, body: { confirmReplace: confirmReplace ? true : undefined, phoneNumber: phone, deviceId: EH.devId(), username: u ? u.username : null, pairToken: pairToken, cfToken: cf } });
+        return request.then(function (r) {
           clearInterval(iv); fill.style.width = '100%'; pairToken = null; getToken(); if (cfId != null && window.turnstile) { try { window.turnstile.reset(cfId); } catch (e) {} } cfTok = null;
           setTimeout(function () { bar.hidden = true; fill.style.width = '0'; }, 450);
           var d = r.d || {}; busy = false; btn.classList.remove('busy');
           if (d.success) {
             // the site removed a 0 typed after the country code: the code is for the real number
             var fixedNum = d.number && d.number !== digits(phone); if (fixedNum) phone = d.number;
-            if (d.mode !== 'qr') {   // a QR link is added once it is scanned and its number known
-              var list = sess(), x = { phoneNumber: phone, timestamp: Date.now(), status: 'active', deviceId: EH.devId() }, i = -1; list.forEach(function (s, k) { if (s.phoneNumber === phone) i = k; });
-              if (i >= 0) list[i] = x; else list.push(x); saveSess(list); online[digits(phone)] = 'pairing';
-            }
-            if (d.mode === 'qr' && d.qr) showQr(d, phone); else showCode(d.pairingCode, phone, d.expiresInMs); paintBots(); EH.buzz(25);
-            EH.toast(fixedNum ? 'Number corrected to +' + phone + ' (no 0 after the country code). Pairing code ready!' : (d.mode === 'qr' ? 'QR code ready!' : 'Pairing code ready!') + (d.serverInfo && d.serverInfo.serverUsed ? ' Server: ' + d.serverInfo.serverUsed : ''), 'ok');
-            if (EH.user) EH.refreshUser().then(paintBots); $('[data-phone]', body).value = '';
+            if (qrRequest) { d.deviceId = EH.devId(); d.mode = 'qr'; showQr(d); } else { var list = sess(), x = { phoneNumber: phone, timestamp: Date.now(), status: 'active', deviceId: EH.devId() }, i = -1; list.forEach(function (s, k) { if (digits(s.phoneNumber) === phone) i = k; }); if (i >= 0) list[i] = x; else list.push(x); saveSess(list); online[digits(phone)] = 'pairing'; showCode(d.pairingCode, phone, d.expiresInMs); } paintBots(); EH.buzz(25);
+            EH.toast(qrRequest ? 'QR code ready! Scan it with WhatsApp — no number required.' : (fixedNum ? 'Number corrected to +' + phone + ' (no 0 after the country code). Pairing code ready!' : 'Pairing code ready!') + (d.serverInfo && d.serverInfo.serverUsed ? ' Server: ' + d.serverInfo.serverUsed : ''), 'ok');
+            if (EH.user) EH.refreshUser().then(paintBots); if (!qrRequest) $('[data-phone]', body).value = '';
           } else if (d.code === 'NEED_ALTCHA') EH.toast(d.error || 'Please tick the verification box', 'er');
           else if (d.code === 'CONFIRM_REPLACE') EH.confirm({ title: 'This bot is already online', text: 'Do you want to delete the old bot and link a new one?', ok: 'Yes, delete the old bot', danger: true }).then(function (y) { if (y) pair(phone, true); });
           else if (d.code === 'ALREADY_ONLINE') {

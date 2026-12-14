@@ -64,7 +64,7 @@
     var ratio = p.imgW && p.imgH ? ' style="aspect-ratio:' + p.imgW + '/' + p.imgH + '"' : '';
     return '<article class="an-post rise' + (p.pinned ? ' pin' : '') + '" data-id="' + esc(p.id) + '">' +
       (p.pinned ? '<div class="an-pin">' + ic('pin') + ' Pinned</div>' : '') +
-      '<div class="an-h"><span class="an-av">' + av + '</span><div class="an-who"><b>' + esc(by.username || 'KINGHENZ') + ' ' + (EH.vBadge ? EH.vBadge(14) : '') + '<span class="an-tag">Admin</span></b><small>' + EH.ago(p.createdAt) + (p.editedAt ? ' · edited' : '') + (p.no ? ' · #' + p.no : '') + '</small></div>' +
+      '<div class="an-h"><span class="an-av">' + av + '</span><div class="an-who"><b>' + esc(by.username || 'KINGHENZ') + ' ' + (by.isVerified && EH.vBadge ? EH.vBadge(14) : '') + (by.isAdmin ? '<span class="an-tag">Admin</span>' : '') + '</b><small>' + EH.ago(p.createdAt) + (p.editedAt ? ' · edited' : '') + (p.no ? ' · #' + p.no : '') + '</small></div>' +
       '<button class="ibtn tap an-more" data-share aria-label="Share">' + SVG.share + '</button>' +
       (canPost ? '<button class="ibtn tap an-more" data-more aria-label="Post options">' + SVG.more + '</button>' : '') + '</div>' +
       (p.text ? '<div class="an-tx">' + fmt(p.text) + '</div>' : '') +

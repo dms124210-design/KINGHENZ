@@ -121,7 +121,6 @@
         '<div class="row"><div class="ri" style="--a:#fbbf24;--b:#d97706">' + ic('bolt') + '</div><div class="rt"><b>Paired today</b><small>Bots linked since midnight</small></div><div class="rv" data-n="today">–</div></div>' +
         '<div class="row"><div class="ri" style="--a:#c084fc;--b:#7c3aed">' + ic('cal') + '</div><div class="rt"><b>This month</b><small>Bots linked this month</small></div><div class="rv" data-n="month">–</div></div>' +
         '<div class="row"><div class="ri" style="--a:#60a5fa;--b:#2563eb">' + ic('trend') + '</div><div class="rt"><b>All time</b><small>Every bot deployed so far</small></div><div class="rv" data-n="all">–</div></div>' +
-        '<div class="row"><div class="ri" style="--a:#34d399;--b:#059669">' + ic('users') + '</div><div class="rt"><b>Registered users</b><small>Accounts created on KINGHENZ</small></div><div class="rv" data-n="users">–</div></div>' +
       '</div>' +
       '<button class="admrow rise tap" data-rate style="--i:7"><span class="admic" style="background:linear-gradient(135deg,#ffe27a,#f0b429)">' + ic('star') + '</span><span class="admtx"><b>Rate the app</b><small>Tell us what you think — it helps us improve</small></span><span class="admgo">' + ic('chevR') + '</span></button>' +
       '<div data-testi hidden><div class="sec rise" style="--i:8"><h3>What users say</h3></div><div class="rail tq-rail rise" style="--i:8" data-tq></div></div>' +
@@ -159,7 +158,7 @@
     appCoin(); var offAc = EH.on('user', function () { if (alive && acBox) appCoin(); });
     setTimeout(function () { if (alive && EH.askTheme) EH.askTheme(); }, 2600);
     var N = function (k) { return $('[data-n="' + k + '"]', body); };
-    function paint(s) { ['bots', 'srv', 'slots', 'today', 'month', 'all', 'users'].forEach(function (k) { if (s[k] != null) { var el = N(k); if (el && el.dataset.v === undefined) el.dataset.v = 0; setNum(el, s[k]); } }); }
+    function paint(s) { ['bots', 'srv', 'slots', 'today', 'month', 'all'].forEach(function (k) { if (s[k] != null) { var el = N(k); if (el && el.dataset.v === undefined) el.dataset.v = 0; setNum(el, s[k]); } }); }
     function net(ok, txt) { $('[data-dot]', body).classList.toggle('off', !ok); $('[data-dot2]', body).classList.toggle('off', !ok); $('[data-net]', body).textContent = txt; }
     // greeting row: find people, and send a gift to anyone (the gift panel has its own name / @username search)
     $('[data-hsearch]', body).addEventListener('click', function () { EH.buzz(6); EH.go('users'); });
@@ -192,13 +191,12 @@
       $('[data-spin-dot]', body).classList.toggle('hide', !(u && u.canSpin));
     }
     function load() {
-      return Promise.all([EH.api('/sessions', { auth: false, timeout: 12000 }), EH.api('/api/stats/deploys', { auth: false, timeout: 12000 }), EH.api('/api/stats', { auth: false, timeout: 12000 })]).then(function (rs) {
+      return Promise.all([EH.api('/sessions', { auth: false, timeout: 12000 }), EH.api('/api/stats/deploys', { auth: false, timeout: 12000 })]).then(function (rs) {
         if (!alive) return false;
-        var a = rs[0].d && rs[0].d.success ? rs[0].d : null, b = rs[1].d && rs[1].d.success ? rs[1].d : null, c = rs[2].d && rs[2].d.success ? rs[2].d : null, s = {}, starting = 0, names = [];
+        var a = rs[0].d && rs[0].d.success ? rs[0].d : null, b = rs[1].d && rs[1].d.success ? rs[1].d : null, s = {}, starting = 0, names = [];
         if (a) { var st = a.serverStats || {}; s.bots = a.total || 0; s.srv = st.detectedServers || 0; s.slots = st.serversLeft == null ? 0 : st.serversLeft; starting = st.loadingServers || 0; names = (st.loadingList || []).concat(st.restartingList || []); }
-        if (c) s.users = Number(c.registeredUsers || c.users || 0);
         if (b) { s.today = (b.totals && b.totals.today) || 0; s.month = (b.totals && b.totals.month) || 0; s.all = (b.totals && b.totals.allTime) || 0; }
-        var got = a || b || c; if (got) { for (var k in s) cache[k] = s[k]; EH.ls.set('eh_app_stats', JSON.stringify(cache)); }
+        var got = a || b; if (got) { for (var k in s) cache[k] = s[k]; EH.ls.set('eh_app_stats', JSON.stringify(cache)); }
         paint(got ? s : cache); clearTimeout(retry);
         if (a) { var isAdm = !!(EH.user && (EH.user.isAdmin || EH.user.adminRole));   /* only admins see WHICH servers are restarting */
           net(true, starting > 0 ? 'Some servers are restarting' + (isAdm && names.length ? ' (' + names.join(', ') + ')' : '') + '…' : 'All systems online'); if (starting > 0) retry = setTimeout(load, 15000); }

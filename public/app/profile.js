@@ -220,7 +220,6 @@
     var nx = u.usernameNextChangeAt ? new Date(u.usernameNextChangeAt) : null, locked = !!(nx && nx > new Date() && !u.needsUsername);
     var s = EH.sheet({ title: 'Edit profile', html: '<p class="note" style="margin:0 4px 12px">Your <b>name</b> is what people see — change it any time. Your <b>username</b> is your @handle and profile link — it can be changed once every 30 days.</p><div class="btns"><label class="fld"><span>First name</span><input class="inp" data-f value="' + esc(u.firstName || '') + '"></label><label class="fld"><span>Last name</span><input class="inp" data-l value="' + esc(u.lastName || '') + '"></label></div>' +
       '<label class="fld"><span>Username</span><input class="inp" data-un value="' + esc(u.username) + '" autocapitalize="none" autocomplete="off"' + (locked ? ' disabled' : '') + '></label><div class="note" data-st style="margin:-6px 4px 4px"></div><div class="note" style="margin:0 4px 12px">' + (locked ? ic('lock') + ' You can change your username again on <b>' + esc(nx.toDateString()) + '</b>.' : 'Your link: ' + esc(location.host) + '/user/<b>' + esc(u.username) + '</b>') + '</div>' +
-      '<label class="fld"><span>Phone number (with country code)</span><input class="inp" data-phone type="tel" inputmode="numeric" value="' + esc(u.phone || '') + '" placeholder="254726476468"></label>' +
       '<label class="fld"><span>Bio</span><textarea class="inp" data-bio maxlength="200" placeholder="Tell the community about yourself...">' + esc(u.bio || '') + '</textarea></label><button class="btn block tap" data-save>' + ic('check') + ' Save changes</button>' });
     var b = s.el, un = $('[data-un]', b), st = $('[data-st]', b);
     un.oninput = function () { clearTimeout(tm); var v = un.value.trim(); if (v === u.username) { st.textContent = ''; valid = true; return; } valid = false;
@@ -232,7 +231,7 @@
       var btn = e.currentTarget;
       var ask = nm !== u.username && nm.toLowerCase() !== String(u.username || '').toLowerCase() ? EH.confirm({ title: 'Change your username to @' + nm + '?', text: 'You will not be able to change your username again for 30 days.', ok: 'Change it' }) : Promise.resolve(true);
       ask.then(function (yes) { if (!yes) return; btn.classList.add('busy');
-      EH.api('/api/profile/edit', { method: 'POST', body: { firstName: f, lastName: l, username: nm, phone: $('[data-phone]', b).value.trim() } }).then(function (r) {
+      EH.api('/api/profile/edit', { method: 'POST', body: { firstName: f, lastName: l, username: nm } }).then(function (r) {
         if (!r.d.success) { btn.classList.remove('busy'); return EH.toast(r.d.error || 'Update failed', 'er'); }
         return (bio !== (u.bio || '') ? EH.api('/api/profile/update', { method: 'POST', body: { bio: bio } }) : Promise.resolve()).then(function () { s.close(); EH.toast('Profile updated!', 'ok'); EH.refreshUser(); });
       }); });
