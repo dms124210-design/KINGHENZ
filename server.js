@@ -1,4 +1,4 @@
-// ===== K̷I̷N̷G̷H̷E̷N̷Z̷ V4 - FULL server.js - START =====
+// ===== KINGHENZ V4 - FULL server.js - START =====
 'use strict';
 const express = require('express');
 const cors = require('cors');
@@ -587,7 +587,7 @@ saveJsonFile(USERS_FILE, users);
 
 let messages = [{
   _id: 'welcome1', username: 'KING MD',
-  text: 'Welcome to K̷I̷N̷G̷H̷E̷N̷Z̷ V4 Community! 👑',
+  text: 'Welcome to KINGHENZ V4 Community! 👑',
   createdAt: new Date().toISOString(), reactions: [], pinned: true, isAdmin: true, isVerified: true
 }];
 let communityMessages = messages;
@@ -759,7 +759,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok', service: 'K̷I̷N̷G̷H̷E̷N̷Z̷ V4', supabaseConfigured: SUPABASE_CONFIGURED, storage: SUPABASE_CONFIGURED ? (supabaseStateReady ? 'supabase-persistent' : 'supabase-loading') : 'local-cache-fallback', persistentStateReady: !!supabaseStateReady }));
+app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok', service: 'KINGHENZ V4', supabaseConfigured: SUPABASE_CONFIGURED, storage: SUPABASE_CONFIGURED ? (supabaseStateReady ? 'supabase-persistent' : 'supabase-loading') : 'local-cache-fallback', persistentStateReady: !!supabaseStateReady }));
 
 // Ratings API used by the in-app rating prompt and Admin > Ratings.
 app.post('/api/rating', (req, res) => {
@@ -967,9 +967,9 @@ function supportAnswer(message, history) {
   const has = (...terms) => terms.some(t => q.includes(t));
   if (!raw) return 'Please type your question so I can help.';
   if (/^(hi|hey|hello|good morning|good afternoon|good evening)\b/.test(q))
-    return 'Hello! 👑 Welcome to K̷I̷N̷G̷H̷E̷N̷Z̷ V4 support. I can help with pairing codes, bot deployment, passwords, connection problems, coins, Premium, reports and app errors. What is happening?';
+    return 'Hello! 👑 Welcome to KINGHENZ V4 support. I can help with pairing codes, bot deployment, passwords, connection problems, coins, Premium, reports and app errors. What is happening?';
   if (has('pair', 'link whatsapp', 'linking', 'pairing code', 'qr code', 'qr scan'))
-    return 'To connect WhatsApp: 1) Open Deploy/Pair Bot in K̷I̷N̷G̷H̷E̷N̷Z̷ V4. 2) Enter your WhatsApp number with country code (Kenya: 254, without the leading 0). 3) Request the pairing code or use QR scan if that option is available. 4) On WhatsApp open Linked devices → Link a device and enter the code. Keep the bot server online while pairing. If it fails, tell me the exact error and whether you requested a code or QR.';
+    return 'To connect WhatsApp: 1) Open Deploy/Pair Bot in KINGHENZ V4. 2) Enter your WhatsApp number with country code (Kenya: 254, without the leading 0). 3) Request the pairing code or use QR scan if that option is available. 4) On WhatsApp open Linked devices → Link a device and enter the code. Keep the bot server online while pairing. If it fails, tell me the exact error and whether you requested a code or QR.';
   if (has('password', 'wrong password', 'incorrect password', 'bot password'))
     return 'For a bot password error, copy the password exactly as the bot generated it. Check for spaces before or after it, letter case, and whether the code has expired. Do not share your password publicly. If the correct password is still rejected, send the exact error text and the page where you entered it so this can be traced.';
   if (has('deploy', 'deployment', 'host', 'hosting', 'server logs'))
@@ -986,8 +986,8 @@ function supportAnswer(message, history) {
     return 'I can help troubleshoot that. Please tell me: 1) which page or button you used, 2) what you expected to happen, and 3) the exact error message you saw. You can also use Report an Issue to send the details and a screenshot to the administrator.';
   if (has('command', 'commands', 'menu', 'whatsapp bot'))
     return 'For commands supported by your deployed bot, send `.menu` in the connected WhatsApp chat. Common commands may include `.ping`, `.menu`, `.owner` and `.sticker`, but the exact list depends on the bot server configuration.';
-  if (has('thank', 'thanks')) return 'You’re welcome! 👑 If anything else is not working in K̷I̷N̷G̷H̷E̷N̷Z̷ V4, tell me what happened and I’ll help you troubleshoot it.';
-  return 'I’m K̷I̷N̷G̷H̷E̷N̷Z̷ V4 Assistant. I can help with WhatsApp pairing, QR scan, bot passwords, deployment, hosting, server capacity, connection problems, Premium and KM coins. I don’t want to guess about your issue—what page are you using, and what exact message or error do you see?';
+  if (has('thank', 'thanks')) return 'You’re welcome! 👑 If anything else is not working in KINGHENZ V4, tell me what happened and I’ll help you troubleshoot it.';
+  return 'I’m KINGHENZ V4 Assistant. I can help with WhatsApp pairing, QR scan, bot passwords, deployment, hosting, server capacity, connection problems, Premium and KM coins. I don’t want to guess about your issue—what page are you using, and what exact message or error do you see?';
 }
 
 app.post('/api/report', async (req, res) => {
@@ -1008,7 +1008,7 @@ app.post('/api/report', async (req, res) => {
     const token = process.env.TELEGRAM_BOT_TOKEN || '';
     const chatId = process.env.TELEGRAM_CHAT_ID || '';
     if (token && chatId) {
-      const caption = '👑 K̷I̷N̷G̷H̷E̷N̷Z̷ V4 — New issue report\nName: ' + name + '\n\nIssue: ' + issue + (workedStatus ? '\n\n' + workedStatus : '');
+      const caption = '👑 KINGHENZ V4 — New issue report\nName: ' + name + '\n\nIssue: ' + issue + (workedStatus ? '\n\n' + workedStatus : '');
       try {
         let tg;
         if (photo) {
@@ -1411,16 +1411,16 @@ const VERSION_FILE = path.join(__dirname, 'version.json');
 function readAppVersion() {
   try {
     const data = JSON.parse(fs.readFileSync(VERSION_FILE, 'utf8'));
-    return { name: data.name || 'K̷I̷N̷G̷H̷E̷N̷Z̷ V4', version: data.version || 'v0.0.2.0', updatedAt: data.updatedAt || null };
-  } catch (_) { return { name: 'K̷I̷N̷G̷H̷E̷N̷Z̷ V4', version: 'v0.0.2.0', updatedAt: null }; }
+    return { name: data.name || 'KINGHENZ V4', version: data.version || 'v0.0.2.0', updatedAt: data.updatedAt || null };
+  } catch (_) { return { name: 'KINGHENZ V4', version: 'v0.0.2.0', updatedAt: null }; }
 }
 app.get('/api/version', (req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.json({ success: true, ...readAppVersion() });
 });
 
-app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'K̷I̷N̷G̷H̷E̷N̷Z̷ V4' }));
-app.get('/health', (req, res) => res.json({ status: 'ok', service: 'K̷I̷N̷G̷H̷E̷N̷Z̷ V4' }));
+app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'KINGHENZ V4' }));
+app.get('/health', (req, res) => res.json({ status: 'ok', service: 'KINGHENZ V4' }));
 
 // ===== AUTH =====
 app.post('/api/auth/register', async (req, res) => {
@@ -1972,10 +1972,10 @@ app.get('/api/avatar/:user', (req, res) => {
 
 app.post('/api/ai/chat', (req, res) => {
   const q = String((req.body || {}).message || (req.body || {}).prompt || '').toLowerCase();
-  let reply = 'I am K̷I̷N̷G̷H̷E̷N̷Z̷ V4 AI. Ask me how to pair your bot, deploy it, or fix an error!';
+  let reply = 'I am KINGHENZ V4 AI. Ask me how to pair your bot, deploy it, or fix an error!';
   if (q.includes('pair') || q.includes('link')) reply = 'To pair: Go to Deploy a Bot > Enter WhatsApp number > Get Pairing Code > WhatsApp > Linked Devices > Link with code.';
   else if (q.includes('deploy')) reply = 'To deploy: Go to Deploy a Bot, choose plan, enter number, tap Deploy.';
-  else if (q.includes('hello') || q.includes('hi')) reply = 'Hello King! 👑 Welcome to K̷I̷N̷G̷H̷E̷N̷Z̷ V4. How can I help?';
+  else if (q.includes('hello') || q.includes('hi')) reply = 'Hello King! 👑 Welcome to KINGHENZ V4. How can I help?';
   res.json({ success: true, reply, response: reply });
 });
 
@@ -2204,7 +2204,7 @@ app.get('/api/admin/db/overview', requireUser, adminOnly, async (req, res) => {
   if (store === 'old') {
     const st = adminDbFileStats();
     const capBytes = 512 * 1048576;
-    return res.json({ success: true, configured: SUPABASE_CONFIGURED, connected: SUPABASE_CONFIGURED, name: 'K̷I̷N̷G̷H̷E̷N̷Z̷ V4 Supabase store',
+    return res.json({ success: true, configured: SUPABASE_CONFIGURED, connected: SUPABASE_CONFIGURED, name: 'KINGHENZ V4 Supabase store',
       pingMs: 0, disk: { usedBytes: st.totalBytes, dataBytes: st.totalBytes, capBytes,
         percent: Math.min(100, Math.round(st.totalBytes / capBytes * 100)) },
       bots: { count: Array.isArray(botRecords) ? botRecords.length : 0, lastSaveAt: st.lastSaveAt },
@@ -3824,14 +3824,25 @@ app.post('/api/gifts/catalog-send', requireUser, (req,res)=>{
   addUserNotification(recipient,'gift_received','You received a gift', '@'+req.account.username+' sent you '+giftDef.emoji+' '+giftDef.name+'.',{giftId:gift.id});
   saveUsers();saveV12();res.json({success:true,gift,balance:req.account.coins,level:gifterProgress(req.account.id)});
 });
-app.get('/api/gifts/leaderboard', (req,res) => {
+// Coin history belongs to the signed-in account. This used to be registered
+// under /api/gifts/leaderboard, leaving the frontend's /api/coins/history URL
+// without a handler and shadowing the real gift leaderboard route.
+app.get('/api/coins/history', requireUser, (req, res) => {
   const days = Math.max(1, Math.min(30, Number(req.query.days) || 7));
   const cutoff = Date.now() - days * 86400000;
   const items = (Array.isArray(req.account.coinHistory) ? req.account.coinHistory : [])
-    .filter(x => Date.parse(x.at || '') >= cutoff).slice(0,200);
-  const spent = items.reduce((n,x) => n + (Number(x.amount)<0 ? Math.abs(Number(x.amount)) : 0), 0);
-  const returned = items.reduce((n,x) => n + (Number(x.amount)>0 && /returned|refund/i.test(x.what||'') ? Number(x.amount) : 0), 0);
-  res.json({ success:true, days, items, spent, returned });
+    .filter(x => x && Date.parse(x.at || '') >= cutoff)
+    .slice(0, 200)
+    .map(x => ({
+      id: String(x.id || ''),
+      what: String(x.what || 'Coin activity'),
+      amount: Number.isFinite(Number(x.amount)) ? Number(x.amount) : 0,
+      detail: String(x.detail || ''),
+      at: x.at || null
+    }));
+  const spent = items.reduce((n, x) => n + (x.amount < 0 ? Math.abs(x.amount) : 0), 0);
+  const returned = items.reduce((n, x) => n + (x.amount > 0 && /returned|refund/i.test(x.what) ? x.amount : 0), 0);
+  return res.json({ success: true, days, items, spent, returned });
 });
 app.post('/api/gifts/send', requireUser, (req,res) => {
   const body=req.body||{}, toUsername=String(body.toUsername||'').trim().replace(/^@/,'').toLowerCase();
@@ -4010,7 +4021,7 @@ app.get('/api/v12/profile/:username/reposts', requireUser, (req,res) => {
 });
 
 
-// ===== Compatibility APIs required by the existing K̷I̷N̷G̷H̷E̷N̷Z̷ V4 admin and announcement screens =====
+// ===== Compatibility APIs required by the existing KINGHENZ V4 admin and announcement screens =====
 const HOLD_NUMBERS_FILE = path.join(DATA_DIR, 'hold-numbers.json');
 let holdNumbers = loadJsonFile(HOLD_NUMBERS_FILE, []);
 if (!Array.isArray(holdNumbers)) holdNumbers = [];
@@ -4448,7 +4459,7 @@ app.get('*', (req, res, next) => {
 // Vercel imports this Express app as a serverless handler; only traditional
 // Node hosts should open a listening socket.
 if (require.main === module) {
-  app.listen(PORT, () => console.log('K̷I̷N̷G̷H̷E̷N̷Z̷ V4 running on ' + PORT + ' - Engine: ' + ENGINE_URL));
+  app.listen(PORT, () => console.log('KINGHENZ V4 running on ' + PORT + ' - Engine: ' + ENGINE_URL));
 }
 module.exports = app;
-// ===== K̷I̷N̷G̷H̷E̷N̷Z̷ V4 - FULL server.js - END =====
+// ===== KINGHENZ V4 - FULL server.js - END =====

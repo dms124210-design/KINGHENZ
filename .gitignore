@@ -1,18 +1,8 @@
-# Never commit live OAuth / AI credentials or user data
-data/private-provider-config.json
-data/private-provider-config.json.tmp
-/var-data/
-
-# Local secrets
+node_modules/
 .env
 .env.*
 !.env.example
-
-# Local private overrides
-config.local.js
-cd /path/to/KINGHENZ-V4
-git status
-git pull --rebase origin main
-git add .
-git commit -m "Add deployment files"
-git push origin main
+.DS_Store
+*.log
+/data/*.json
+/tmp/

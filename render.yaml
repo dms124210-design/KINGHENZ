@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: king-md-v7
+    name: kinghenz
     runtime: node
     plan: starter
     buildCommand: npm install && npm run build

@@ -1,23 +1,24 @@
 {
   "name": "kinghenz-v4",
-  "version": "1.0.2",
+  "version": "1.2.0",
+  "private": true,
+  "description": "KINGHENZ V4 WhatsApp bot deployment and community platform",
   "main": "server.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.js",
-    "build": "node scripts/bump-version.js",
-    "update": "node scripts/bump-version.js",
-    "version:show": "node -e \"console.log(require('./version.json').version)\""
-  },
-  "engines": {
-    "node": ">=18"
+    "build": "node --check server.js && node --check api/index.js",
+    "dev": "node server.js"
   },
   "dependencies": {
-    "express": "^4.18.2",
-    "cors": "^2.8.5",
-    "jsonwebtoken": "^9.0.2",
+    "@supabase/supabase-js": "^2.49.1",
     "bcryptjs": "^2.4.3",
-    "multer": "^1.4.5-lts.1",
-    "serverless-http": "^3.2.0",
-    "@supabase/supabase-js": "^2.57.4"
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.12.0",
+    "multer": "^1.4.5-lts.1"
   }
 }
