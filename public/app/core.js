@@ -653,26 +653,67 @@
   EH.refCode();
   EH.login = function (msg) {
     var ref = EH.token ? '' : EH.refCode();
-    var s = EH.sheet({ title: 'Sign in', html:
-      '<div data-inv hidden></div>' +
-      '<div style="text-align:center;padding:4px 0 6px"><img src="/img/logo/logo.png" alt="" style="width:76px;height:76px;border-radius:50%;margin:0 auto 12px;box-shadow:0 0 30px rgba(40,110,255,.4)">' +
-      '<div class="sub" style="margin-bottom:18px">' + EH.esc(msg || 'Sign in, or create your account in one tap.') + '</div></div>' +
-      '<button class="btn block alt tap" data-p="google" style="background:#fff;color:#1a1a1a;margin-bottom:10px">' + GOOGLE + ' Continue with Google</button>' +
-      '<button class="btn block alt tap" data-p="github">' + GITHUB + ' Continue with GitHub</button>' +
-      '<div class="note" style="text-align:center">We never use passwords. By continuing you accept our <a data-terms style="color:var(--p);font-weight:700">Terms</a> and <a data-privacy style="color:var(--p);font-weight:700">Privacy Policy</a>.</div>' });
-    $$('[data-p]', s.el).forEach(function (b) { b.addEventListener('click', function () {
-      EH.ls.set('eh_last_provider', b.dataset.p); document.body.classList.add('leaving');
-      location.href = '/api/auth/' + b.dataset.p + '/start?returnTo=app' + (ref ? '&ref=' + encodeURIComponent(ref) : '');
-    }); });
+    var mode = 'login';
+    var s = EH.sheet({ title: 'Sign in', html: '<div data-authbox></div>' });
+    var box = $('[data-authbox]', s.el);
+    function paint() {
+      var creating = mode === 'register';
+      s.el.querySelector('[data-sheet-title],.sheet-title,h2') && (s.el.querySelector('[data-sheet-title],.sheet-title,h2').textContent = creating ? 'Create account' : 'Sign in');
+      box.innerHTML =
+        '<div data-inv hidden></div>' +
+        '<div style="text-align:center;padding:4px 0 8px"><img src="/img/logo/logo.png" alt="" style="width:76px;height:76px;border-radius:50%;margin:0 auto 12px;box-shadow:0 0 30px rgba(40,110,255,.4)">' +
+        '<div class="sub" style="margin-bottom:14px">' + EH.esc(msg || (creating ? 'Create your KINGHENZ account with your name, email and password.' : 'Sign in to your KINGHENZ account.')) + '</div></div>' +
+        '<div class="seg" style="margin:0 0 14px"><button type="button" data-mode="login" class="' + (!creating ? 'on' : '') + '">Sign in</button><button type="button" data-mode="register" class="' + (creating ? 'on' : '') + '">Create account</button></div>' +
+        (creating ? '<label class="fld"><span>Full name</span><input class="inp" data-name maxlength="60" autocomplete="name" placeholder="Your full name" required></label>' : '') +
+        '<label class="fld"><span>Email address</span><input class="inp" data-email type="email" maxlength="254" autocomplete="email" autocapitalize="none" placeholder="you@example.com" required></label>' +
+        '<label class="fld"><span>Password</span><input class="inp" data-password type="password" minlength="8" maxlength="128" autocomplete="' + (creating ? 'new-password' : 'current-password') + '" placeholder="' + (creating ? 'At least 8 characters' : 'Your password') + '" required></label>' +
+        '<div class="note" data-autherror style="display:none;color:#ef4444;margin:8px 2px"></div>' +
+        '<button class="btn block tap" type="button" data-submit style="margin:10px 0 14px">' + (creating ? 'Create my account' : 'Sign in') + '</button>' +
+        '<div class="note" style="text-align:center;margin:6px 0 12px">Or continue with</div>' +
+        '<button class="btn block alt tap" data-p="google" type="button" style="background:#fff;color:#1a1a1a;margin-bottom:10px">' + GOOGLE + ' Continue with Google</button>' +
+        '<button class="btn block alt tap" data-p="github" type="button">' + GITHUB + ' Continue with GitHub</button>' +
+        '<div class="note" style="text-align:center;margin-top:12px">By continuing you accept our <a data-terms style="color:var(--p);font-weight:700">Terms</a> and <a data-privacy style="color:var(--p);font-weight:700">Privacy Policy</a>.</div>';
+      $$('[data-mode]', box).forEach(function (b) { b.onclick = function () { mode = b.dataset.mode; paint(); }; });
+      $$('[data-p]', box).forEach(function (b) { b.addEventListener('click', function () {
+        EH.ls.set('eh_last_provider', b.dataset.p); document.body.classList.add('leaving');
+        location.href = '/api/auth/' + b.dataset.p + '/start?returnTo=app' + (ref ? '&ref=' + encodeURIComponent(ref) : '');
+      }); });
+      var tl = $('[data-terms]', box), pl = $('[data-privacy]', box);
+      if (tl) tl.onclick = function () { s.close(); EH.go('terms'); }; if (pl) pl.onclick = function () { s.close(); EH.go('privacy'); };
+      $('[data-submit]', box).onclick = submit;
+      box.querySelectorAll('input').forEach(function (el) { el.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); }); });
+    }
+    function submit() {
+      var creating = mode === 'register', nameEl = $('[data-name]', box), emailEl = $('[data-email]', box), passEl = $('[data-password]', box);
+      var name = nameEl ? nameEl.value.trim().replace(/\s+/g, ' ') : '';
+      var email = emailEl ? emailEl.value.trim().toLowerCase() : '';
+      var password = passEl ? passEl.value : '';
+      var error = $('[data-autherror]', box), btn = $('[data-submit]', box);
+      function fail(message) { error.textContent = message; error.style.display = 'block'; btn.disabled = false; btn.classList.remove('busy'); }
+      error.style.display = 'none';
+      if (creating && name.length < 2) return fail('Enter your full name.');
+      if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Enter a valid email address.');
+      if (password.length < 8) return fail('Password must be at least 8 characters.');
+      btn.disabled = true; btn.classList.add('busy');
+      EH.api(creating ? '/api/auth/register' : '/api/auth/login', {
+        method: 'POST', auth: false, timeout: 30000,
+        body: creating ? { name: name, email: email, password: password, referralCode: ref || '' } : { email: email, password: password }
+      }).then(function (r) {
+        var d = r.d || {};
+        if (!r.ok || !d.success || !d.token) return fail(d.error || 'Could not sign in. Please try again.');
+        EH.setToken(d.token);
+        EH.ls.set('eh_last_login', JSON.stringify({ provider: creating ? 'email' : 'email' }));
+        return EH.refreshUser().then(function (u) {
+          s.close(); EH.go('home', true);
+          EH.toast(creating ? ('Welcome to KINGHENZ, ' + ((u && (u.name || u.username)) || name) + '!') : ('Welcome back, ' + ((u && (u.name || u.username)) || email) + '!'), 'ok');
+        });
+      }).catch(function () { fail('Network error. Check your connection and try again.'); });
+    }
+    paint();
     if (ref) EH.api('/api/referrer/' + encodeURIComponent(ref), { auth: false }).then(function (r) {
-      var d = r.d, box = $('[data-inv]', s.el); if (!d || !d.success || !box) return;
-      box.innerHTML = '<div class="inv-card"><span class="inv-av" data-u="' + EH.esc(d.username) + '">' + (d.photo ? '<img src="' + EH.esc(d.photo) + '" alt="" onerror="this.remove()">' : '') + '<b>' + EH.esc(String(d.username).charAt(0).toUpperCase()) + '</b></span>' +
-        '<div class="inv-t"><small>You\'ve been invited by</small><b>' + EH.esc(d.name || d.username) + '</b></div><span class="inv-g">' + EH.ic('gift') + '</span></div>' +
-        '<div class="inv-s">Create your free account below. Your invite counts for <b>@' + EH.esc(d.username) + '</b>.</div>';
-      box.hidden = false;
+      var d = r.d, host = $('[data-inv]', s.el); if (!d || !d.success || !host) return;
+      host.innerHTML = '<div class="inv-card"><span class="inv-av" data-u="' + EH.esc(d.username) + '">' + (d.photo ? '<img src="' + EH.esc(d.photo) + '" alt="" onerror="this.remove()">' : '') + '<b>' + EH.esc(String(d.username).charAt(0).toUpperCase()) + '</b></span><div class="inv-t"><small>You\'ve been invited by</small><b>' + EH.esc(d.name || d.username) + '</b></div></div>'; host.hidden = false;
     });
-    var tl = $('[data-terms]', s.el), pl = $('[data-privacy]', s.el);
-    if (tl) tl.onclick = function () { s.close(); EH.go('terms'); }; if (pl) pl.onclick = function () { s.close(); EH.go('privacy'); };
     return s;
   };
   EH.needLogin = function (msg) { if (EH.token) return false; EH.login(msg); return true; };
