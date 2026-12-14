@@ -4276,7 +4276,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
         <div style="font-size:.88rem;color:var(--t1);margin-bottom:1rem;line-height:1.55">
           Welcome back — open your bot's control panel.
         </div>
-        <div class="fg"><label class="fl">Bot Number</label><input type="tel" id="mbpPhone" class="fi" placeholder="e.g. 254726476468" inputmode="numeric"></div>
+        <div class="fg"><label class="fl">Bot Number</label><input type="tel" id="mbpPhone" class="fi" placeholder="e.g. 2548012345678" inputmode="numeric"></div>
         <div class="fg"><label class="fl">Password</label><input type="text" id="mbpPass" class="fi" placeholder="8 characters" maxlength="32" style="letter-spacing:2px"></div>
         <div id="mbpAttempts" style="display:none;margin:0 0 .8rem;padding:.7rem .8rem;border:1px solid var(--er,#ef4444);background:rgba(239,68,68,.08);font-size:.82rem;line-height:1.5;border-radius:6px"></div>
         <button class="btn bp bfw" id="mbpLoginBtn" onclick="A.mbpLogin()"><i class="fas fa-unlock"></i> Sign In</button>
@@ -4910,31 +4910,17 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
   <div class="mt" style="text-align:center">Welcome to KINGHENZ V4</div>
   <div class="ms" style="text-align:center;margin-bottom:.9rem" id="loginModalMsg">Sign in, or create your account in one tap.</div>
   <div id="rememberedLogin" style="display:none;margin-top:.4rem"></div>
-  <div id="lgSignInContent">
   <div class="lg-btns">
     <button type="button" class="lg-btn lg-google" onclick="A.openOAuth('google')"><span class="lg-ic"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span><span>Continue with Google</span></button>
     <button type="button" class="lg-btn lg-github" onclick="A.openOAuth('github')"><span class="lg-ic"><i class="fab fa-github"></i></span><span>Continue with GitHub</span></button>
   </div>
-  <button type="button" class="btn bpu bfw" style="margin:.55rem 0 .15rem;padding:.58rem .85rem;min-height:42px;font-size:.86rem" onclick="A.showEmailRegister()"><i class="fas fa-user-plus"></i> Create account</button>
   <div class="lg-or"><span>No password needed</span></div>
   <ul class="lg-perks">
     <li><i class="fas fa-robot"></i> Deploy your own WhatsApp bot, free</li>
     <li><i class="fas fa-bolt"></i> Channel reacts, poll votes and daily rewards</li>
     <li><i class="fas fa-crown"></i> Go Premium any time for more</li>
   </ul>
-  <p class="lg-legal">New here? Create an account with your details, or continue with Google/GitHub.<br>By continuing you agree to our <a href="#" onclick="A.closeM('login');A.go('privacy');return false" style="color:var(--p);font-weight:600">Privacy Policy</a> and <a href="#" onclick="A.closeM('login');A.go('terms');return false" style="color:var(--p);font-weight:600">Terms &amp; Conditions</a>.</p>
-  </div>
-  <div id="lgRegisterContent" style="display:none;text-align:left">
-    <div style="text-align:center;margin:0 0 14px"><div style="font-weight:800;font-size:1.15rem">Create your account</div><div class="ms" style="margin-top:5px">Enter your name, email and password to get started.</div></div>
-    <div class="fg"><label class="fl" for="lgRegName">Full name</label><input id="lgRegName" class="fi" type="text" maxlength="60" autocomplete="name" placeholder="Enter your full name"></div>
-    <div class="fg"><label class="fl" for="lgRegEmail">Email address</label><input id="lgRegEmail" class="fi" type="email" maxlength="254" autocomplete="email" autocapitalize="none" placeholder="you@example.com"></div>
-    <div class="fg"><label class="fl" for="lgRegPassword">Password</label><input id="lgRegPassword" class="fi" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="At least 8 characters"></div>
-    <div class="fg"><label class="fl" for="lgRegConfirm">Confirm password</label><input id="lgRegConfirm" class="fi" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Enter password again"></div>
-    <div id="lgRegError" role="alert" style="display:none;color:#fb7185;font-size:.82rem;margin:8px 0"></div>
-    <button type="button" id="lgRegSubmit" class="btn bp bfw" onclick="A.submitEmailRegister()"><i class="fas fa-user-plus"></i> Create account</button>
-    <button type="button" class="btn bs bfw" style="margin-top:.55rem" onclick="A.showEmailSignIn()"><i class="fas fa-arrow-left"></i> Back to sign in</button>
-    <p class="lg-legal" style="margin-top:.8rem">Your account details are saved securely. By creating an account you agree to our <a href="#" onclick="A.closeM('login');A.go('privacy');return false" style="color:var(--p);font-weight:600">Privacy Policy</a> and <a href="#" onclick="A.closeM('login');A.go('terms');return false" style="color:var(--p);font-weight:600">Terms &amp; Conditions</a>.</p>
-  </div>
+  <p class="lg-legal">New here? Your account is created automatically.<br>By continuing you agree to our <a href="#" onclick="A.closeM('login');A.go('privacy');return false" style="color:var(--p);font-weight:600">Privacy Policy</a> and <a href="#" onclick="A.closeM('login');A.go('terms');return false" style="color:var(--p);font-weight:600">Terms &amp; Conditions</a>.</p>
 </div></div>
 
 <!--==========================================-->
@@ -5018,7 +5004,7 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
 <!--==========================================-->
 <!-- WINDOW: m-redeemNum -->
 <!--==========================================-->
-<div class="modal" id="m-redeemNum"><div class="mc" style="max-width:420px"><button class="mc-close" onclick="A.closeM('redeemNum')"><i class="fas fa-times"></i></button><div class="mt"><i class="fas fa-crown" style="color:#f5b417"></i> Extra Premium days</div><div class="ms" id="rnText">Which Premium number should get the days?</div><div id="rnLinked" style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.7rem .85rem;border:1px solid var(--bd);border-radius:10px;margin-bottom:.7rem"><div><small style="color:var(--t2)">Your linked number</small><div style="font-weight:800" id="rnNum"></div><small id="rnState"></small></div><button type="button" class="btn bs" style="padding:.35rem .8rem;font-size:.78rem" onclick="A.redeemNumChange()">Change</button></div><div class="fg" id="rnOther" style="display:none"><label class="fl">Premium number (with country code)</label><input type="tel" id="rnInput" class="fi" placeholder="e.g. 254726476468" inputmode="numeric"></div><button class="btn bp bfw" id="rnGo" onclick="A.redeemNumGo()"><i class="fas fa-gift"></i> Add the days</button></div></div>
+<div class="modal" id="m-redeemNum"><div class="mc" style="max-width:420px"><button class="mc-close" onclick="A.closeM('redeemNum')"><i class="fas fa-times"></i></button><div class="mt"><i class="fas fa-crown" style="color:#f5b417"></i> Extra Premium days</div><div class="ms" id="rnText">Which Premium number should get the days?</div><div id="rnLinked" style="display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.7rem .85rem;border:1px solid var(--bd);border-radius:10px;margin-bottom:.7rem"><div><small style="color:var(--t2)">Your linked number</small><div style="font-weight:800" id="rnNum"></div><small id="rnState"></small></div><button type="button" class="btn bs" style="padding:.35rem .8rem;font-size:.78rem" onclick="A.redeemNumChange()">Change</button></div><div class="fg" id="rnOther" style="display:none"><label class="fl">Premium number (with country code)</label><input type="tel" id="rnInput" class="fi" placeholder="e.g. 2548012345678" inputmode="numeric"></div><button class="btn bp bfw" id="rnGo" onclick="A.redeemNumGo()"><i class="fas fa-gift"></i> Add the days</button></div></div>
 
 <!--==========================================-->
 <!-- WINDOW: m-createCode -->
@@ -10198,70 +10184,10 @@ const A = {
   },
 
   //==========================================
-  // Email/password registration in the existing sign-in modal
-  //==========================================
-  showEmailRegister() {
-    const signIn = document.getElementById('lgSignInContent');
-    const register = document.getElementById('lgRegisterContent');
-    if (signIn) signIn.style.display = 'none';
-    if (register) register.style.display = '';
-    const title = document.querySelector('#m-login .mt');
-    const msg = document.getElementById('loginModalMsg');
-    if (title) title.textContent = 'Create your KINGHENZ account';
-    if (msg) msg.textContent = 'Your name, email and password — all in this same sign-in box.';
-    const err = document.getElementById('lgRegError'); if (err) { err.textContent = ''; err.style.display = 'none'; }
-    setTimeout(() => document.getElementById('lgRegName')?.focus(), 80);
-  },
-  showEmailSignIn() {
-    const signIn = document.getElementById('lgSignInContent');
-    const register = document.getElementById('lgRegisterContent');
-    if (register) register.style.display = 'none';
-    if (signIn) signIn.style.display = '';
-    const title = document.querySelector('#m-login .mt');
-    const msg = document.getElementById('loginModalMsg');
-    if (title) title.textContent = 'Welcome to KINGHENZ V4';
-    if (msg) msg.textContent = this._LOGIN_MSG_DEFAULT;
-  },
-  async submitEmailRegister() {
-    const name = (document.getElementById('lgRegName')?.value || '').trim().replace(/\s+/g, ' ');
-    const email = (document.getElementById('lgRegEmail')?.value || '').trim().toLowerCase();
-    const password = document.getElementById('lgRegPassword')?.value || '';
-    const confirm = document.getElementById('lgRegConfirm')?.value || '';
-    const error = document.getElementById('lgRegError');
-    const btn = document.getElementById('lgRegSubmit');
-    const fail = (message) => { if (error) { error.textContent = message; error.style.display = 'block'; } if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-user-plus"></i> Create account'; } };
-    if (error) { error.textContent = ''; error.style.display = 'none'; }
-    if (name.length < 2 || name.length > 60) return fail('Please enter your full name (2–60 characters).');
-    if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Please enter a valid email address.');
-    if (password.length < 8) return fail('Password must be at least 8 characters.');
-    if (password !== confirm) return fail('The passwords do not match.');
-    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account…'; }
-    try {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, referralCode: this._pendingRef || '' })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.success || !data.token) return fail(data.error || 'Could not create your account. Please try again.');
-      this.token = data.token;
-      localStorage.setItem('eh_tok', this.token);
-      await this._refreshUser();
-      this._rememberLogin();
-      this.closeM('login');
-      this.showEmailSignIn();
-      this.toast('Welcome to KINGHENZ, ' + ((data.user && (data.user.name || data.user.username)) || name) + '!', 'ok');
-      if (this._loadMyBotsCard) this._loadMyBotsCard();
-      if (window._ehApp) { try { sessionStorage.setItem('eh_welcome', String(data.signupBonusCoins ?? 3)); } catch (_) {} this.appHome(); }
-      else if (this._routeSharedLink) this._routeSharedLink();
-    } catch (_) { fail('Network error. Check your connection and try again.'); }
-    finally { if (btn && btn.disabled) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-user-plus"></i> Create account'; } }
-  },
-
-  //==========================================
   // openM()
   //==========================================
   openM(id) {
-    if (id === 'login') { this._renderRememberedLogin(); this.showEmailSignIn(); }
+    if (id === 'login') this._renderRememberedLogin();
     const m = document.getElementById(`m-${id}`); if (!m) return;
     // opened from a gift sheet (leaderboard, gift panel…), which sits above the page: this popup goes on top of it, not behind it
     m.style.zIndex = document.querySelector('.ehg-ov') ? '2147482100' : '';
@@ -19869,7 +19795,7 @@ const A = {
     document.getElementById('ppRenewBox').style.display = renew ? '' : 'none';
     document.getElementById('ppNumLbl').textContent = g ? 'Their WhatsApp number (with country code)' : renew ? 'Your Premium number' : 'Bot number to make Premium';
     inp.readOnly = renew && !!d.number;
-    inp.placeholder = g ? 'Their number, e.g. 254726476468' : 'e.g. 254726476468';
+    inp.placeholder = g ? 'Their number, e.g. 2548012345678' : 'e.g. 254726476468';
     document.getElementById('ppGiftTxt').textContent = g ? 'Buying for yourself instead?' : 'Buying for someone else?';
     document.getElementById('ppGiftSub').textContent = g ? 'Go back to paying for your own number.' : "Pay for another person's number — it won't be linked to your account.";
     document.getElementById('ppBtn').innerHTML = `<i class="fas fa-lock"></i> ${g ? 'Pay for their Premium' : renew ? 'Renew securely' : 'Pay securely'}`;
@@ -19926,8 +19852,8 @@ const A = {
     const number = (document.getElementById('ppNumber').value || '').replace(/\D/g, '');
     if (!number) { this.toast(this._ppGift ? "Enter their WhatsApp number with the country code" : 'Enter the bot number with the country code', 'er'); return; }
     // the same rules as the server, so a number is never changed behind your back: country code first, no leading 0
-    if (number.startsWith('0')) { this.toast(number.length === 11 ? `Start with the country code instead of 0 — for Kenya, ${number} becomes 234${number.slice(1)}` : 'Start with the country code, not 0 (for example 254726476468)', 'er'); return; }
-    if (number.length < 10 || number.length > 15) { this.toast('That number looks wrong — type it with the country code, digits only (for example 254726476468)', 'er'); return; }
+    if (number.startsWith('0')) { this.toast(number.length === 11 ? `Start with the country code instead of 0 — for Kenya, ${number} becomes 234${number.slice(1)}` : 'Start with the country code, not 0 (for example 2548012345678)', 'er'); return; }
+    if (number.length < 10 || number.length > 15) { this.toast('That number looks wrong — type it with the country code, digits only (for example 2548012345678)', 'er'); return; }
     const bind = !this._ppGift;
     const ask = await this._payAsk(d.options.find(x => x.id === document.getElementById('ppCountry').value), this._prov.pp, document.getElementById('ppTotal').textContent); if (!ask) return;   // Flutterwave: our list first
     btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = '<span class="eh-btn-spin"></span> Opening checkout…';
@@ -20211,7 +20137,7 @@ const _SUP_KEY = 'eh_sup_chat';
 //==========================================
 // _SUP_GREETING
 //==========================================
-const _SUP_GREETING = "Hi! 👋 I'm *KINGHENZ V4 AI*, Denzel personal assistant. I can help with anything about the site or your bot. What do you need?";
+const _SUP_GREETING = "Hi! 👋 I'm *KINGHENZ V4 AI*, Emmy's personal assistant. I can help with anything about the site or your bot. What do you need?";
 //==========================================
 // _supSleep
 //==========================================
@@ -20431,7 +20357,7 @@ async function supSend(textOverride) {
         typing.remove();
         _supBubble('a', j.reply);
         _SUP.msgs.push({ r: 'a', t: j.reply, at: Date.now() });
-        if (j.escalated) { const n = _supBubble('a', '✅ Denzel has been notified about this.'); n.classList.add('note'); }
+        if (j.escalated) { const n = _supBubble('a', '✅ Emmy has been notified about this.'); n.classList.add('note'); }
     } catch (e) {
         typing.remove();
         const n = _supBubble('a', e.message || 'The assistant is busy. Please try again.'); n.classList.add('note');
@@ -20463,7 +20389,7 @@ function _dmBadgeHtml(b) { return b ? (b.verified ? A._vBadge(14) : '') + (b.pre
 //==========================================
 // dmProfile()
 //==========================================
-function dmProfile(name, ev) { if (ev) ev.stopPropagation(); if (!name || name === 'Denzel') return; dmClose(); A.viewUser(name); }   // the picture or the name opens that person's profile
+function dmProfile(name, ev) { if (ev) ev.stopPropagation(); if (!name || name === 'Emmy') return; dmClose(); A.viewUser(name); }   // the picture or the name opens that person's profile
 //==========================================
 // _dmEsc()
 //==========================================
