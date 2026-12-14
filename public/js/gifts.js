@@ -72,14 +72,24 @@
 
   // ---------- catalog ----------
   function load() {
-    if (CAT) return Promise.resolve(CAT);
     if (catPromise) return catPromise;
-    var s = ls('eh_gift_cat'); if (s && s.gifts && s.gifts.length) { CAT = s.gifts; FEE = s.fee || 1; }
+    var cached = ls('eh_gift_cat');
     catPromise = api('/api/gifts/catalog').then(function (d) {
-      if (d && d.success && d.gifts) { CAT = d.gifts; FEE = d.fee || 1; ls('eh_gift_cat', { gifts: CAT, fee: FEE }); }
+      if (d && d.success && Array.isArray(d.gifts) && d.gifts.length) {
+        CAT = d.gifts;
+        FEE = Number(d.fee) || 1;
+        ls('eh_gift_cat', { gifts: CAT, fee: FEE });
+      } else if (!CAT && cached && Array.isArray(cached.gifts)) {
+        CAT = cached.gifts; FEE = Number(cached.fee) || 1;
+      }
+      return CAT || [];
+    }).catch(function () {
+      if (!CAT && cached && Array.isArray(cached.gifts)) {
+        CAT = cached.gifts; FEE = Number(cached.fee) || 1;
+      }
       return CAT || [];
     });
-    return CAT ? Promise.resolve(CAT) : catPromise;
+    return catPromise;
   }
   function get(id) { return (CAT || []).filter(function (g) { return g.id === String(id); })[0] || null; }
   function thumb(id) { var g = get(id); return g ? g.thumb : '/gifts/thumb/' + id + '.webp'; }
