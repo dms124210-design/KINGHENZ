@@ -2,17 +2,12 @@
   "version": 2,
   "functions": {
     "api/index.js": {
-      "runtime": "nodejs20.x",
-      "maxDuration": 60,
-      "includeFiles": "public/**"
+      "maxDuration": 60
+    },
+    "api/[...path].js": {
+      "maxDuration": 60
     }
   },
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index"
-    }
-  ],
   "headers": [
     {
       "source": "/api/(.*)",
@@ -23,5 +18,6 @@
         }
       ]
     }
-  ]
+  ],
+  "buildCommand": "npm run build"
 }
