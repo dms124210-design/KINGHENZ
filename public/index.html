@@ -51,7 +51,7 @@
 <meta property="og:url" content="https://emmyhenz-bot.name.ng/" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="KINGHENZ Bot — KINGHENZ V4" />
-<meta property="og:locale" content="en_KE" />
+<meta property="og:locale" content="en_NG" />
 
 <!-- Twitter Card (optional but recommended) -->
 <meta name="twitter:card" content="summary_large_image" />
@@ -3010,8 +3010,8 @@ body.adm-app .toasts{left:12px;right:12px;bottom:calc(76px + var(--aa-sab));alig
 </style>
 <script src="/js/xmas-deco.js"></script>
 <script src="/js/season-art.js"></script>
-<script src="/js/bal-ui.js?v=khfix-20261214"></script>
-<script src="/js/gifts.js?v=khfix-20261214"></script>
+<script src="/js/bal-ui.js"></script>
+<script src="/js/gifts.js?v=e05d6dea71"></script>
 <script>
 /* After a deploy an open site page reloads itself (like the app): the server's build is compared with this page's one.
    It never reloads while you type or while a window is open: it waits until you come back to the tab or finish. */
@@ -18134,7 +18134,7 @@ const A = {
       }).join('') + '</div>').join('') + '<div class="bc-none" id="bcNone" style="display:none">No command matches that.</div>';
       document.getElementById('bcList').onclick = (ev) => { const b = ev.target.closest('.bc-cp'); if (b) { ev.stopPropagation(); this.copyText(b.dataset.cp); } };
       this.bcFilter();
-     }).catch((err) => { this._bcBusy = false; document.getElementById('bcList').innerHTML = '<div class="bc-none">Could not load the commands. ' + this._esc(err && err.message || 'Pull down or try again.') + '</div>'; });
+    }).catch(() => { this._bcBusy = false; document.getElementById('bcList').innerHTML = '<div class="bc-none">Could not load the commands. Pull down or try again.</div>'; });
   },
   bcCat(id) {
     this._bcCat = id;
@@ -18757,7 +18757,7 @@ const A = {
   async stKoraBal(el) {
     this._stOpen('Balances', '<div style="text-align:center;padding:1rem"><span class="eh-btn-spin"></span></div>');
     const body = document.getElementById('stDetBody');
-    if (window.EHBal) EHBal.mount(body, () => fetch('/api/admin/balances', { headers: { 'x-auth-token': this.token } }).then(r => r.json()));   // the shared window (/js/bal-ui.js?v=khfix-20261214)
+    if (window.EHBal) EHBal.mount(body, () => fetch('/api/admin/balances', { headers: { 'x-auth-token': this.token } }).then(r => r.json()));   // the shared window (/js/bal-ui.js)
   },
   //==========================================
   // _stKoraBalOld()
@@ -19852,7 +19852,7 @@ const A = {
     const number = (document.getElementById('ppNumber').value || '').replace(/\D/g, '');
     if (!number) { this.toast(this._ppGift ? "Enter their WhatsApp number with the country code" : 'Enter the bot number with the country code', 'er'); return; }
     // the same rules as the server, so a number is never changed behind your back: country code first, no leading 0
-    if (number.startsWith('0')) { this.toast(number.length === 11 ? `Start with the country code instead of 0 — for Kenya, ${number} becomes 254${number.slice(1)}` : 'Start with the country code, not 0 (for example 2548012345678)', 'er'); return; }
+    if (number.startsWith('0')) { this.toast(number.length === 11 ? `Start with the country code instead of 0 — for Kenya, ${number} becomes 234${number.slice(1)}` : 'Start with the country code, not 0 (for example 2548012345678)', 'er'); return; }
     if (number.length < 10 || number.length > 15) { this.toast('That number looks wrong — type it with the country code, digits only (for example 2548012345678)', 'er'); return; }
     const bind = !this._ppGift;
     const ask = await this._payAsk(d.options.find(x => x.id === document.getElementById('ppCountry').value), this._prov.pp, document.getElementById('ppTotal').textContent); if (!ask) return;   // Flutterwave: our list first
