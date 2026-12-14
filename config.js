@@ -157,5 +157,5 @@ module.exports = Object.freeze({
   OAUTH: OAUTH,
 
   // Bot engine servers (comma separated, optional extra fallbacks)
-  ENGINE_URLS: firstText(process.env.SERVERS, process.env.SERVER_URLS, process.env.SERVER_URL, local.ENGINE_URLS, 'kingmd-v4.up.railway.app')
+  ENGINE_URLS: firstText(process.env.SERVERS, process.env.SERVER_URLS, process.env.SERVER_URL, local.ENGINE_URLS, 'kingmd-v4.up.railway.app', 'https://kingmd-v4-254.up.railway.app', 'put link here', 'put link here', 'put link here')
 });
