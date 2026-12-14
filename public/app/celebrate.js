@@ -1,4 +1,4 @@
-/* KING MD celebrations + pop-up announcements — one file used by the website AND the installed app.
+/* KINGHENZ celebrations + pop-up announcements — one file used by the website AND the installed app.
    - Celebration: the admin's gift (coins / bot space / Premium / redeem code) pops up after login with a big animated card.
    - Pop-up: a broadcast sent with "show as pop-up" appears once, then lives in the notification list.
    Self-contained: it injects its own CSS and only needs a way to read the sign-in token. */
@@ -40,8 +40,8 @@
     '.cel-coin{position:relative;width:112px;height:112px;transform-style:preserve-3d;animation:celFlip 3.4s linear infinite;will-change:transform}' +
     '.cel-coin i{position:absolute;inset:0;border-radius:50%;display:block}' +
     '.cel-coin .e{background:linear-gradient(90deg,#9a6a10,#e2a82a,#9a6a10)}' +
-    '.cel-coin .f{backface-visibility:hidden;-webkit-backface-visibility:hidden;background:radial-gradient(circle at 32% 28%,#fff2b3 0%,#ffd04a 32%,#e9a216 62%,#b97a08 100%);box-shadow:inset 0 0 0 5px #f9c23a,inset 0 0 0 8px #b87a0b,inset 0 0 18px rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center}' +
-    '.cel-coin .f b{font-size:38px;font-weight:900;letter-spacing:-1px;color:#8a5a06;text-shadow:0 2px 0 rgba(255,255,255,.55),0 -1px 0 rgba(0,0,0,.2)}' +
+    '.cel-coin .f{backface-visibility:hidden;-webkit-backface-visibility:hidden;background:url(/img/coin.webp?v=1) center/contain no-repeat;display:flex;align-items:center;justify-content:center}' +
+    '.cel-coin .f b{display:none}' +
     '.cel-coin .f::after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%)}' +
     '.cel-ico{position:relative;width:132px;height:132px;display:flex;align-items:center;justify-content:center;border-radius:36px;animation:celBob 2.6s ease-in-out infinite;will-change:transform;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.18)}' +
     '.cel-ico svg{width:76px;height:76px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}' +
@@ -128,7 +128,7 @@
   }
   function coinHtml() {
     var edge = ''; for (var z = -4; z <= 4; z += 2) edge += '<i class="e" style="transform:translateZ(' + z + 'px)"></i>';
-    return '<div class="cel-bobw"><div class="cel-coin">' + edge + '<i class="f" style="transform:translateZ(5px)"><b>KM</b></i><i class="f" style="transform:rotateY(180deg) translateZ(5px)"><b>KM</b></i></div></div>';
+    return '<div class="cel-bobw"><div class="cel-coin">' + edge + '<i class="f" style="transform:translateZ(5px)"><b>EH</b></i><i class="f" style="transform:rotateY(180deg) translateZ(5px)"><b>EH</b></i></div></div>';
   }
   function giftVisual(c) {
     if (c.giftType === 'coins') return coinHtml();
@@ -137,7 +137,7 @@
     return '<div class="cel-ico code">' + SVG.ticket + '</div>';
   }
   function giftText(c) {
-    if (c.giftType === 'coins') return { big: '+' + fmt(c.amount), lbl: 'KM coin' + (c.amount === 1 ? '' : 's'), n: c.amount };
+    if (c.giftType === 'coins') return { big: '+' + fmt(c.amount), lbl: 'EH coin' + (c.amount === 1 ? '' : 's'), n: c.amount };
     if (c.giftType === 'premium') return { big: fmt(c.amount) + ' day' + (c.amount === 1 ? '' : 's'), lbl: 'of Premium', n: 0 };
     if (c.giftType === 'bot_space') return { big: '+' + fmt(c.amount), lbl: 'bot space' + (c.amount === 1 ? '' : 's'), n: c.amount };
     return { big: 'Gift code', lbl: 'tap claim to reveal it', n: 0 };
@@ -230,14 +230,14 @@
   };
 
   /* the installed app starts it by itself: after sign-in, and again when the app comes back to the front */
-  var KM = window.KM;
-  if (KM && typeof KM.boot === 'function' && KM.on) {
+  var EH = window.EH;
+  if (EH && typeof EH.boot === 'function' && EH.on) {
     var begun = false;
     var go = function () {
-      if (!begun) { begun = true; window.EHCelebrate.start({ app: true, token: function () { return KM.token; }, userId: function () { return KM.user && (KM.user._id || KM.user.id || KM.user.username) || KM.token; }, onClaimed: function () { try { KM.refreshUser(); } catch (e) {} }, onLater: function () { try { setTimeout(function () { KM.refreshUser(); }, 600); } catch (e) {} } }); }
+      if (!begun) { begun = true; window.EHCelebrate.start({ app: true, token: function () { return EH.token; }, userId: function () { return EH.user && (EH.user._id || EH.user.id || EH.user.username) || EH.token; }, onClaimed: function () { try { EH.refreshUser(); } catch (e) {} }, onLater: function () { try { setTimeout(function () { EH.refreshUser(); }, 600); } catch (e) {} } }); }
       else window.EHCelebrate.check();
     };
-    KM.on('user', function (u) { if (u) go(); });
-    KM.on('logout', function () { window.EHCelebrate.reset(); });
+    EH.on('user', function (u) { if (u) go(); });
+    EH.on('logout', function () { window.EHCelebrate.reset(); });
   }
 })();

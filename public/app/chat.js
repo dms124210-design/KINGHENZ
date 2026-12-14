@@ -1,6 +1,6 @@
 /* Community chat */
 (function () {
-  var KM = window.KM, $ = KM.$, $$ = KM.$$, ic = KM.ic, esc = KM.esc;
+  var EH = window.EH, $ = EH.$, $$ = EH.$$, ic = EH.ic, esc = EH.esc;
   var STK = [['thanks', 'Thank you'], ['ok', 'Okay'], ['lol', 'LOL'], ['sorry', 'Sorry'], ['congrats', 'Congrats']];
   var stkM = {};   // id -> { src, premium } from the server's list (the admin manages the stickers)
   var stkSrc = function (id) { return stkM[id] ? stkM[id].src : '/stickers/' + id + '.svg?v=1'; };
@@ -17,8 +17,10 @@
     }).join('') + '</div>';
   }
 
-  KM.screen('chat', { mount: function (scr) {
-    var f = KM.frame(scr, { bar: 'push', title: 'Community', sub: 'Ask questions, get help, share tips', icon: 'chat', ia: '#22d3ee', ib: '#0891b2', acts: '<button class="ibtn tap" data-pins aria-label="Pinned messages" hidden>' + ic('pin') + '</button>' }), body = f.body, alive = true;
+  var CHAT_CACHE = null;   // the last messages when you left the chat: coming back shows them at once (fresh ones replace them a moment later)
+  EH.screen('chat', { mount: function (scr) {
+    var giftOpenedAt = Date.now();   // gifts that arrive after this moment play live; older ones only show as a line
+    var f = EH.frame(scr, { bar: 'push', title: 'Community', sub: 'Ask questions, get help, share tips', icon: 'chat', ia: '#22d3ee', ib: '#0891b2', acts: '<button class="ibtn tap" data-pins aria-label="Pinned messages" hidden>' + ic('pin') + '</button>' }), body = f.body, alive = true;
     try { var lg = $('.bar .bico', scr); if (lg) lg.insertAdjacentHTML('beforeend', '<span class="cm-bots"><i class="t"></i><i class="b"></i></span>'); } catch (e) {}   // the little gold bots on a gold line above the logo
     body.classList.remove('body'); body.className = 'chat-body';
     $('.ttl small', scr).innerHTML = '<i class="live"></i> Ask questions, get help, share tips';
@@ -27,10 +29,10 @@
         '<div class="chat-reply hide" data-reply><div><b data-rn></b><span data-rt></span></div><button class="ibtn tap sm" data-rx aria-label="Cancel reply">' + ic('x') + '</button></div>' +
         '<div class="chat-img hide" data-imgp><img data-imgv alt=""><button class="ibtn tap sm" data-imgx aria-label="Remove picture">' + ic('x') + '</button></div>' +
         '<div class="stk-tray hide" data-stk>' + trayHtml() + '</div>' +
-        '<div class="chat-in"><button class="ibtn tap" data-stkb aria-label="Stickers">' + ic('smile') + '</button><label class="ibtn tap" aria-label="Picture">' + ic('image') + '<input type="file" accept="image/*" data-img hidden></label><textarea class="chat-ta" data-ta rows="1" maxlength="1000" placeholder="Message… or tag @AI"></textarea><button class="chat-send tap" data-send aria-label="Send">' + ic('send') + '</button></div></div>' +
+        '<div class="chat-in"><button class="ibtn tap" data-stkb aria-label="Stickers">' + ic('smile') + '</button><button class="ibtn tap" data-giftb aria-label="Send a gift" style="color:#fe2c55">' + ic('gift') + '</button><label class="ibtn tap" aria-label="Picture">' + ic('image') + '<input type="file" accept="image/*" data-img hidden></label><textarea class="chat-ta" data-ta rows="1" maxlength="1000" placeholder="Message… or tag @AI"></textarea><button class="chat-send tap" data-send aria-label="Send">' + ic('send') + '</button></div></div>' +
       '<div class="chat-note hide" data-note></div>';
     var list = $('[data-list]', body), foot = $('[data-foot]', body), note = $('[data-note]', body), ta = $('[data-ta]', body), byId = {}, msgs = [], loaded = false, unreadId = null, unreadN = 0, older = false, olderBusy = false, replyTo = null, pendImg = null, status = null, pins = $('[data-pins]', scr), timer = null, lastSig = '', muteT = null;
-    var me = function () { return (KM.user && KM.user.username) || ''; };
+    var me = function () { return (EH.user && EH.user.username) || ''; };
     /* the line under "Community": who is typing (green, moving dots) or how many are in the chat */
     var sub = $('.ttl small', scr), defSub = sub.innerHTML, liveT = null, tyAt = 0;
     /* the people typing, as pictures at the bottom (the first in full, the others half hidden behind it) with a small bubble of moving dots */
@@ -44,7 +46,7 @@
     }
     function liveTick() {
       if (document.hidden) return;
-      KM.api('/api/community/live', { timeout: 6000 }).then(function (r) {
+      EH.api('/api/community/live', { timeout: 6000 }).then(function (r) {
         var d = r.d; if (!d || !d.success || !sub) return;
         typShow(d.typers || []);
         if (d.typing && d.typing.length) { sub.className = 'ty-l'; sub.innerHTML = esc(d.typing.join(', ')) + ' typing<span class="ty-d"><i>.</i><i>.</i><i>.</i></span>'; }
@@ -53,12 +55,14 @@
       });
     }
     liveTick(); liveT = setInterval(liveTick, 3000);
-    ta.addEventListener('input', function () { if (!KM.token || Date.now() - tyAt < 2500) return; tyAt = Date.now(); KM.api('/api/community/typing', { method: 'POST', body: {} }); });
+    ta.addEventListener('input', function () { if (!EH.token || Date.now() - tyAt < 2500) return; tyAt = Date.now(); EH.api('/api/community/typing', { method: 'POST', body: {} }); });
 
     function setNote(html) { note.classList.toggle('hide', !html); note.innerHTML = html || ''; }
     /* A delete, an edit or a reaction shows at once and is saved in the background. Until the server has it, every redraw
        keeps it (so an older answer never brings the message, the old text or the old reaction back); a failed save takes it back. */
     var P = { del: {}, edit: {}, rx: {} };
+    var TR = {}, trBusy = false;   /* translations (see translate) */
+    list.addEventListener('click', function (ev) { var a = ev.target.closest('[data-tr]'); if (a) { ev.stopPropagation(); translate(a.dataset.tr); } });
     function ov(arr) {
       var now = Date.now();
       return arr.filter(function (m) { return !(P.del[m._id] && now - P.del[m._id] < 90000); }).map(function (m) {
@@ -69,7 +73,7 @@
       });
     }
     function rxNext(arr, emoji) {
-      var uid = (KM.user && (KM.user.id || KM.user._id)) || '', un = me(); arr = Array.isArray(arr) ? arr : [];
+      var uid = (EH.user && (EH.user.id || EH.user._id)) || '', un = me(); arr = Array.isArray(arr) ? arr : [];
       var mine = arr.filter(function (r) { return (uid && r.u === uid) || r.n === un; })[0], next = arr.filter(function (r) { return r !== mine; });
       if (!(mine && mine.e === emoji)) next.push({ e: emoji, u: uid, n: un, at: Date.now() });
       return next;
@@ -93,19 +97,20 @@
     function mentions(m) {
       var raw = String(m.text || ''), names = (m.mentions || []).filter(function (x) { return typeof x === 'string' && /^[A-Za-z0-9_]{3,20}$/.test(x); }), canon = {}; names.forEach(function (x) { canon[x.toLowerCase()] = x; });
       var alts = names.slice(); if (m.mentionAll === true) alts.push('all');
-      var tag = function (txt) { if (!alts.length) return txt; return txt.replace(new RegExp('(^|[^A-Za-z0-9_])@(' + alts.join('|') + ')(?![A-Za-z0-9_])', 'gi'), function (all, pre, name) { var u = canon[name.toLowerCase()]; if (!u) return pre + '<span class="mn all">@all</span>'; return pre + '<a class="mn' + (u.toLowerCase() === me().toLowerCase() ? ' me' : '') + '" data-u="' + u + '">@' + u + '</a>'; }); };
+      var tag = function (txt) { return txt.replace(new RegExp('(^|[^A-Za-z0-9_])@((?:AI|KINGHENZ[ _-]?V4(?:[ _-]?AI)?|KINGHENZ_AI)' + (alts.length ? '|' + alts.join('|') : '') + ')(?![A-Za-z0-9_])', 'gi'), function (all, pre, name) { if (new RegExp('^(?:AI|KINGHENZ[ _-]?V4(?:[ _-]?AI)?|KINGHENZ_AI)$', 'i').test(name)) return pre + '<a class="mn ai" data-u="KINGHENZ_AI">@' + name + '</a>'; var u = canon[name.toLowerCase()]; if (!u) return pre + '<span class="mn all">@all</span>'; return pre + '<a class="mn' + (u.toLowerCase() === me().toLowerCase() ? ' me' : '') + '" data-u="' + u + '">@' + u + '</a>'; }); };
       if (!m.isAdmin && !m.isAI) return tag(esc(raw));
       var re = /(^|[^A-Za-z0-9@])((?:https?:\/\/|www\.)[^\s<>"']*[^\s<>"'.,;:!?)\]])/gi, out = '', last = 0, mm;
-      var fx = function (x) { return m.isAI && KM.aiMd ? KM.aiMd(tag(x)) : tag(x); };
+      var fx = function (x) { return m.isAI && EH.aiMd ? EH.aiMd(tag(x)) : tag(x); };
       while ((mm = re.exec(raw))) { var s = mm.index + mm[1].length, u = /^www\./i.test(mm[2]) ? 'https://' + mm[2] : mm[2]; out += fx(esc(raw.slice(last, s))) + '<a class="lk" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer nofollow">' + esc(mm[2]) + '</a>'; last = s + mm[2].length; }
       return out + fx(esc(raw.slice(last)));
     }
     function bubble(m) {
       var own = me() === m.username, stk = m.sticker && STK.filter(function (s) { return s[0] === m.sticker; })[0];
+      if (m.gift && window.EHGift) { EHGift.chatLive([m], giftOpenedAt); return '<div class="chat-sys" style="background:none;padding:0">' + EHGift.chatHtml(m) + '</div>'; }
       if (m.isGift) return '<div class="chat-sys">🎁 ' + esc(m.username) + ' sent a gift</div>';
-      return '<div class="cm ' + (own ? 'own' : '') + (m.pinned ? ' pin' : '') + (m.proPlan && m.text ? ' gp' : '') + (m.isAI ? ' ai' : '') + '" data-id="' + esc(m._id) + '"><i class="cm-sw">' + ic('reply') + '</i>' + (own ? '' : (m.isAI ? '<div class="cm-av tap" data-u="KING MD_AI"><img src="/logo.png" alt="AI"></div>' : '<div class="cm-av tap" data-u="' + esc(m.username) + '">' + (m.photo ? '<img src="' + esc(m.photo) + '" alt="" onerror="this.remove()">' : esc(String(m.username || '?')[0].toUpperCase())) + '</div>')) +
-        '<div class="cm-b' + (m.proPlan && m.text ? ' gold' : '') + '">' + (m.proPlan && m.text ? '<i class="gc gc-t"></i><i class="gc gc-b"></i>' : '') + '<div class="cm-meta">' + (own ? '<b>You</b>' : m.isAI ? '<b data-u="KING MD_AI">K̷I̷N̷G̷H̷E̷N̷Z̷ V4 AI</b><span class="ai-pill">AI</span>' : '<b data-u="' + esc(m.username) + '">' + esc(m.username) + '</b>') + KM.badges({ verified: m.verified, isPremium: !!m.proPlan, isAdmin: m.isAdmin }, 13) + (m.pinned ? '<span style="color:var(--wa)">' + ic('pin') + '</span>' : '') + '<span class="t">' + KM.ago(m.createdAt) + '</span>' + (own ? tick(m) + '<span class="cm-vw"></span>' : '') + '</div>' +
-        (m.replyTo ? '<div class="cm-rp" data-rid="' + esc(m.replyTo._id || '') + '"><b>@' + esc(m.replyTo.username) + '</b> ' + esc(m.replyTo.text || '[media]') + '</div>' : '') + (stk ? '<img class="cm-stk" src="' + stkSrc(m.sticker) + '" alt="' + esc(stk[1]) + '">' : '') + (m.image ? '<img class="cm-img" src="' + esc(m.image) + '" alt="">' : '') + (m.text ? '<div class="cm-tx">' + mentions(m) + '</div>' : '') + (m.isAI ? '<div class="cm-ed ai">Response from AI</div>' : m.edited ? '<div class="cm-ed">edited</div>' : '') + reactRow(m) + '</div></div>';
+      return '<div class="cm ' + (own ? 'own' : '') + (m.pinned ? ' pin' : '') + (m.proPlan && m.text ? ' gp' : '') + (m.isAI ? ' ai' : '') + '" data-id="' + esc(m._id) + '"><i class="cm-sw">' + ic('reply') + '</i>' + (m.isAI ? '<div class="cm-av tap" data-u="KINGHENZ_AI"><img src="/img/logo/logo.png" alt="AI"></div>' : '<div class="cm-av tap" data-u="' + esc(m.username) + '">' + (m.photo ? '<img src="' + esc(m.photo) + '" alt="" onerror="this.remove()">' : esc(String(m.username || '?')[0].toUpperCase())) + '</div>') +   /* your own messages show your picture too (on the right) */
+        '<div class="cm-b' + (m.proPlan && m.text ? ' gold' : '') + '">' + (m.proPlan && m.text ? '<i class="gc gc-t"></i><i class="gc gc-b"></i>' : '') + '<div class="cm-meta">' + (own ? '<b>You</b>' : m.isAI ? '<b data-u="KINGHENZ_AI">KINGHENZ V4 AI</b><span class="ai-pill">AI</span>' : '<b data-u="' + esc(m.username) + '">' + esc(m.name || m.username) + '</b>') + EH.badges({ verified: m.verified, isPremium: !!m.proPlan, isAdmin: m.isAdmin }, 13) + (m.isAI ? '' : EH.lbStar(m.username, 13)) + (m.pinned ? '<span style="color:var(--wa)">' + ic('pin') + '</span>' : '') + (own ? tick(m) + '<span class="cm-vw"></span>' : '') + '</div>' +
+        (m.replyTo ? '<div class="cm-rp" data-rid="' + esc(m.replyTo._id || '') + '"><b>@' + esc(m.replyTo.username) + '</b> ' + esc(m.replyTo.text || '[media]') + '</div>' : '') + (stk ? '<img class="cm-stk" src="' + stkSrc(m.sticker) + '" alt="' + esc(stk[1]) + '">' : '') + (m.image ? '<img class="cm-img" src="' + esc(m.image) + '" alt="">' : '') + (m.text ? '<div class="cm-tx">' + trTx(m) + '</div>' + trNote(m) : '') + '<div class="cm-ft">' + (m.isAI ? '<div class="cm-ed ai">Response from AI</div>' : m.edited ? '<div class="cm-ed">edited</div>' : '') + '<span class="t">' + EH.ago(m.createdAt) + '</span></div>' + reactRow(m) + '</div></div>';
     }
     /* own message state: a clock while it is sending, two grey ticks once it is sent (no blue "seen" in the community chat),
        a red circle with "!" when it could not be sent (tap it to send again) */
@@ -126,12 +131,12 @@
       }).join('') + '</div>';
     }
     function react(id, emoji) {
-      if (KM.needLogin('Sign in to react.')) return; KM.buzz(8);
+      if (EH.needLogin('Sign in to react.')) return; EH.buzz(8);
       var m0 = byId[id]; if (!m0) return;
       var pd = { list: rxNext(m0.reactions, emoji), at: Date.now(), busy: true }; P.rx[id] = pd; lastSig = ''; render();   /* shows at once */
-      KM.api('/api/community/react', { method: 'POST', body: { id: id, emoji: emoji } }).then(function (r) {
+      EH.api('/api/community/react', { method: 'POST', body: { id: id, emoji: emoji } }).then(function (r) {
         var d = r.d || {};
-        if (!d.success) { if (P.rx[id] === pd) delete P.rx[id]; lastSig = ''; render(); return KM.toast(d.error || 'Could not react', 'er'); }
+        if (!d.success) { if (P.rx[id] === pd) delete P.rx[id]; lastSig = ''; render(); return EH.toast(d.error || 'Could not react', 'er'); }
         if (P.rx[id] === pd) { pd.list = d.reactions; pd.busy = false; pd.at = Date.now(); }
         var m = byId[id]; if (m) m.reactions = d.reactions; lastSig = ''; render();
       });
@@ -145,17 +150,17 @@
       var missing = false;
       els.forEach(function (e) { var s = e.querySelector('.cm-vw'), n = vwCache[e.dataset.id]; if (n == null) missing = true; if (s && n != null) { s.innerHTML = vwHtml(n); s.title = n + (n === 1 ? ' person has' : ' people have') + ' seen this'; } });
       // your messages are on screen but their counts are not known yet: ask now (once, shortly), not only every 15 seconds
-      if (!fetchNow && missing && KM.token && !vwSoon) vwSoon = setTimeout(function () { vwSoon = null; if (alive) paintViews(true); }, 400);
-      if (!fetchNow || !KM.token) return;
+      if (!fetchNow && missing && EH.token && !vwSoon) vwSoon = setTimeout(function () { vwSoon = null; if (alive) paintViews(true); }, 400);
+      if (!fetchNow || !EH.token) return;
       var ids = els.map(function (e) { return e.dataset.id; }).filter(function (id) { return /^[a-f0-9]{24}$/i.test(id); }).slice(-100);
       if (!ids.length) return;
-      KM.api('/api/community/myviews?ids=' + ids.join(','), { keepAuth: true }).then(function (r) { var d = r.d || {}; if (!alive || !d.views) return; ids.forEach(function (k) { vwCache[k] = d.views[k] != null ? d.views[k] : (vwCache[k] != null ? vwCache[k] : 0); }); paintViews(false); });
+      EH.api('/api/community/myviews?ids=' + ids.join(','), { keepAuth: true }).then(function (r) { var d = r.d || {}; if (!alive || !d.views) return; ids.forEach(function (k) { vwCache[k] = d.views[k] != null ? d.views[k] : (vwCache[k] != null ? vwCache[k] : 0); }); paintViews(false); });
     }
     vwI = setInterval(function () { if (!document.hidden) paintViews(true); }, 15000);
     setTimeout(function () { paintViews(true); }, 2500);
     function bind() {
       paintViews(false);
-      $$('[data-u]', list).forEach(function (e) { e.onclick = function (ev) { ev.stopPropagation(); KM.go('user/' + e.dataset.u); }; });
+      $$('[data-u]', list).forEach(function (e) { e.onclick = function (ev) { ev.stopPropagation(); EH.go('user/' + e.dataset.u); }; });
       /* tap the quoted message inside a reply: scroll to the original and light it up */
       $$('.cm-rp[data-rid]', list).forEach(function (e) { var id = e.dataset.rid; if (!id) return; e.onclick = function (ev) { ev.stopPropagation(); gotoMsg(id, /^[0-9a-f]{24}$/i.test(id) ? new Date(parseInt(id.slice(0, 8), 16) * 1000).toISOString() : ''); }; });
       $$('.cm', list).forEach(function (e) {
@@ -168,7 +173,7 @@
           if (Math.abs(mx) > 8) clearTimeout(tm);
           if (mx > 8 && Math.abs(mx) > Math.abs(my) * 1.2) {
             sw = true; dx = Math.min(mx * 0.75, 78); e.style.transition = 'none'; e.style.transform = 'translateX(' + dx + 'px)'; e.style.setProperty('--sw', Math.min(1, dx / 52));
-            if (dx >= 52 && !hit) { hit = true; KM.buzz(8); e.classList.add('rp-hit'); } else if (dx < 52 && hit) { hit = false; e.classList.remove('rp-hit'); }
+            if (dx >= 52 && !hit) { hit = true; EH.buzz(8); e.classList.add('rp-hit'); } else if (dx < 52 && hit) { hit = false; e.classList.remove('rp-hit'); }
           }
         }, { passive: true });
         var end = function () { clearTimeout(tm); if (!sw) return; sw = false; swiped = Date.now(); e.style.transition = 'transform .24s var(--ease)'; e.style.transform = ''; e.style.setProperty('--sw', 0); e.classList.remove('rp-hit'); if (dx >= 52) setReply(e.dataset.id); };
@@ -180,38 +185,58 @@
       $$('[data-retry]', list).forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); var t = msgs.filter(function (x) { return x._id === b.dataset.retry; })[0]; if (t) post(t); }; });
       /* tap a picture: the picture with what you can do with it — Reply and Download for everybody, Delete for the person who sent it and for admins */
       $$('img.cm-img', list).forEach(function (i) { i.onclick = function (ev) {
-        ev.stopPropagation(); var box = i.closest('.cm'), id = box && box.dataset.id, m = id && byId[id]; if (!m) return KM.viewImg(i.src);
-        var isAdmin = KM.user && KM.user.isAdmin, own = me() === m.username, isMod = KM.user && !KM.user.isAdmin && KM.user.adminRole === 'monitor';
-        var s = KM.sheet({ title: '', full: true, html: '<img src="' + esc(i.src) + '" alt="" style="width:100%;border-radius:18px;max-height:62vh;object-fit:contain;background:#000">' +
+        ev.stopPropagation(); var box = i.closest('.cm'), id = box && box.dataset.id, m = id && byId[id]; if (!m) return EH.viewImg(i.src);
+        var isAdmin = EH.user && EH.user.isAdmin, own = me() === m.username, isMod = EH.user && !EH.user.isAdmin && EH.user.adminRole === 'monitor';
+        var s = EH.sheet({ title: '', full: true, html: '<img src="' + esc(i.src) + '" alt="" style="width:100%;border-radius:18px;max-height:62vh;object-fit:contain;background:#000">' +
           '<div class="btns" style="margin-top:14px"><button class="btn alt tap" data-pa="reply">' + ic('reply') + ' Reply</button><button class="btn alt tap" data-pa="save">' + ic('download') + ' Download</button>' + (own || isAdmin || isMod ? '<button class="btn danger tap" data-pa="del">' + ic('trash') + ' Delete</button>' : '') + '</div>' });
         $$('[data-pa]', s.el).forEach(function (b) { b.onclick = function () { var a = b.dataset.pa; s.close(); if (a === 'reply') setReply(id); else if (a === 'save') saveImg(m.image || i.src, id); else if (a === 'del') delMsg(id, m, own, isAdmin); }; });
       }; });
     }
+    /* Translate (Google): the message shows in the reader's language; "Show original" goes back. Kept across redraws. */
+    function trOn(m) { var t = m && TR[m._id]; return t && t.on && t.src === m.text ? t : null; }
+    function trTx(m) { var t = trOn(m); return t ? esc(t.text) : mentions(m); }
+    function trNote(m) { var t = trOn(m); if (!t) return ''; var f = ''; try { if (t.from) f = new Intl.DisplayNames([navigator.language || 'en'], { type: 'language' }).of(t.from) || ''; } catch (e) {}
+      return '<div class="cm-trn">' + ic('globe') + ' Translated' + (f ? ' from ' + esc(f) : '') + ' · <a data-tr="' + esc(m._id) + '">Show original</a></div>'; }
+    function trDraw(id) { var m = byId[id], e = list && list.querySelector('.cm[data-id="' + id + '"]'); if (!m || !e) return;
+      var tx = e.querySelector('.cm-tx'); if (tx) tx.innerHTML = trTx(m); var o = e.querySelector('.cm-trn'); if (o) o.remove();
+      var n = trNote(m); if (n && tx) tx.insertAdjacentHTML('afterend', n); }
+    function translate(id) {
+      var m = byId[id]; if (!m || !m.text) return; var cur = TR[id];
+      if (cur && cur.src === m.text) { cur.on = !cur.on; return trDraw(id); }
+      if (trBusy) return; trBusy = true;
+      var to = String(navigator.language || 'en').split('-')[0].toLowerCase() || 'en';
+      EH.api('/api/community/translate/' + encodeURIComponent(id) + '?to=' + encodeURIComponent(to)).then(function (r) { trBusy = false; var d = r.d || {};
+        if (!d.success) return EH.toast(d.error || 'Could not translate', 'er');
+        if (String(d.text).trim() === String(m.text).trim()) return EH.toast('This message is already in your language');
+        TR[id] = { src: m.text, text: d.text, from: d.from, on: true }; trDraw(id); }, function () { trBusy = false; EH.toast('Could not translate', 'er'); });
+    }
     function delMsg(id, m, own, isAdmin) {
-      KM.confirm({ title: 'Delete message?', text: own ? 'Delete your message?' : 'Delete this message as admin?', ok: 'Delete', danger: true }).then(function (y) { if (!y) return; P.del[id] = Date.now(); msgs = msgs.filter(function (x) { return x._id !== id; }); lastSig = ''; render();   /* gone at once */
-        KM.api(isAdmin && !own ? '/api/admin/community/message/' + id : '/api/community/message/' + id, { method: 'DELETE' }).then(function (r) { if (!(r.d && r.d.success)) { delete P.del[id]; KM.toast((r.d && r.d.error) || 'Could not delete', 'er'); fetchNew(); } }); });
+      EH.confirm({ title: 'Delete message?', text: own ? 'Delete your message?' : 'Delete this message as admin?', ok: 'Delete', danger: true }).then(function (y) { if (!y) return; P.del[id] = Date.now(); msgs = msgs.filter(function (x) { return x._id !== id; }); lastSig = ''; render();   /* gone at once */
+        EH.api(isAdmin && !own ? '/api/admin/community/message/' + id : '/api/community/message/' + id, { method: 'DELETE' }).then(function (r) { if (!(r.d && r.d.success)) { delete P.del[id]; EH.toast((r.d && r.d.error) || 'Could not delete', 'er'); fetchNew(); } }); });
     }
     function actions(id) {
-      var m = byId[id]; if (!m) return; var isAdmin = KM.user && KM.user.isAdmin, isMod = KM.user && !KM.user.isAdmin && KM.user.adminRole === 'monitor', own = me() === m.username;
+      var m = byId[id]; if (!m) return; var isAdmin = EH.user && EH.user.isAdmin, isMod = EH.user && !EH.user.isAdmin && EH.user.adminRole === 'monitor', own = me() === m.username;
       var mineE = ((m.reactions || []).filter(function (r) { return r.n === me(); })[0] || {}).e;
-      var s = KM.sheet({ title: '@' + m.username, html: '<div class="rx-bar">' + EMO.map(function (e) { return '<button type="button" class="' + (mineE === e ? 'on' : '') + '" data-e="' + e + '" aria-label="React ' + e + '">' + e + '</button>'; }).join('') + '</div><div class="grp">' + (m.image ? '<div class="row tap" data-a="save"><div class="ri" style="--a:#34d399;--b:#059669">' + ic('download') + '</div><div class="rt"><b>Save image</b></div></div>' : '') + (own && m.text && !m.sticker ? '<div class="row tap" data-a="edit"><div class="ri" style="--a:#a78bfa;--b:#7c3aed">' + ic('edit') + '</div><div class="rt"><b>Edit</b></div></div>' : '') + (m.text ? '<div class="row tap" data-a="copy"><div class="ri" style="--a:#94a3b8;--b:#475569">' + ic('copy') + '</div><div class="rt"><b>Copy</b></div></div>' : '') + '<div class="row tap" data-a="reply"><div class="ri" style="--a:#60a5fa;--b:#2563eb">' + ic('reply') + '</div><div class="rt"><b>Reply</b></div></div>' +
+      var s = EH.sheet({ title: m.name ? m.name + ' · @' + m.username : '@' + m.username, html: '<div class="rx-bar">' + EMO.map(function (e) { return '<button type="button" class="' + (mineE === e ? 'on' : '') + '" data-e="' + e + '" aria-label="React ' + e + '">' + e + '</button>'; }).join('') + '</div><div class="grp">' + (m.image ? '<div class="row tap" data-a="save"><div class="ri" style="--a:#34d399;--b:#059669">' + ic('download') + '</div><div class="rt"><b>Save image</b></div></div>' : '') + (own && m.text && !m.sticker ? '<div class="row tap" data-a="edit"><div class="ri" style="--a:#a78bfa;--b:#7c3aed">' + ic('edit') + '</div><div class="rt"><b>Edit</b></div></div>' : '') + (m.text ? '<div class="row tap" data-a="copy"><div class="ri" style="--a:#94a3b8;--b:#475569">' + ic('copy') + '</div><div class="rt"><b>Copy</b></div></div><div class="row tap" data-a="tr"><div class="ri" style="--a:#38bdf8;--b:#0284c7">' + ic('globe') + '</div><div class="rt"><b>' + (trOn(m) ? 'Show original' : 'Translate') + '</b></div></div>' : '') + '<div class="row tap" data-a="reply"><div class="ri" style="--a:#60a5fa;--b:#2563eb">' + ic('reply') + '</div><div class="rt"><b>Reply</b></div></div>' + (!own && !m.isAI && m.username ? '<div class="row tap" data-a="gift"><div class="ri" style="--a:#fb7185;--b:#e11d48">' + ic('gift') + '</div><div class="rt"><b>Send a gift</b></div></div>' : '') +
         (own || isAdmin || isMod ? '<div class="row tap" data-a="del"><div class="ri" style="--a:#f87171;--b:#dc2626">' + ic('trash') + '</div><div class="rt"><b class="err">Delete</b></div></div>' : '') + (isAdmin ? '<div class="row tap" data-a="pin"><div class="ri" style="--a:#fbbf24;--b:#d97706">' + ic('pin') + '</div><div class="rt"><b>' + (m.pinned ? 'Unpin' : 'Pin') + '</b></div></div>' : '') + '</div>' });
       $$('[data-e]', s.el).forEach(function (b) { b.onclick = function () { s.close(); react(id, b.dataset.e); }; });
       $$('[data-a]', s.el).forEach(function (r) { r.onclick = function () { s.close(); var a = r.dataset.a;
-        if (a === 'copy') KM.copy(m.text); else if (a === 'reply') setReply(id); else if (a === 'edit') setEdit(id); else if (a === 'save') saveImg(m.image, id);
+        if (a === 'gift') { if (window.EHGift) EHGift.openPanel({ context: 'community', to: m.username }); return; }
+        if (a === 'tr') return translate(id);
+        if (a === 'copy') EH.copy(m.text); else if (a === 'reply') setReply(id); else if (a === 'edit') setEdit(id); else if (a === 'save') saveImg(m.image, id);
         else if (a === 'del') delMsg(id, m, own, isAdmin);
-        else if (a === 'pin') KM.api('/api/admin/community/pin/' + id, { method: 'POST', body: {} }).then(function (r) { if (r.d.success) { KM.toast(r.d.pinned ? 'Message pinned 📌' : 'Message unpinned', 'ok'); fetchNew(); } else KM.toast(r.d.error || 'Failed', 'er'); }); }; });
+        else if (a === 'pin') EH.api('/api/admin/community/pin/' + id, { method: 'POST', body: {} }).then(function (r) { if (r.d.success) { EH.toast(r.d.pinned ? 'Message pinned 📌' : 'Message unpinned', 'ok'); fetchNew(); } else EH.toast(r.d.error || 'Failed', 'er'); }); }; });
     }
     /* edit your own message: the text goes back into the box; Send saves it (the message then shows "edited") */
     var editing = null;
     function setEdit(id) { var m = byId[id]; if (!m) return; editing = id; replyTo = null; $('[data-rn]', body).textContent = 'Editing your message'; $('[data-rt]', body).textContent = short(m.text || ''); $('[data-reply]', body).classList.remove('hide'); ta.value = m.text || ''; ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; ta.focus(); }
     function doEdit() {
-      var id = editing, text = ta.value.trim(); if (!id) return; if (!text) return KM.toast('A message cannot be empty', 'er');
+      var id = editing, text = ta.value.trim(); if (!id) return; if (!text) return EH.toast('A message cannot be empty', 'er');
       var pd = { text: text, at: Date.now(), busy: true }; P.edit[id] = pd;   /* the new text shows at once */
       editing = null; ta.value = ''; ta.style.height = ''; $('[data-reply]', body).classList.add('hide'); lastSig = ''; render();
-      KM.api('/api/community/message/' + id, { method: 'PUT', body: { text: text } }).then(function (r) {
+      EH.api('/api/community/message/' + id, { method: 'PUT', body: { text: text } }).then(function (r) {
         var d = r.d || {};
-        if (!d.success) { if (P.edit[id] === pd) delete P.edit[id]; lastSig = ''; render(); return KM.toast(d.error || 'Could not edit', 'er'); }
+        if (!d.success) { if (P.edit[id] === pd) delete P.edit[id]; lastSig = ''; render(); return EH.toast(d.error || 'Could not edit', 'er'); }
         if (P.edit[id] === pd) { pd.text = d.text || text; pd.busy = false; pd.at = Date.now(); }
         var m = byId[id]; if (m) { m.text = d.text; m.mentions = d.mentions; m.edited = true; }
         lastSig = ''; render(); setTimeout(fetchNew, 300);
@@ -221,9 +246,9 @@
     function saveImg(url, id) {
       var dl = String(url).split('?')[0] + '?dl=1';
       fetch(url).then(function (r) { return r.blob(); }).then(function (b) {
-        var f = new File([b], 'KING MD-' + id + '.' + ((b.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')), { type: b.type });
+        var f = new File([b], 'emmyhenz-' + id + '.' + ((b.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')), { type: b.type });
         if (navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(function () {});
-        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 800); KM.toast('Image saved', 'ok');
+        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 800); EH.toast('Image saved', 'ok');
       }).catch(function () { window.open(dl, '_blank'); });
     }
     function setReply(id) { var m = byId[id]; if (!m) return; replyTo = { _id: id, username: m.username, text: short(m.text || (m.sticker ? '[sticker]' : '[media]')) }; $('[data-rn]', body).textContent = '@' + m.username; $('[data-rt]', body).textContent = replyTo.text; $('[data-reply]', body).classList.remove('hide'); ta.focus(); }
@@ -235,24 +260,24 @@
       paint(); muteT = setInterval(paint, 1000);
     }
     function send(sticker) {
-      if (KM.needLogin('Sign in to chat with the community.')) return; if (editing) return doEdit(); if (typeof sticker !== 'string') sticker = null;
+      if (EH.needLogin('Sign in to chat with the community.')) return; if (editing) return doEdit(); if (typeof sticker !== 'string') sticker = null;
       var text = sticker ? '' : ta.value.trim(), image = sticker ? null : pendImg; if (!text && !image && !sticker) return;
-      if (text && !(KM.user && KM.user.isAdmin) && /(^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_])/i.test(text)) return KM.toast('Not allowed — only admins can use @all.', 'er');
+      if (text && !(EH.user && EH.user.isAdmin) && /(^|[^A-Za-z0-9_])@all(?![A-Za-z0-9_])/i.test(text)) return EH.toast('Not allowed — only admins can use @all.', 'er');
       var rp = replyTo; if (sticker) $('[data-stk]', body).classList.add('hide'); else { ta.value = ''; ta.style.height = ''; pendImg = null; $('[data-imgp]', body).classList.add('hide'); }
-      replyTo = null; $('[data-reply]', body).classList.add('hide'); KM.buzz(6);
-      var temp = { _id: 'tmp' + Date.now(), _st: 'sending', _body: { text: text || null, image: image || null, sticker: sticker || null, replyTo: rp ? rp._id : null }, username: me(), photo: KM.user && KM.user.photo, text: text || null, image: image, sticker: sticker, createdAt: new Date().toISOString(), proPlan: KM.user && KM.user.isPremium ? 'premium' : null, replyTo: rp ? { username: rp.username, text: rp.text } : null }; msgs.push(temp); render('bottom');
+      replyTo = null; $('[data-reply]', body).classList.add('hide'); EH.buzz(6);
+      var temp = { _id: 'tmp' + Date.now(), _st: 'sending', _body: { text: text || null, image: image || null, sticker: sticker || null, replyTo: rp ? rp._id : null }, username: me(), photo: EH.user && EH.user.photo, text: text || null, image: image, sticker: sticker, createdAt: new Date().toISOString(), proPlan: EH.user && EH.user.isPremium ? 'premium' : null, replyTo: rp ? { username: rp.username, text: rp.text } : null }; msgs.push(temp); render('bottom');
       post(temp);
     }
     /* sends (or sends again) a message shown with its clock; no connection = it stays, marked "not sent", and can be tapped to try again */
     function post(temp) {
       temp._st = 'sending'; lastSig = ''; render();
       var b = temp._body, sticker = b.sticker, text = b.text || '', image = b.image;
-      KM.api('/api/community/message', { method: 'POST', body: b, timeout: 30000 }).then(function (r) {
+      EH.api('/api/community/message', { method: 'POST', body: b, timeout: 30000 }).then(function (r) {
         var d = r.d || {};
         if (r.net || r.status >= 500) { temp._st = 'failed'; lastSig = ''; render(); return; }
         msgs = msgs.filter(function (x) { return x._id !== temp._id; });
-        if (!d.success && d.muted) { render(); if (!sticker && d.reason !== 'link') ta.value = text; KM.toast(d.error || 'You are muted', 'er'); mute(d.until, d.untilTomorrow); }
-        else if (!d.success) { render(); if (!sticker) { ta.value = text; pendImg = image; } KM.toast(d.error || 'Send failed', 'er'); if (d.premiumOnly && KM.openPremium) KM.openPremium(); }
+        if (!d.success && d.muted) { render(); if (!sticker && d.reason !== 'link') ta.value = text; EH.toast(d.error || 'You are muted', 'er'); mute(d.until, d.untilTomorrow); }
+        else if (!d.success) { render(); if (!sticker) { ta.value = text; pendImg = image; } EH.toast(d.error || 'Send failed', 'er'); if (d.premiumOnly && EH.openPremium) EH.openPremium(); }
         else {
           // shown straight away as sent (two ticks); the next refresh brings the saved message itself
           if (d.message && d.message._id) { msgs.push(Object.assign({}, d.message)); render(); }
@@ -264,25 +289,29 @@
     ta.oninput = function () { ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; mnCheck(); };
     /* @ mentions: typing "@" and the start of a name shows matching people to tap (people in the chat first, then anyone with that name; @all for admins) */
     var mnBox = document.createElement('div'); mnBox.className = 'mn-box hide'; $('.chat-in', body).parentNode.insertBefore(mnBox, $('.chat-in', body));
-    var mnCache = {}, mnT = null;
+    var mnCache = {}, mnT = null, mnInfo = {};   /* mnInfo: username -> { name, photo } of people found by the search */
     function mnQuery() { var v = ta.value, c = ta.selectionStart == null ? v.length : ta.selectionStart, m = /(^|\s)@([A-Za-z0-9_]{0,20})$/.exec(v.slice(0, c)); return m ? m[2] : null; }
     function mnShow(names) {
       if (!names.length) { mnBox.classList.add('hide'); mnBox.innerHTML = ''; return; }
-      mnBox.innerHTML = names.slice(0, 8).map(function (n) { return '<button type="button" class="tap' + (n === 'AI' ? ' ai' : '') + '" data-mn="' + esc(n) + '">@' + esc(n) + '</button>'; }).join('');
+      mnBox.innerHTML = names.slice(0, 9).map(function (n) {
+        var inf = mnInfo[n] || {}, sub = n === 'AI' ? 'KINGHENZ V4' : n === 'all' ? 'everyone' : (inf.name && inf.name !== n ? inf.name : '');
+        var pic = n === 'AI' ? '<img src="/img/logo/logo.png" alt="">' : n === 'all' ? '@' : (inf.photo ? '<img src="' + esc(inf.photo) + '" alt="" onerror="this.remove()">' : '') + esc(String(n)[0].toUpperCase());
+        return '<button type="button" class="tap' + (n === 'AI' ? ' ai' : '') + '" data-mn="' + esc(n) + '" style="display:inline-flex;align-items:center;gap:6px;padding-left:5px"><span style="position:relative;flex:none;width:24px;height:24px;border-radius:50%;overflow:hidden;background:var(--s2,#26262c);display:inline-flex;align-items:center;justify-content:center;font-size:11px">' + pic.replace('<img ', '<img style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" ') + '</span>@' + esc(n) + (sub ? ' <small style="opacity:.7;font-weight:600">' + esc(sub) + '</small>' : '') + '</button>';
+      }).join('');
       mnBox.classList.remove('hide');
     }
     function mnCheck() {
       var q = mnQuery(); if (q === null) return mnShow([]);
-      var ql = q.toLowerCase(), seen = { ai: 1 }, out = ['AI'];   /* @AI is always the first choice, whatever was typed after the @; then @all for admins */
-      if (KM.user && KM.user.isAdmin && 'all'.indexOf(ql) === 0) { out.push('all'); seen.all = 1; }
-      for (var i = msgs.length - 1; i >= 0 && out.length < 8; i--) { var u = msgs[i] && msgs[i].username; if (u && !seen[u.toLowerCase()] && u !== me() && u.toLowerCase().indexOf(ql) === 0) { seen[u.toLowerCase()] = 1; out.push(u); } }
+      var ql = q.toLowerCase(), seen = { AI: 1 }, out = ['AI'];   /* seen: exact usernames (Admin and admin are two people) */   /* @AI is always the first choice, whatever was typed after the @; then @all for admins */
+      if (EH.user && EH.user.isAdmin && 'all'.indexOf(ql) === 0) { out.push('all'); seen.all = 1; }
+      for (var i = msgs.length - 1; i >= 0 && out.length < 8; i--) { var u = msgs[i] && msgs[i].username; if (u && !msgs[i].isAI && !seen[u] && u.toLowerCase().indexOf(ql) === 0) { seen[u] = 1; out.push(u); if (msgs[i].photo && !mnInfo[u]) mnInfo[u] = { name: msgs[i].name, photo: msgs[i].photo }; } }
       mnShow(out);
-      if (ql.length >= 2 && out.length < 5) {
+      if (ql.length >= 1) {   /* everyone else, from the first letter: by username, first name or last name */
         clearTimeout(mnT);
         mnT = setTimeout(function () {
-          var add = function (list) { if (mnQuery() !== q) return; list.forEach(function (u) { if (u && !seen[u.toLowerCase()] && u !== me()) { seen[u.toLowerCase()] = 1; out.push(u); } }); mnShow(out); };
-          if (mnCache[ql]) return add(mnCache[ql]);
-          KM.api('/api/community/people?q=' + encodeURIComponent(ql), { timeout: 6000 }).then(function (r) { var d = r.d; var l = (d && d.users || []).map(function (x) { return typeof x === 'string' ? x : x.username; }).filter(Boolean); mnCache[ql] = l; add(l); });
+          var add = function (list) { if (mnQuery() !== q) return; list.forEach(function (u) { if (u && !seen[u]) { seen[u] = 1; out.push(u); } }); mnShow(out); };
+          if (mnCache[q]) return add(mnCache[q]);
+          EH.api('/api/community/people?q=' + encodeURIComponent(q), { timeout: 6000 }).then(function (r) { var d = r.d; (d && d.users || []).forEach(function (x) { if (x && x.username) mnInfo[x.username] = { name: x.name, photo: x.photo }; }); var l = (d && d.users || []).map(function (x) { return typeof x === 'string' ? x : x.username; }).filter(Boolean); mnCache[q] = l; add(l); });
         }, 280);
       }
     }
@@ -294,14 +323,16 @@
     };
     ta.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(hover:hover)').matches) { e.preventDefault(); send(); } };
     $('[data-stkb]', body).onclick = function () { $('[data-stk]', body).classList.toggle('hide'); };
+    // a gift in the chat: to the person you are replying to (or type who); it plays live for everyone on this page
+    $('[data-giftb]', body).onclick = function () { if (window.EHGift) EHGift.openPanel({ context: 'community', to: replyTo && replyTo.username !== me() ? replyTo.username : undefined }); };
     $('[data-stk]', body).onclick = function (e) { var b = e.target.closest ? e.target.closest('[data-s]') : null; if (b) send(b.dataset.s); };
-    KM.api('/api/community/stickers', { auth: false }).then(function (r) { var d = r.d; if (!alive || !d || !d.success || !Array.isArray(d.stickers)) return; STK = d.stickers.map(function (x) { stkM[x.id] = x; return [x.id, x.name]; }); $('[data-stk]', body).innerHTML = trayHtml(); lastSig = ''; render(); });
-    $('[data-img]', body).onchange = function (e) { var file = e.target.files[0]; e.target.value = ''; if (!file) return; if (file.size > 3 * 1024 * 1024) return KM.toast('Image too large (max 3MB)', 'er'); var rd = new FileReader(); rd.onload = function (ev) { pendImg = ev.target.result; $('[data-imgv]', body).src = pendImg; $('[data-imgp]', body).classList.remove('hide'); }; rd.readAsDataURL(file); };
+    EH.api('/api/community/stickers', { auth: false }).then(function (r) { var d = r.d; if (!alive || !d || !d.success || !Array.isArray(d.stickers)) return; STK = d.stickers.map(function (x) { stkM[x.id] = x; return [x.id, x.name]; }); $('[data-stk]', body).innerHTML = trayHtml(); lastSig = ''; render(); });
+    $('[data-img]', body).onchange = function (e) { var file = e.target.files[0]; e.target.value = ''; if (!file) return; if (file.size > 3 * 1024 * 1024) return EH.toast('Image too large (max 3MB)', 'er'); var rd = new FileReader(); rd.onload = function (ev) { pendImg = ev.target.result; $('[data-imgv]', body).src = pendImg; $('[data-imgp]', body).classList.remove('hide'); }; rd.readAsDataURL(file); };
     $('[data-imgx]', body).onclick = function () { pendImg = null; $('[data-imgp]', body).classList.add('hide'); };
     pins.onclick = function () {
-      var s = KM.sheet({ title: 'Pinned messages', html: '<div class="spinner"></div>' });
-      KM.api('/api/community/pinned', { auth: false }).then(function (r) { var d = r.d; if (!d || !d.success) { s.el.innerHTML = '<div class="empty"><b>Could not load pinned messages</b></div>'; return; } var l = d.messages || [];
-        s.el.innerHTML = l.length ? '<div class="grp">' + l.map(function (m) { return '<div class="row tap" data-pid="' + esc(m._id) + '" data-pat="' + esc(m.createdAt) + '"><div class="ri" style="--a:#fbbf24;--b:#d97706">' + ic('pin') + '</div><div class="rt"><b>@' + esc(m.username) + '</b><small style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;color:var(--t1)">' + (m.text ? esc(m.text) : 'Photo') + '</small><small>' + KM.ago(m.createdAt) + '</small></div></div>'; }).join('') + '</div>' : '<div class="empty"><div class="ei">' + ic('pin') + '</div><b>No pinned messages</b></div>';
+      var s = EH.sheet({ title: 'Pinned messages', html: '<div class="spinner"></div>' });
+      EH.api('/api/community/pinned', { auth: false }).then(function (r) { var d = r.d; if (!d || !d.success) { s.el.innerHTML = '<div class="empty"><b>Could not load pinned messages</b></div>'; return; } var l = d.messages || [];
+        s.el.innerHTML = l.length ? '<div class="grp">' + l.map(function (m) { return '<div class="row tap" data-pid="' + esc(m._id) + '" data-pat="' + esc(m.createdAt) + '">' + EH.avatar({ username: m.username, photo: m.photo }, 'sm') + '<div class="rt"><b>' + esc(m.name || '@' + m.username) + '</b><small style="display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;color:var(--t1)">' + (m.text ? esc(m.text) : 'Photo') + '</small><small>' + EH.ago(m.createdAt) + '</small></div></div>'; }).join('') + '</div>' : '<div class="empty"><div class="ei">' + ic('pin') + '</div><b>No pinned messages</b></div>';
         $$('.row[data-pid]', s.el).forEach(function (row) { row.onclick = function () { s.close(); gotoMsg(row.dataset.pid, row.dataset.pat); }; }); });
     };
 
@@ -315,14 +346,14 @@
       if (show(id)) return;
       var from = Math.max(0, (Date.parse(createdAt) || 0) - 60000), got = [], n = 0; setNote('<span class="spinner" style="width:16px;height:16px;display:inline-block;vertical-align:-3px;margin-right:8px"></span>Loading older messages…');
       (function page() {
-        KM.api('/api/community/since?after=' + from, { auth: false, timeout: 20000 }).then(function (r) {
-          var d = r.d; if (!d || !d.success || ++n > 6) { setNote(''); if (!d || !d.success) KM.toast('Could not open that message', 'er'); return; }
+        EH.api('/api/community/since?after=' + from, { auth: false, timeout: 20000 }).then(function (r) {
+          var d = r.d; if (!d || !d.success || ++n > 6) { setNote(''); if (!d || !d.success) EH.toast('Could not open that message', 'er'); return; }
           var add = d.messages || []; got = got.concat(add);
           if (add.length && d.hasMore) { from = at(add[add.length - 1]); return page(); }
           var have = {}; got.forEach(function (m) { have[m._id] = 1; });
           msgs = got.concat(msgs.filter(function (m) { return !have[m._id]; })).sort(function (a, b) { return String(a._id).indexOf('tmp') === 0 ? 1 : String(b._id).indexOf('tmp') === 0 ? -1 : at(a) - at(b); });
           lastSig = ''; render('older'); setNote('');
-          setTimeout(function () { if (!show(id)) KM.toast('That message is no longer in the chat', 'er'); }, 60);
+          setTimeout(function () { if (!show(id)) EH.toast('That message is no longer in the chat', 'er'); }, 60);
         });
       })();
     }
@@ -335,39 +366,48 @@
     var moved = false; ['touchstart', 'wheel', 'mousedown'].forEach(function (ev) { list.addEventListener(ev, function () { moved = true; }, { passive: true }); });
     function loadOlder() {
       if (olderBusy || older || !msgs.length) return; var first = msgs.filter(function (m) { return String(m._id).indexOf('tmp') !== 0; })[0]; if (!first) return; olderBusy = true;
-      KM.api('/api/community/messages?before=' + at(first) + '&limit=40', { auth: false }).then(function (r) { olderBusy = false; var d = r.d; if (!d || !d.success) return; var have = {}; msgs.forEach(function (m) { have[m._id] = 1; }); var add = (d.messages || []).filter(function (m) { return !have[m._id]; }); if (!d.hasMore || !add.length) older = true; msgs = add.concat(msgs); lastSig = ''; render('older'); });
+      EH.api('/api/community/messages?before=' + at(first) + '&limit=40', { auth: false }).then(function (r) { olderBusy = false; var d = r.d; if (!d || !d.success) return; var have = {}; msgs.forEach(function (m) { have[m._id] = 1; }); var add = (d.messages || []).filter(function (m) { return !have[m._id]; }); if (!d.hasMore || !add.length) older = true; msgs = add.concat(msgs); lastSig = ''; render('older'); });
     }
     function fetchNew() {
-      if (!alive) return; KM.api('/api/community/messages', { auth: false }).then(function (r) { var d = r.d; if (!alive || !d || !d.success) return;
+      if (!alive) return; EH.api('/api/community/messages', { auth: false }).then(function (r) { var d = r.d; if (!alive || !d || !d.success) return;
         var cur = {}, keep = msgs.filter(function (m) { return String(m._id).indexOf('tmp') === 0; }); (d.messages || []).forEach(function (m) { cur[m._id] = 1; });
         var olderOnes = msgs.filter(function (m) { return String(m._id).indexOf('tmp') !== 0 && !cur[m._id] && d.messages.length && at(m) < at(d.messages[0]); });
         msgs = olderOnes.concat(d.messages || [], keep); if (typeof d.pinnedCount === 'number') setPins(d.pinnedCount); render();
-        var newest = Math.max.apply(null, [Date.now() - 1000].concat(msgs.map(at))); KM.ls.set('eh_chat_seen', String(newest)); if (KM.token) KM.api('/api/community/read', { method: 'POST', body: { at: newest }, keepAuth: true }); });
+        var newest = Math.max.apply(null, [Date.now() - 1000].concat(msgs.map(at))); EH.ls.set('eh_chat_seen', String(newest)); if (EH.token) EH.api('/api/community/read', { method: 'POST', body: { at: newest }, keepAuth: true }); });
     }
     function open() {
-      KM.pageOn('community').then(function (ok) { if (!ok) { list.innerHTML = '<div class="empty" style="padding-top:60px"><div class="ei">' + ic('warn') + '</div><b>Under maintenance</b><p>The community is temporarily unavailable.</p></div>'; return; }
-        KM.api('/api/community/status', { auth: false }).then(function (r) { status = r.d || {}; var u = KM.user;
+      EH.pageOn('community').then(function (ok) { if (!ok) { list.innerHTML = '<div class="empty" style="padding-top:60px"><div class="ei">' + ic('warn') + '</div><b>Under maintenance</b><p>The community is temporarily unavailable.</p></div>'; return; }
+        EH.api('/api/community/status', { auth: false }).then(function (r) { status = r.d || {}; var u = EH.user;
           if (!status.enabled) { list.innerHTML = '<div class="empty" style="padding-top:60px"><div class="ei">' + ic('chat') + '</div><b>Community chat is currently disabled</b></div>'; return; }
           if (u && u.chatBanned) setNote(ic('x') + ' Your chat access is on hold' + (u.chatBanReason ? ': ' + esc(u.chatBanReason) : ' due to violation of rules and guidelines.'));
           else if (status.locked && status.lockedAdminOnly && !(u && u.isAdmin)) setNote(ic('lock') + ' Chat is locked by an admin.');
           else if (!u) { foot.hidden = true; setNote('<button class="btn sm tap" data-login>' + ic('user') + ' Sign in to chat</button>'); }
           else foot.hidden = false;
-          KM.api('/api/community/messages', { auth: false }).then(function (r2) { var d = r2.d; if (!d || !d.success) { list.innerHTML = '<div class="empty"><b>Failed to load chat</b></div>'; return; } msgs = d.messages || []; loaded = true; if (typeof d.pinnedCount === 'number') setPins(d.pinnedCount);
+          EH.api('/api/community/messages', { auth: false }).then(function (r2) { var d = r2.d; if (!d || !d.success) { list.innerHTML = '<div class="empty"><b>Failed to load chat</b></div>'; return; } msgs = d.messages || []; loaded = true; if (typeof d.pinnedCount === 'number') setPins(d.pinnedCount);
             /* open where you stopped: a line "N new messages" above the first one you have not read, and the chat scrolls to it (not to the very bottom) */
-            var seen = Number(KM.ls.get('eh_chat_seen') || 0), mine = me();
+            var seen = Number(EH.ls.get('eh_chat_seen') || 0), mine = me();
             var finish = function () {
               var un = seen ? msgs.filter(function (m) { return String(m._id).indexOf('tmp') !== 0 && at(m) > seen && m.username !== mine && !m.isGift; }) : [];
               unreadId = un.length ? un[0]._id : null; unreadN = un.length; if (un.length) $('[data-newbtn] span', body).textContent = un.length + ' new message' + (un.length === 1 ? '' : 's') + ' · tap for the latest';
-              render(unreadId ? 'unread' : 'bottom');
-              var newest = Math.max.apply(null, [Date.now() - 1000].concat(msgs.map(at))); KM.ls.set('eh_chat_seen', String(newest)); if (KM.token) KM.api('/api/community/read', { method: 'POST', body: { at: newest }, keepAuth: true });
+              if (restored) { unreadId = null; unreadN = 0; render(); }   // came back: fresh messages slot in without moving what you see
+              else render(unreadId ? 'unread' : 'bottom');
+              var newest = Math.max.apply(null, [Date.now() - 1000].concat(msgs.map(at))); EH.ls.set('eh_chat_seen', String(newest)); if (EH.token) EH.api('/api/community/read', { method: 'POST', body: { at: newest }, keepAuth: true });
             };
             if (seen && msgs.length && at(msgs[0]) > seen) {   // even the oldest of the newest 40 is new to you: everything since you stopped is loaded, so the line sits at the right place
-              KM.api('/api/community/since?after=' + seen, { auth: false, timeout: 20000 }).then(function (r3) { var d3 = r3.d; if (alive && d3 && d3.success && d3.messages && d3.messages.length) msgs = d3.messages; if (alive) finish(); });
+              EH.api('/api/community/since?after=' + seen, { auth: false, timeout: 20000 }).then(function (r3) { var d3 = r3.d; if (alive && d3 && d3.success && d3.messages && d3.messages.length) msgs = d3.messages; if (alive) finish(); });
             } else finish(); });
           timer = setInterval(function () { if (!document.hidden) fetchNew(); }, 4000); }); });
     }
+    var restored = false;
+    if (CHAT_CACHE && Date.now() - CHAT_CACHE.at < 15 * 60e3 && CHAT_CACHE.msgs.length) {
+      msgs = CHAT_CACHE.msgs.slice(); loaded = true; restored = true;
+      if (CHAT_CACHE.foot && EH.user && !EH.user.chatBanned) foot.hidden = false;
+      render('bottom'); if (!CHAT_CACHE.bottom) list.scrollTop = CHAT_CACHE.top;
+    }
     open();
-    var off = KM.on('user', function () { foot.hidden = !(KM.user && !(status && status.locked && status.lockedAdminOnly && !KM.user.isAdmin) && !KM.user.chatBanned); });
-    return { destroy: function () { alive = false; clearInterval(timer); clearInterval(muteT); clearInterval(liveT); clearInterval(vwI); off(); } };
+    var off = EH.on('user', function () { foot.hidden = !(EH.user && !(status && status.locked && status.lockedAdminOnly && !EH.user.isAdmin) && !EH.user.chatBanned); });
+    return { destroy: function () {
+      try { if (loaded && msgs.length) CHAT_CACHE = { msgs: msgs.filter(function (m) { return String(m._id).indexOf('tmp') !== 0; }).slice(-150), top: list.scrollTop, bottom: list.scrollHeight - list.scrollTop - list.clientHeight < 90, foot: !foot.hidden, at: Date.now() }; } catch (e) {}
+      alive = false; clearInterval(timer); clearInterval(muteT); clearInterval(liveT); clearInterval(vwI); off(); } };
   } });
 })();

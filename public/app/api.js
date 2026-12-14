@@ -1,12 +1,12 @@
 /* Developers screen: the API docs + a "try it" playground, inside the app (same content as the website's API page). */
 (function () {
-  var KM = window.KM, $ = KM.$, $$ = KM.$$, ic = KM.ic, esc = KM.esc;
+  var EH = window.EH, $ = EH.$, $$ = EH.$$, ic = EH.ic, esc = EH.esc;
   var ORIGIN = location.origin.replace(/^https?:\/\/app\./, 'https://');   // the app lives on its own address; the API is on the main site
 
   /* keys made on this phone are kept here so the playground can fill them in (the server shows a key only once) */
-  var storeKey = function () { return 'eh_ak_' + ((KM.user && KM.user.username) || 'x'); };
-  KM.akLocal = function () { try { return JSON.parse(KM.ls.get(storeKey()) || '{}') || {}; } catch (e) { return {}; } };
-  KM.akSave = function (m) { try { KM.ls.set(storeKey(), JSON.stringify(m)); } catch (e) {} };
+  var storeKey = function () { return 'eh_ak_' + ((EH.user && EH.user.username) || 'x'); };
+  EH.akLocal = function () { try { return JSON.parse(EH.ls.get(storeKey()) || '{}') || {}; } catch (e) { return {}; } };
+  EH.akSave = function (m) { try { EH.ls.set(storeKey(), JSON.stringify(m)); } catch (e) {} };
 
   var EPS = {
     'channel-react': { title: 'Channel React', method: 'GET', path: '/api/v1/channel-react', cost: 'Costs 1–6 coins by amount (Premium: your daily Premium uses first, then coins. Free accounts: the free daily limit, up to 1,000 per request).',
@@ -28,8 +28,8 @@
     return ORIGIN + e.path + '?' + q.join('&');
   }
 
-  KM.screen('api', { mount: function (scr) {
-    var f = KM.frame(scr, { bar: 'push', title: 'Developers', sub: 'API docs and a live test', icon: 'code', ia: '#a78bfa', ib: '#6d28d9' }), body = f.body, alive = true, cur = 'channel-react';
+  EH.screen('api', { mount: function (scr) {
+    var f = EH.frame(scr, { bar: 'push', title: 'Developers', sub: 'API docs and a live test', icon: 'code', ia: '#a78bfa', ib: '#6d28d9' }), body = f.body, alive = true, cur = 'channel-react';
     var cards = ORDER.map(function (k) {
       var e = EPS[k];
       return '<div class="card rise" style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:rgba(34,197,94,.16);color:#4ade80">' + e.method + '</span><b>' + esc(e.title) + '</b></div>' +
@@ -50,7 +50,7 @@
       '<div class="sec"><h3>Endpoints</h3></div>' + cards;
 
     var ep = $('[data-pgep]', body), keyIn = $('[data-pgkey]', body), fields = $('[data-pgfields]', body), out = $('[data-out]', body);
-    var loc = KM.akLocal(), ids = Object.keys(loc); if (ids.length) keyIn.value = loc[ids[ids.length - 1]];
+    var loc = EH.akLocal(), ids = Object.keys(loc); if (ids.length) keyIn.value = loc[ids[ids.length - 1]];
     function paintFields() {
       var e = EPS[cur];
       fields.innerHTML = e.params.map(function (p) { return '<div class="fld"><span>' + esc(p[1]) + '</span><input class="inp" data-pf="' + p[0] + '" placeholder="' + esc(p[3]) + '" autocomplete="off" autocapitalize="off" spellcheck="false"></div>'; }).join('');
@@ -59,10 +59,10 @@
     ep.onchange = function () { cur = ep.value; out.innerHTML = ''; paintFields(); };
     $('[data-run]', body).onclick = function () {
       var btn = this, e = EPS[cur], key = keyIn.value.trim();
-      if (!key) return KM.toast('Paste your API key first', 'er');
+      if (!key) return EH.toast('Paste your API key first', 'er');
       var q = ['apikey=' + encodeURIComponent(key)], miss = null;
       e.params.forEach(function (p) { var v = ($('[data-pf="' + p[0] + '"]', body).value || '').trim(); if (!v && p[2]) miss = p[1]; if (v) q.push(p[0] + '=' + encodeURIComponent(v)); });
-      if (miss) return KM.toast('Fill in: ' + miss, 'er');
+      if (miss) return EH.toast('Fill in: ' + miss, 'er');
       var go = function () {
         btn.classList.add('busy'); out.innerHTML = '<div class="skb" style="height:60px"></div>';
         var t0 = Date.now();
@@ -70,16 +70,16 @@
           btn.classList.remove('busy'); var pretty = r.text; try { pretty = JSON.stringify(JSON.parse(r.text), null, 2); } catch (x) {}
           out.innerHTML = '<div class="note" style="margin:0 2px 6px"><b style="color:' + (r.status < 300 ? '#4ade80' : '#f87171') + '">HTTP ' + r.status + '</b> · ' + (Date.now() - t0) + ' ms</div><pre style="margin:0;padding:12px;border-radius:12px;background:rgba(0,0,0,.35);font-size:11.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all;max-height:320px;overflow:auto;-webkit-user-select:text;user-select:text">' + esc(pretty) + '</pre>' +
             '<div class="btns" style="margin-top:8px"><button class="btn alt sm tap" data-cpo>' + ic('copy') + ' Copy answer</button></div>';
-          $('[data-cpo]', out).onclick = function () { KM.copy(pretty, 'Copied'); };
-          if (e.cost.indexOf('Costs') === 0) KM.refreshUser();
+          $('[data-cpo]', out).onclick = function () { EH.copy(pretty, 'Copied'); };
+          if (e.cost.indexOf('Costs') === 0) EH.refreshUser();
         }).catch(function () { btn.classList.remove('busy'); out.innerHTML = '<div class="card err">Could not reach the server. Check your connection.</div>'; });
       };
-      if (e.cost.indexOf('Costs') === 0) KM.confirm({ title: 'Run this for real?', text: 'This request is real: it sends reactions or votes and uses coins (or your Premium uses).', ok: 'Run it' }).then(function (y) { if (y) go(); });
+      if (e.cost.indexOf('Costs') === 0) EH.confirm({ title: 'Run this for real?', text: 'This request is real: it sends reactions or votes and uses coins (or your Premium uses).', ok: 'Run it' }).then(function (y) { if (y) go(); });
       else go();
     };
-    $$('[data-cp]', body).forEach(function (b) { b.onclick = function () { KM.copy(exampleUrl(b.dataset.cp), 'Example copied'); }; });
+    $$('[data-cp]', body).forEach(function (b) { b.onclick = function () { EH.copy(exampleUrl(b.dataset.cp), 'Example copied'); }; });
     $$('[data-try]', body).forEach(function (b) { b.onclick = function () { cur = b.dataset.try; ep.value = cur; out.innerHTML = ''; paintFields(); var pg = $('[data-pg]', body); if (pg && pg.scrollIntoView) pg.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; });
-    $('[data-keys]', body).onclick = function () { if (KM.openApiKeys) KM.openApiKeys(); };
+    $('[data-keys]', body).onclick = function () { if (EH.openApiKeys) EH.openApiKeys(); };
     paintFields();
     return { destroy: function () { alive = false; } };
   } });

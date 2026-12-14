@@ -1,16 +1,16 @@
-/* ───────── K̷I̷N̷G̷H̷E̷N̷Z̷ V4 — installed app: design system ───────── */
+/* ───────── KINGHENZ V4 — installed app: design system ───────── */
 :root{--p:#ff2e93;--p2:#2b6bff;--p-rgb:255,46,147;--p2-rgb:43,107,255;--bg:#070612;--s1:#100f1c;--s2:#181726;--s3:#211f30;--s4:#2b293c;--tx:#fff;--t1:#e4e7f0;--t2:#868da1;--line:rgba(130,120,255,.1);--ok:#22c55e;--wa:#f59e0b;--er:#ef4444;
   --fill:rgba(255,255,255,.07);--ph:#5b6174;--ov:rgba(0,0,0,.62);--tabbg:#15141f;--chatbg:#09091a;--adbg:#0b0a18;
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.5,.5,1)}
 :root[data-theme=light]{--bg:#f3f2fb;--s1:#ffffff;--s2:#ffffff;--s3:#eeecf8;--s4:#e4e1f3;--tx:#0e1120;--t1:#2a2f46;--t2:#6a728c;--line:rgba(80,70,180,.12);--fill:rgba(16,19,34,.06);--ph:#9aa1b8;--ov:rgba(10,12,24,.45);--tabbg:#ffffff;--chatbg:#f6f5fd;--adbg:#f0eff9}
-/* the logo follows the chosen accent — pink keeps the pink+blue mix, every other colour has its own tinted logo (content: swaps the pixels only, src stays /logo.png) */
-[data-accent=blue] img[src*="/logo.png"]{content:url(/logo-blue.png)}
-[data-accent=green] img[src*="/logo.png"]{content:url(/logo-green.png)}
-[data-accent=red] img[src*="/logo.png"]{content:url(/logo-red.png)}
-[data-accent=purple] img[src*="/logo.png"]{content:url(/logo-purple.png)}
-[data-accent=orange] img[src*="/logo.png"]{content:url(/logo-orange.png)}
-[data-accent=gold] img[src*="/logo.png"]{content:url(/logo-gold.png)}
-[data-accent=aurora] img[src*="/logo.png"]{content:url(/logo-aurora.png)}
+/* the logo follows the chosen accent — pink keeps the pink+blue mix, every other colour has its own tinted logo (content: swaps the pixels only, src stays /img/logo/logo.png) */
+[data-accent=blue] img[src*="/img/logo/logo.png"]{content:url(/img/logo/logo-blue.png)}
+[data-accent=green] img[src*="/img/logo/logo.png"]{content:url(/img/logo/logo-green.png)}
+[data-accent=red] img[src*="/img/logo/logo.png"]{content:url(/img/logo/logo-red.png)}
+[data-accent=purple] img[src*="/img/logo/logo.png"]{content:url(/img/logo/logo-purple.png)}
+[data-accent=orange] img[src*="/img/logo/logo.png"]{content:url(/img/logo/logo-orange.png)}
+[data-accent=gold] img[src*="/img/logo/logo.png"]{content:url(/img/logo/logo-gold.png)}
+[data-accent=aurora] img[src*="/img/logo/logo.png"]{content:url(/img/logo/logo-aurora.png)}
 :root[data-theme=light] .card,:root[data-theme=light] .grp,:root[data-theme=light] .tabs-in{box-shadow:0 1px 3px rgba(16,19,34,.06)}
 :root[data-theme=light] .sheet{box-shadow:0 -12px 40px rgba(16,19,34,.18)}
 :root[data-theme=light] .toast{background:#1c2033;color:#fff}
@@ -80,7 +80,7 @@ body.ready #app{opacity:1;transition:opacity .5s ease}
 .heye{width:30px;height:38px;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--t2);flex:none}
 .pill{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 5px 0 6px;border-radius:99px;background:var(--fill);border:1px solid var(--line);font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;flex:none}
 .pill .plus{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;color:#fff;background:var(--p);flex:none}
-.coin{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#3a2600;-webkit-text-fill-color:#3a2600;background-color:#f5b417;background:linear-gradient(145deg,#ffe9a3,#f5b417 60%,#d99a00),#f5b417;flex:none}
+.coin{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;flex:none;color:transparent;-webkit-text-fill-color:transparent;overflow:hidden;background:url(/img/coin.webp?v=1) center/contain no-repeat;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .signin{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 17px 0 14px;border-radius:99px;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-size:14px;font-weight:800;flex:none}
 .signin svg{font-size:17px}
 .av{position:relative;width:38px;height:38px;border-radius:50%;overflow:visible;background:linear-gradient(135deg,var(--p),var(--p2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#fff;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px rgba(var(--p-rgb),.55);flex:none}
@@ -181,11 +181,12 @@ select.inp{background-image:linear-gradient(45deg,transparent 50%,var(--t2) 50%)
 @keyframes biRing{0%{transform:scale(.6);opacity:.55}100%{transform:scale(1.35);opacity:0}}
 html.lite .bi-badge,html.droid .bi-badge{animation:none}
 html.lite .bi-ring::after,html.droid .bi-ring::after{animation:none;display:none}
-.vseal{width:var(--bs,16px);height:var(--bs,16px)}
-.pbadge{position:relative;display:inline-flex;width:var(--bs,16px);height:var(--bs,16px)}
-.pbadge .pb-c{width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 25%,#ffe9a3,#f5b417 60%,#c88a00);box-shadow:0 0 8px rgba(245,180,23,.6);overflow:hidden;position:relative}
-.pbadge b{font-size:calc(var(--bs,16px)*.62);font-weight:900;color:#3a2600;line-height:1}
-.pbadge .pb-c::after{content:"";position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:translateX(-160%) skewX(-18deg);animation:sweep 3s ease-in-out infinite}
+.vseal{display:inline-block;flex:none;width:calc(var(--bs,16px)*1.45);height:calc(var(--bs,16px)*1.26);vertical-align:-.32em;margin:0 -.04em;background-image:url(/img/pb/verified-a.png?v=1);-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;background-position:center;background-size:contain;background-repeat:no-repeat}
+.vseal.big{background-image:url(/img/pb/verified.png?v=1)}
+.abadge{display:inline-block;flex:none;width:calc(var(--bs,16px)*1.02);height:calc(var(--bs,16px)*1.21);vertical-align:-.3em;background-image:url(/img/pb/admin-a.png?v=1);-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;background-position:center;background-size:contain;background-repeat:no-repeat}
+.abadge.big{background-image:url(/img/pb/admin.png?v=1)}
+.pbadge{position:relative;display:inline-block;flex:none;width:calc(var(--bs,16px)*1.22);height:calc(var(--bs,16px)*1.26);vertical-align:-.32em;background-image:url(/img/pb/premium-a.png?v=2);-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;background-position:center;background-size:contain;background-repeat:no-repeat}
+.pbadge.big{background-image:url(/img/pb/premium.png?v=2)}
 
 /* splash */
 #splash{position:fixed;inset:0;z-index:200;background:var(--bg);background-image:radial-gradient(circle at 30% 25%,rgba(var(--p-rgb),.18),transparent 55%),radial-gradient(circle at 75% 80%,rgba(var(--p2-rgb),.18),transparent 55%);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
@@ -254,9 +255,8 @@ body.leaving .lead{opacity:1}
 .adc-w{display:flex;align-items:center;justify-content:center;min-height:50px}
 .adc iframe{display:block;width:320px;max-width:100%;height:50px;border:0;overflow:hidden}
 
-@media (prefers-reduced-motion:reduce){.rise{animation-duration:.01s;animation-delay:0s}.pbadge .pb-c::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.rise{animation-duration:.01s;animation-delay:0s}}
 /* light fixes for a few hard-coded spots */
-.pbadge .pb-c{box-shadow:none}
 /* smooth mode (slow phones) + every Android phone: no glow, no blur, no endless animations */
 html.lite .sp-glow,html.droid .sp-glow{animation:none}
 html.droid .sheet,html.lite .sheet{box-shadow:none}
@@ -264,7 +264,7 @@ html.droid .btn,html.lite .btn{box-shadow:none}
 html.droid .btn.gold,html.lite .btn.gold{box-shadow:none}
 html.droid .tabs-in,html.lite .tabs-in{box-shadow:none}
 html.droid .scr.in-push,html.droid .scr.out-back,html.lite .scr.in-push,html.lite .scr.out-back{box-shadow:none}
-html.droid .pbadge .pb-c::after,html.lite .pbadge .pb-c::after,html.droid .mcard::after,html.lite .mcard::after{animation:none;display:none}
+html.droid .mcard::after,html.lite .mcard::after{animation:none;display:none}
 html.droid .rise,html.lite .rise{animation:none}
 html.droid .av.lg{box-shadow:0 0 0 3px var(--bg),0 0 0 5px rgba(var(--p-rgb),.6)}
 
@@ -394,12 +394,12 @@ html.prem .pill{border-color:rgba(255,205,90,.55)}
 /* the captcha's loading spinner: a full round ring */
 .altcha-spinner{width:22px!important;height:22px!important;border:3px solid rgba(255,46,147,.22)!important;border-top-color:var(--p,#ff2e93)!important;border-radius:50%!important;opacity:1!important}
 
-/* Christmas (see /xmas-deco.js): the pine-garland rope hangs from the bottom of the top bar and a tree with gift boxes stands in the corner,
+/* Christmas (see /js/xmas-deco.js): the pine-garland rope hangs from the bottom of the top bar and a tree with gift boxes stands in the corner,
    both drawn ABOVE the page so nothing covers them, and neither ever takes a tap */
 html.xmas-deco .bar::after{display:block;top:calc(100% - 8px);height:50px;background:var(--xm-garland) repeat-x 0 0/auto 50px;animation:none;z-index:6}
 html.xmas-deco body[data-scr=home] #app::after{content:'';position:absolute;right:6px;bottom:calc(var(--sab) + 84px);width:74px;height:98px;background:var(--xm-tree) no-repeat center bottom/contain;z-index:39;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
 html.xmas-deco body[data-scr=chat] .bar::after{display:none}
-/* the other celebrations: their own figure (see /season-art.js) in the same corner as the tree */
+/* the other celebrations: their own figure (see /js/season-art.js) in the same corner as the tree */
 html.season-fig body[data-scr=home] #app::after{content:'';position:absolute;right:6px;bottom:calc(var(--sab) + 84px);width:74px;height:98px;background:var(--sd-fig) no-repeat center bottom/contain;z-index:39;pointer-events:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
 /* the greeting card with a picture behind it (Father Christmas, New Year fireworks): the words stay readable on the left */
 .sxc.pic{min-height:96px;background:linear-gradient(90deg,rgba(6,10,28,.88) 0%,rgba(6,10,28,.55) 46%,rgba(6,10,28,0) 72%),var(--sxc-pic) no-repeat right center/cover;border-color:rgba(255,255,255,.16)}
@@ -418,12 +418,17 @@ html.season-fig body[data-scr=home] #app::after{content:'';position:absolute;rig
 /* Messages: My chats / All chats switch (full admins) */
 .dm-tg{display:flex;gap:6px;margin:10px 16px 2px;padding:4px;border-radius:14px;background:var(--s2);border:1px solid var(--line)}
 .dm-tg button{flex:1;border:0;background:none;color:var(--t2);font:inherit;font-weight:700;font-size:13.5px;padding:8px 6px;border-radius:10px;cursor:pointer}
+.dm-allun{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;border-radius:9px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;line-height:18px}
 .dm-tg button.on{background:linear-gradient(135deg,var(--p),var(--p2,var(--p)));color:#fff;box-shadow:0 4px 14px -6px var(--p)}
 
-/* the K̷I̷N̷G̷H̷E̷N̷Z̷ V4 name in the top bar: several colours that drift slowly and smoothly */
+/* the KINGHENZ V4 name in the top bar: several colours that drift slowly and smoothly */
 html:root .bar .brand b{background:linear-gradient(90deg,#3b82f6,#22c55e,#facc15,#f472b6,#a855f7,#3b82f6);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:ehHue 14s linear infinite}
 @keyframes ehHue{0%{background-position:0% 50%}100%{background-position:300% 50%}}
 @media (prefers-reduced-motion:reduce){html:root .bar .brand b{animation:none}}
 
-/* Keep Father Christmas and his gifts visible on the right side of the seasonal greeting card. */
-.sxc.pic{background-position:right center}
+/* "You've been invited by …" on the sign-in sheet */
+.inv-card{display:flex;align-items:center;gap:12px;margin:0 0 6px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(251,191,36,.16),rgba(245,158,11,.06));border:1px solid rgba(251,191,36,.35)}
+.inv-av{position:relative;width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 0 0 2px rgba(251,191,36,.9),0 0 0 4px rgba(251,191,36,.18)}
+.inv-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%!important}.inv-av b{font-size:17px;color:#fff}
+.inv-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.inv-t small{font-size:12px;color:var(--t2)}.inv-t b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-g{color:#f59e0b;flex:none;display:grid;place-items:center}.inv-g svg{width:22px;height:22px}.inv-s{font-size:12.5px;color:var(--t2);text-align:center;margin:0 0 10px}

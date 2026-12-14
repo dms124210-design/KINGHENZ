@@ -5,7 +5,7 @@
    Android / smooth mode, and a mistake in here can never break the app. */
 (function () {
   'use strict';
-  var KM = window.KM; if (!KM) return;
+  var EH = window.EH; if (!EH) return;
 
   function svg(inner, vb) { return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (vb || '0 0 64 52') + '">' + inner + '</svg>'; }
   function edge(inner) { return svg(inner, '0 0 56 14').replace('<svg ', '<svg width="56" height="14" '); }
@@ -17,7 +17,7 @@
 
   /* p = main colour, p2 = second colour of the gradients (buttons, hero), hex = the big badge colour on the Home card */
   var S = {
-    christmas: { name: 'Christmas', icon: '🎄', title: 'Merry Christmas!', hi: '🎄 Merry Christmas from K̷I̷N̷G̷H̷E̷N̷Z̷ V4!', p: '#dc2626', p2: '#16a34a', rgb: '220,38,38',
+    christmas: { name: 'Christmas', icon: '🎄', title: 'Merry Christmas!', hi: '🎄 Merry Christmas from KINGHENZ V4!', p: '#dc2626', p2: '#16a34a', rgb: '220,38,38',
       fx: [{ kind: 'fall', glyphs: ['❄', '❅', '❆'], n: [9, 20], sz: [10, 19], dur: [9, 17], color: '#e0f2fe', glow: 'rgba(56,189,248,.9)' }],
       hat: svg('<path d="M8 44C10 22 24 8 44 8c10 0 14 8 12 16-2 8 0 14 2 20Z" fill="#dc2626"/><path d="M10 40C14 28 22 18 34 12" stroke="#f87171" stroke-width="3" fill="none" opacity=".7"/><rect x="3" y="39" width="58" height="12" rx="6" fill="#fff"/><circle cx="50" cy="9" r="6.5" fill="#fff"/>'),
       edge: edge('<path d="M0 2Q14 11 28 2T56 2" stroke="#374151" stroke-width="1.3" fill="none"/><g><circle cx="14" cy="9" r="3.4" fill="#ef4444"/><circle cx="42" cy="9" r="3.4" fill="#22c55e"/><circle cx="28" cy="4.6" r="3.2" fill="#fbbf24"/><circle cx="1" cy="4.4" r="3.2" fill="#38bdf8"/><circle cx="55" cy="4.4" r="3.2" fill="#38bdf8"/></g><g fill="#fff" opacity=".6"><circle cx="13" cy="8" r="1"/><circle cx="41" cy="8" r="1"/><circle cx="27" cy="3.6" r="1"/></g>') },
@@ -33,18 +33,18 @@
       fx: [{ kind: 'fall', glyphs: ['🌸', '🌼'], n: [5, 10], sz: [13, 21], dur: [11, 19], glow: 'rgba(0,0,0,0)' }, { kind: 'rise', glyphs: ['🥚', '🐣'], n: [2, 4], sz: [18, 25], dur: [12, 20], glow: 'rgba(0,0,0,0)' }],
       hat: svg('<ellipse cx="21" cy="24" rx="7.5" ry="20" transform="rotate(-12 21 24)" fill="#fff" stroke="#e5e7eb" stroke-width="1"/><ellipse cx="21" cy="25" rx="3.6" ry="14" transform="rotate(-12 21 25)" fill="#f9a8d4"/><ellipse cx="43" cy="24" rx="7.5" ry="20" transform="rotate(12 43 24)" fill="#fff" stroke="#e5e7eb" stroke-width="1"/><ellipse cx="43" cy="25" rx="3.6" ry="14" transform="rotate(12 43 25)" fill="#f9a8d4"/>'),
       edge: bunting(['#f9a8d4', '#fde68a', '#86efac', '#c4b5fd']) },
-    valentine: { name: "Valentine's Day", icon: '💖', title: "Happy Valentine's Day!", hi: "💖 Happy Valentine's Day from K̷I̷N̷G̷H̷E̷N̷Z̷ V4!", p: '#e11d48', p2: '#ec4899', rgb: '225,29,72',
+    valentine: { name: "Valentine's Day", icon: '💖', title: "Happy Valentine's Day!", hi: "💖 Happy Valentine's Day from KINGHENZ V4!", p: '#e11d48', p2: '#ec4899', rgb: '225,29,72',
       fx: [{ kind: 'rise', glyphs: ['❤', '💖', '💗', '💕'], n: [6, 13], sz: [14, 25], dur: [9, 17], color: '#fb7185', glow: 'rgba(244,63,94,.7)' }],
       hat: svg('<path d="M32 49C5 30 7 7 25 7c5 0 7 3 7 6 0-3 2-6 7-6 18 0 20 23-7 42Z" fill="#f43f5e"/><path d="M16 14C13 17 14 23 18 28" stroke="#fda4af" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>'),
       edge: edge('<path d="M10 3C4 7 6 12 10 14.5 14 12 16 7 10 3Z" fill="#f43f5e" transform="translate(-1 -2.5) scale(.9)"/><path d="M38 3C32 7 34 12 38 14.5 42 12 44 7 38 3Z" fill="#fb7185" transform="translate(-1 -2.5) scale(.9)"/><circle cx="24" cy="4" r="1.2" fill="#fda4af"/><circle cx="52" cy="6" r="1.2" fill="#fda4af"/>') },
-    eid: { name: 'Eid', icon: '🌙', title: 'Eid Mubarak!', hi: '🌙 Eid Mubarak from K̷I̷N̷G̷H̷E̷N̷Z̷ V4!', p: '#10b981', p2: '#d97706', rgb: '16,185,129',
+    eid: { name: 'Eid', icon: '🌙', title: 'Eid Mubarak!', hi: '🌙 Eid Mubarak from KINGHENZ V4!', p: '#10b981', p2: '#d97706', rgb: '16,185,129',
       fx: [{ kind: 'twinkle', glyphs: ['✦', '★', '✧', '☾'], n: [8, 16], sz: [11, 21], dur: [3.5, 7], color: '#fde68a', glow: 'rgba(251,191,36,.9)' }],
       hat: svg('<path d="M42 5A23 23 0 1 0 42 49 18 18 0 1 1 42 5Z" fill="#fbbf24"/><path d="M47 16L48.9 21 54 22.2 49.9 25.4 51.2 30.6 47 27.6 42.8 30.6 44.1 25.4 40 22.2 45.1 21Z" fill="#fde68a"/>'),
       edge: bunting(['#10b981', '#fbbf24', '#ffffff']) },
-    independence: { name: 'Jamhuri Day', icon: '🇰🇪', title: 'Happy Jamhuri Day!', hi: '🇰🇪 Happy Jamhuri Day! God bless Kenya.', p: '#b5121b', p2: '#111827', rgb: '181,18,27',
-      fx: [],
-      hat: svg('<rect x="9" y="4" width="3" height="46" rx="1.5" fill="#d1d5db"/><rect x="12" y="6" width="30" height="20" fill="#050505"/><rect x="12" y="12" width="30" height="2" fill="#fff"/><rect x="12" y="14" width="30" height="6" fill="#b5121b"/><rect x="12" y="20" width="30" height="2" fill="#fff"/><rect x="12" y="22" width="30" height="4" fill="#087a3e"/><path d="M27 8L31 16L27 24L23 16Z" fill="#fff" stroke="#050505" stroke-width=".8"/>'),
-      edge: bunting(['#050505', '#ffffff', '#b5121b', '#ffffff', '#087a3e']) }
+    independence: { name: 'Independence Day', icon: '🇰🇪', title: 'Happy Independence Day!', hi: '🇰🇪 Happy Independence Day! God bless Kenya.', p: '#16a34a', p2: '#15803d', rgb: '22,163,74',
+      fx: [{ kind: 'fall', colors: ['#16a34a', '#ffffff', '#16a34a', '#4ade80'], n: [10, 20], dur: [8, 15] }],
+      hat: svg('<rect x="9" y="4" width="3" height="46" rx="1.5" fill="#d1d5db"/><rect x="12" y="6" width="10" height="20" fill="#16a34a"/><rect x="22" y="6" width="10" height="20" fill="#fff"/><rect x="32" y="6" width="10" height="20" fill="#16a34a"/>'),
+      edge: bunting(['#16a34a', '#ffffff', '#16a34a']) }
   };
 
   /* Christmas tree and New Year bells: the art on the Home greeting card (the lights twinkle, the bells swing) */
@@ -71,8 +71,8 @@
   function url(s) { return 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")'; }
 
   /* the colours: only for people on the default pink look (anyone who picked their own colour keeps it) */
-  var baseAccent = KM.accent;
-  KM.accent = function () {
+  var baseAccent = EH.accent;
+  EH.accent = function () {
     var a = baseAccent.apply(this, arguments), X = cur && S[cur], r = root.style;
     if (X && a === 'pink') { r.setProperty('--p', X.p); r.setProperty('--p-rgb', X.rgb); r.setProperty('--p2', X.p2); }
     else r.removeProperty('--p2');
@@ -104,45 +104,45 @@
       else { root.style.removeProperty('--sd-fig'); root.classList.remove('season-fig'); }
     } catch (e) {}
   }
-  KM.season = function () { return cur; };
+  EH.season = function () { return cur; };
   /* the greeting card at the top of Home (empty while no celebration is on) */
-  KM.seasonCard = function () {
+  EH.seasonCard = function () {
     var X = cur && S[cur]; if (!X) return '';
     var art = cur === 'christmas' ? (window.XmasDeco ? window.XmasDeco._svg.tree().replace('<svg ', '<svg width="44" height="58" aria-hidden="true" focusable="false" ') : tree()) : cur === 'newyear' ? bells() : '<span class="sxc-em">' + X.icon + '</span>';
     var pic = window.SeasonArt ? window.SeasonArt.card(cur) : '';   // Christmas: Father Christmas with his gifts; New Year: fireworks
     return '<section class="sxc rise' + (pic ? ' pic' : '') + '" style="--i:1' + (pic ? ';--sxc-pic:' + window.SeasonArt.css(pic).replace(/"/g, '&quot;') : '') + '"><div class="sxc-art' + (cur === 'christmas' || cur === 'newyear' ? ' own' : '') + '">' + art + '</div>' +
-      '<div class="sxc-tx"><b>' + KM.esc(X.title) + '</b><small>From all of us at K̷I̷N̷G̷H̷E̷N̷Z̷ V4</small></div><i class="sxc-sh"></i></section>';
+      '<div class="sxc-tx"><b>' + EH.esc(X.title) + '</b><small>From all of us at KINGHENZ V4</small></div><i class="sxc-sh"></i></section>';
   };
 
   function apply(id, cache) {
     try {
       var X = id && S[id] ? S[id] : null; id = X ? id : '';
-      if (cache) { if (id) KM.ls.set('eh_season', id); else KM.ls.del('eh_season'); }
+      if (cache) { if (id) EH.ls.set('eh_season', id); else EH.ls.del('eh_season'); }
       if (id === cur && (!X || document.getElementById('seasonFx'))) return;   // nothing changed
       cur = id;
       var old = document.getElementById('seasonFx'); if (old) old.remove();
       fig(X ? id : '');
-      if (!X) { try { if (window.XmasDeco) window.XmasDeco.off(); } catch (e) {} root.removeAttribute('data-season'); root.style.removeProperty('--sx-hat'); root.style.removeProperty('--sx-edge'); KM.accent(); KM.emit('season', ''); return; }
+      if (!X) { try { if (window.XmasDeco) window.XmasDeco.off(); } catch (e) {} root.removeAttribute('data-season'); root.style.removeProperty('--sx-hat'); root.style.removeProperty('--sx-edge'); EH.accent(); EH.emit('season', ''); return; }
       root.setAttribute('data-season', id);
       try { if (window.XmasDeco) { if (id === 'christmas') window.XmasDeco.on(); else window.XmasDeco.off(); } } catch (e) {}   // garland rope, tree and gifts behind the pages
       root.style.setProperty('--sx-hat', url(X.hat)); root.style.setProperty('--sx-edge', url(X.edge));
-      KM.accent(); fx(X, id); KM.emit('season', id);
+      EH.accent(); fx(X, id); EH.emit('season', id);
     } catch (e) { /* decoration only — never let it break the app */ }
   }
 
   /* a short hello, once a day per celebration, for people who open the app while it is on */
   function hello(id) {
     try {
-      var k = id + '|' + new Date().toDateString(); if (KM.ls.get('eh_season_hi') === k) return;
-      KM.ls.set('eh_season_hi', k); setTimeout(function () { KM.toast(S[id].hi, 'ok'); }, 1500);
+      var k = id + '|' + new Date().toDateString(); if (EH.ls.get('eh_season_hi') === k) return;
+      EH.ls.set('eh_season_hi', k); setTimeout(function () { EH.toast(S[id].hi, 'ok'); }, 1500);
     } catch (e) {}
   }
 
-  apply(KM.ls.get('eh_season') || '');   // what was on last time, so there is no flash
+  apply(EH.ls.get('eh_season') || '');   // what was on last time, so there is no flash
   var greeted = false;
-  KM.on('status', function (d) {
+  EH.on('status', function (d) {
     if (!d || typeof d.season !== 'string') return;
     apply(d.season, true);
-    if (d.season && S[d.season] && !greeted) { greeted = true; var go = function () { hello(d.season); }; document.body.classList.contains('ready') ? go() : KM.on('ready', go); }
+    if (d.season && S[d.season] && !greeted) { greeted = true; var go = function () { hello(d.season); }; document.body.classList.contains('ready') ? go() : EH.on('ready', go); }
   });
 })();
