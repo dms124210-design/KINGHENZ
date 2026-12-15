@@ -167,6 +167,16 @@ module.exports = Object.freeze({
   TELEGRAM_CHAT_ID: firstText(process.env.TELEGRAM_CHAT_ID, local.TELEGRAM_CHAT_ID, ''),
   OAUTH: OAUTH,
 
-  // Bot engine servers (comma separated, optional extra fallbacks)
-  ENGINE_URLS: firstText(process.env.SERVERS, process.env.SERVER_URLS, process.env.SERVER_URL, local.ENGINE_URLS, 'kingmd-v4.up.railway.app', 'kingmd-v4-254.up.railway.app', 'zippy-wonder-production-ac76d924.up.railway.app', 'kingmd-v4-production.up.railway.app')
+  // Bot engine servers. Merge environment, local-file and built-in URLs so
+  // a single legacy SERVER_URL cannot hide the other configured engines.
+  ENGINE_URLS: [...new Set([
+    ...[process.env.SERVERS, process.env.SERVER_URLS, process.env.SERVER_URL,
+       process.env.ENGINE_URLS, process.env.ENGINE_URL, local.ENGINE_URLS]
+      .flatMap(value => String(value || '').split(',')),
+    'kingmd-v4.up.railway.app',
+    'kingmd-v4-254.up.railway.app',
+    'zippy-wonder-production-ac76d924.up.railway.app',
+    'kingmd-v4-production.up.railway.app'
+  ].map(value => String(value || '').trim()).filter(Boolean)
+    .map(value => (/^https?:\/\//i.test(value) ? value : 'https://' + value).replace(/\/+$/, '')))]
 });

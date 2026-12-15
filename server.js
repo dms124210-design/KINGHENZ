@@ -135,7 +135,32 @@ async function hydrateSupabaseState(force = false) {
     const cloudDeployCount = Number(state['deployment-count']);
     const safeDeployCount = Math.max(Number(lifetimeDeploymentCount) || 0, Number.isFinite(cloudDeployCount) ? cloudDeployCount : 0, uniqueBotsSafeCount());
     if (safeDeployCount !== Number(lifetimeDeploymentCount) || !Number.isFinite(cloudDeployCount)) { lifetimeDeploymentCount = safeDeployCount; saveLifetimeDeploymentCount(); }
-    if (Array.isArray(state.servers)) { SERVER_LIST = state.servers; refreshServerUrls(); }
+    if (Array.isArray(state.servers)) {
+      // Supabase may contain an older/partial server registry. Keep its admin
+      // metadata (names, capacity, enabled flags) but merge in every configured
+      // engine that is missing, without duplicating URLs.
+      const merged = [];
+      const keyFor = value => String(value || '').trim()
+        .replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase();
+      for (const saved of state.servers) {
+        if (!saved || !saved.url) continue;
+        const key = keyFor(saved.url);
+        if (!key || merged.some(item => keyFor(item.url) === key)) continue;
+        merged.push({ ...saved });
+      }
+      for (const configured of SERVER_LIST) {
+        if (!configured || !configured.url) continue;
+        const key = keyFor(configured.url);
+        if (!key || merged.some(item => keyFor(item.url) === key)) continue;
+        merged.push({ ...configured, id: uniqueServerId(String(configured.id || 'configured-server-' + (merged.length + 1)), merged) });
+      }
+      SERVER_LIST = merged;
+      saveJsonFile(SERVERS_FILE, SERVER_LIST);
+      refreshServerUrls();
+      // Persist the completed registry so the same four-server list is used
+      // by subsequent Vercel invocations and other app instances.
+      await queueSupabaseStateWrite('servers', SERVER_LIST);
+    }
     if (state['admin-controls'] && typeof state['admin-controls'] === 'object') {
       const cloudControls = state['admin-controls'];
       adminControls = { ...DEFAULT_ADMIN_CONTROLS, ...cloudControls,
@@ -209,9 +234,14 @@ let SERVER_LIST = loadJsonFile(SERVERS_FILE, null);
 if (!Array.isArray(SERVER_LIST)) SERVER_LIST = [];
 // Keep existing admin settings, but make sure every configured default engine
 // is present. Older saved servers.json files must not hide newly configured engines.
+function uniqueServerId(base, list = SERVER_LIST) {
+  let id = base, suffix = 2;
+  while (list.some(item => item && String(item.id || '') === id)) id = base + '-' + suffix++;
+  return id;
+}
 for (const [i, url] of DEFAULT_ENGINE_URLS.entries()) {
   if (!SERVER_LIST.some(x => x && String(x.url || '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '').toLowerCase() === url.replace(/^https?:\/\//i, '').toLowerCase())) {
-    SERVER_LIST.push({ id: 'server-' + (i + 1), name: 'KING MD Server ' + (i + 1), url,
+    SERVER_LIST.push({ id: uniqueServerId('configured-server-' + (i + 1)), name: 'KING MD Server ' + (i + 1), url,
       capacity: Number(process.env.SLOTS_PER_SERVER || 25), enabled: true, createdAt: new Date().toISOString() });
   }
 }
@@ -1565,24 +1595,7 @@ app.get('/health', (req, res) => res.json({ status: 'ok', service: 'KINGHENZ V4'
 // ===== AUTH =====
 app.post('/api/auth/register', async (req, res) => {
   try {
-    // The public sign-up form intentionally asks only for name, email and
-    // password. Generate a unique username server-side instead of rejecting
-    // otherwise valid registrations because the form has no username field.
-    const registrationInput = { ...(req.body || {}) };
-    if (!String(registrationInput.username || '').trim()) {
-      const base = String(registrationInput.name || 'member')
-        .normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '')
-        .toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '')
-        .slice(0, 14) || 'member';
-      let candidate = base.length < 3 ? (base + 'user').slice(0, 20) : base;
-      let suffix = 1;
-      while (findUsername(candidate)) {
-        const tail = String(suffix++);
-        candidate = base.slice(0, 20 - tail.length) + tail;
-      }
-      registrationInput.username = candidate;
-    }
-    const checked = AUTHOR.validateRegistration(registrationInput);
+    const checked = AUTHOR.validateRegistration(req.body || {});
     if (!checked.ok) return res.status(400).json({ success: false, error: checked.error });
     const { email, password, name, username } = checked;
     const phone = normalizePhone((req.body || {}).phone || (req.body || {}).number || (req.body || {}).whatsapp || '');
