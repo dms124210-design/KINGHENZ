@@ -811,7 +811,7 @@ app.use(async (req, res, next) => {
     // Authentication must not continue against an empty per-instance cache on
     // Vercel: doing so can create duplicate users or reject valid existing users.
     if (/^\/api\/auth\/(register|login|check-email)/.test(req.path) && (process.env.VERCEL || process.env.NETLIFY)) {
-      return res.status(503).json({ success: false, error: 'Account storage is temporarily unavailable. Please check the Supabase connection and try again.' });
+      return res.status(503).json({ success: false, error: 'Account storage is temporarily unavailable. Check the Supabase URL/key and confirm database/app_state.sql has been run.', databaseError: safeSupabaseErrorText(error) });
     }
     next();
   }
@@ -833,7 +833,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok', service: 'KINGHENZ V4', supabaseConfigured: SUPABASE_CONFIGURED, storage: SUPABASE_CONFIGURED ? (supabaseStateReady ? 'supabase-persistent' : 'supabase-loading') : 'local-cache-fallback', persistentStateReady: !!supabaseStateReady }));
+app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok', service: 'KINGHENZ V4', supabaseConfigured: SUPABASE_CONFIGURED, supabaseConfigSource: SUPABASE_CONFIG_SOURCE, storage: SUPABASE_CONFIGURED ? (supabaseStateReady ? 'supabase-persistent' : 'supabase-loading') : 'local-cache-fallback', persistentStateReady: !!supabaseStateReady, databaseError: lastSupabaseError ? safeSupabaseErrorText(lastSupabaseError) : null }));
 
 // Ratings API used by the in-app rating prompt and Admin > Ratings.
 app.post('/api/rating', (req, res) => {
@@ -1605,7 +1605,7 @@ app.post('/api/auth/register', async (req, res) => {
       users = users.filter(x => x.id !== u.id);
       return res.status(503).json({ success: false, error: !supabase
         ? 'Account database is not configured on this deployment. Please contact the administrator.'
-        : 'KING MD could not save your account to Supabase. Please try again shortly.' });
+        : ('KINGHENZ could not save your account to Supabase: ' + (lastSupabaseError ? safeSupabaseErrorText(lastSupabaseError) : 'database write was not confirmed') + '. Check database/app_state.sql and your service-role key.') });
     }
     res.status(201).json({ success: true, token: tokenFor(u), user: publicUser(u), signupBonusCoins: owner ? OWNER_START_COINS : 3 });
   } catch (e) {
