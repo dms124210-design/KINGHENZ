@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://emmyhenz-bot.name.ng/sitemap.xml
