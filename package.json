@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "build": "node --check server.js && node --check author.js && node --check lib/herokuApi.js && node --check api/index.js",
+    "build": "node --check server.js && node --check author.js && node --check herokuapi.js && node --check api/index.js && node --check supabase.config.js",
     "dev": "node server.js",
     "test": "node test/author.test.js"
   },
