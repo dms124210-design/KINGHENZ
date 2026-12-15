@@ -15,14 +15,16 @@ const SUPABASE_URL = firstNonEmpty([process.env.SUPABASE_URL, publicConfig.SUPAB
 const SUPABASE_SERVICE_ROLE_KEY = firstNonEmpty([
   process.env.SUPABASE_SERVICE_ROLE_KEY,
   process.env.SUPABASE_SECRET_KEY,
+  process.env.SUPABASE_KEY,
   publicConfig.SUPABASE_SERVICE_ROLE_KEY,
-  publicConfig.SUPABASE_SECRET_KEY
+  publicConfig.SUPABASE_SECRET_KEY,
+  publicConfig.SUPABASE_KEY
 ]);
 const hasProjectUrl = /^https:\/\/[^/]+\.supabase\.co$/.test(SUPABASE_URL);
 const SUPABASE_CONFIGURED = Boolean(hasProjectUrl && SUPABASE_SERVICE_ROLE_KEY);
-const SUPABASE_CONFIG_SOURCE = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY
+const SUPABASE_CONFIG_SOURCE = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_KEY
   ? 'environment'
-  : (publicConfig.SUPABASE_SERVICE_ROLE_KEY || publicConfig.SUPABASE_SECRET_KEY ? 'config.js' : 'missing');
+  : (publicConfig.SUPABASE_SERVICE_ROLE_KEY || publicConfig.SUPABASE_SECRET_KEY || publicConfig.SUPABASE_KEY ? 'config.js' : 'missing');
 
 function createSupabaseClient() {
   if (!SUPABASE_CONFIGURED) return null;
