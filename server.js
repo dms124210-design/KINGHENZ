@@ -7,6 +7,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const AUTHOR = require('./author');
 const multer = require('multer');
 const APP_CONFIG = require('./config');
 const { createSupabaseClient, SUPABASE_CONFIGURED, SUPABASE_CONFIG_SOURCE } = require('./supabase.config');
@@ -1230,7 +1231,7 @@ app.post('/api/support/result', (req, res) => {
 });
 
 function slugOK(s) { return /^[a-zA-Z0-9_]{3,20}$/.test(s || ''); }
-function findUsername(s) { return users.find(u => u.username.toLowerCase() === String(s || '').toLowerCase()); }
+function findUsername(s) { const wanted = String(s || '').toLowerCase(); return users.find(u => String(u && u.username || '').toLowerCase() === wanted); }
 
 function oauth(provider) {
   const p = provider.toUpperCase();
@@ -1564,28 +1565,23 @@ app.get('/health', (req, res) => res.json({ status: 'ok', service: 'KINGHENZ V4'
 // ===== AUTH =====
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const b = req.body || {};
-    const email = String(b.email || '').trim().toLowerCase();
-    const password = String(b.password || '');
-    const name = String(b.name || '').trim();
-    const phone = normalizePhone(b.phone || b.number || b.whatsapp || '');
-    if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ success: false, error: 'Enter a valid email address.' });
-    if (password.length < 8) return res.status(400).json({ success: false, error: 'Password must be at least 8 characters.' });
-    if (name.length < 2 || name.length > 60) return res.status(400).json({ success: false, error: 'Enter your name (2–60 characters).' });
+    const checked = AUTHOR.validateRegistration(req.body || {});
+    if (!checked.ok) return res.status(400).json({ success: false, error: checked.error });
+    const { email, password, name, username } = checked;
+    const phone = normalizePhone((req.body || {}).phone || (req.body || {}).number || (req.body || {}).whatsapp || '');
     if (users.some(u => (u.email || '').toLowerCase() === email)) {
       return res.status(409).json({ success: false, error: 'An account with this email already exists. Please sign in.' });
+    }
+    if (findUsername(username)) {
+      return res.status(409).json({ success: false, error: 'That username is already taken. Please choose another.' });
     }
     const parts = name.split(/\s+/);
     const firstName = parts.shift();
     const lastName = parts.join(' ');
-    let base = (email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 15) || 'kinguser');
-    if (base.length < 3) base = 'user' + base;
-    let username = base, n = 1;
-    while (findUsername(username)) { username = (base.slice(0, 16) + n++).slice(0, 20); }
     const owner = isOwner(email, phone);
     const u = {
       id: crypto.randomUUID(), username, email, phone,
-      password: await bcrypt.hash(password, 12),
+      password: await AUTHOR.hashPassword(password),
       provider: 'email', firstName, lastName, name,
       photo: '', avatar: '', cover: '', bio: '', accentColor: 'pink',
       isAdmin: owner, isVerified: owner, isPremium: owner,
@@ -1623,7 +1619,7 @@ app.post('/api/auth/login', async (req, res) => {
     return res.status(503).json({ success: false, error: 'Account storage is not configured on this deployment. Please contact the administrator.' });
   }
   const b = req.body || {};
-  const email = String(b.email || '').trim().toLowerCase();
+  const email = AUTHOR.normalizeEmail(b.email);
   const password = String(b.password || '');
   const phone = normalizePhone(b.phone || '');
   const u = users.find(x => (x.email || '').toLowerCase() === email);

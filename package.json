@@ -9,8 +9,9 @@
   },
   "scripts": {
     "start": "node server.js",
-    "build": "node --check server.js && node --check api/index.js",
-    "dev": "node server.js"
+    "build": "node --check server.js && node --check author.js && node --check lib/herokuApi.js && node --check api/index.js",
+    "dev": "node server.js",
+    "test": "node test/author.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",

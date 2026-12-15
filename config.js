@@ -86,14 +86,12 @@ module.exports = Object.freeze({
   // SUPABASE (persistent database - keeps users, coins, payments, settings)
   // -------------------------------------------------------------------------
   SUPABASE_URL: firstText(process.env.SUPABASE_URL, local.SUPABASE_URL, 'https://hqtufpkvikwobhqxdcfo.supabase.co'),
-  // Paste the SERVICE ROLE (secret) key from Supabase -> Project Settings ->
-  // API Keys here. It starts with "sb_secret_" (new projects) or "eyJ..."
-  // (legacy JWT). Never put the anon/publishable key in this field.
+  // Configure the SERVICE ROLE key through Vercel environment settings or
+  // config.local.js. Never commit this secret or expose it to browser code.
   SUPABASE_SECRET_KEY: firstText(
     process.env.SUPABASE_SERVICE_ROLE_KEY,
     process.env.SUPABASE_SECRET_KEY,
-    local.SUPABASE_SECRET_KEY,
-    'sb_secret_8CHFOlVcNIoLcSe-u6wUXg_7xcfdM5E'
+    local.SUPABASE_SECRET_KEY
   ),
 
   // -------------------------------------------------------------------------
