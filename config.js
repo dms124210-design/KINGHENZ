@@ -6,10 +6,11 @@
  * never sent to the browser). You do not have to add variables in Railway,
  * Render, Vercel or any other hosting dashboard.
  *
- * Optional overrides:
- *   - config.local.js  (same shape, git-ignored) is loaded first and wins.
- *   - Environment variables still win if they exist, so an older deployment
- *     that already has them configured keeps working unchanged.
+ * Supabase can be configured in either place:
+ *   1. Paste the service-role key into the supabaseKey fallback below, OR
+ *   2. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment
+ *      Variables. Environment variables take priority over the file value.
+ * config.local.js is also supported and is git-ignored.
  *
  * After editing this file, restart the server (Railway/Render do it for you
  * when you deploy the new code).
@@ -39,19 +40,20 @@ function firstNumber() {
 const PREMIUM_PRICE_PER_MONTH = firstNumber(process.env.PREMIUM_PRICE_KSH, local.PREMIUM_PRICE_KSH, 100);
 const COIN_RATE_PER_COIN = firstNumber(process.env.COIN_RATE_KSH, local.COIN_RATE_KSH, 2);
 
-// Supabase service-role secret: Vercel environment variables take priority,
-// with config.js/config.local.js as the supported file-based fallback.
-// Keep this value server-side; never copy it into public/ browser assets.
+// Supabase credentials: Vercel Environment Variables override config.js.
+// If using file configuration, paste the Supabase SERVICE ROLE key in the
+// final fallback string below. Do not use the anon/publishable key here.
+const supabaseUrl = firstText(
+  process.env.SUPABASE_URL,
+  local.supabaseUrl, local.SUPABASE_URL,
+  'https://hqtufpkvikwobhqxdcfo.supabase.co'
+);
 const supabaseKey = firstText(
   process.env.SUPABASE_SERVICE_ROLE_KEY,
   process.env.SUPABASE_SECRET_KEY,
-  process.env.SUPABASE_KEY,
-  local.SUPABASE_SERVICE_ROLE_KEY,
-  local.SUPABASE_SECRET_KEY,
-  local.SUPABASE_KEY,
-  'sb_secret_8CHFOlVcNIoLcSe-u6wUXg_7xcfdM5E' // replace this string if using config.js directly
+  local.supabaseKey, local.SUPABASE_SERVICE_ROLE_KEY, local.SUPABASE_SECRET_KEY,
+  'sb_secret_8CHFOlVcNIoLcSe-u6wUXg_7xcfdM5E' // File option: replace '' with your Supabase service_role key.
 );
-const supabaseUrl = firstText(process.env.SUPABASE_URL, local.SUPABASE_URL, 'https://hqtufpkvikwobhqxdcfo.supabase.co');
 
 const MPESA = Object.assign({
   // 'manual'  -> the buyer sends the money with M-Pesa and submits the M-Pesa
@@ -100,10 +102,10 @@ module.exports = Object.freeze({
   // SUPABASE (persistent database - keeps users, coins, payments, settings)
   // -------------------------------------------------------------------------
   SUPABASE_URL: supabaseUrl,
-  // Both names are exported for compatibility with existing server code.
-  // Configure via Vercel or the server-only config.js/config.local.js file.
-  SUPABASE_SERVICE_ROLE_KEY: supabaseKey,
+  // Configure the SERVICE ROLE key through Vercel environment settings or
+  // config.local.js. Never commit this secret or expose it to browser code.
   SUPABASE_SECRET_KEY: supabaseKey,
+  SUPABASE_SERVICE_ROLE_KEY: supabaseKey,
 
   // -------------------------------------------------------------------------
   // SESSIONS + BOT BRIDGE
@@ -161,10 +163,10 @@ module.exports = Object.freeze({
   // -------------------------------------------------------------------------
   // OPTIONAL INTEGRATIONS
   // -------------------------------------------------------------------------
- TELEGRAM_BOT_TOKEN: firstText(process.env.TELEGRAM_BOT_TOKEN, local.TELEGRAM_BOT_TOKEN, '9178377676:AAEZCsHyDVm53cewQQPvQ55Bz7FkrU5QjSk'),
-TELEGRAM_CHAT_ID: firstText(process.env.TELEGRAM_CHAT_ID, local.TELEGRAM_CHAT_ID, '8157691215''),
-OAUTH: OAUTH,
+  TELEGRAM_BOT_TOKEN: firstText(process.env.TELEGRAM_BOT_TOKEN, local.TELEGRAM_BOT_TOKEN, ''),
+  TELEGRAM_CHAT_ID: firstText(process.env.TELEGRAM_CHAT_ID, local.TELEGRAM_CHAT_ID, ''),
+  OAUTH: OAUTH,
 
   // Bot engine servers (comma separated, optional extra fallbacks)
-  ENGINE_URLS: firstText(process.env.SERVERS, process.env.SERVER_URLS, process.env.SERVER_URL, local.ENGINE_URLS, 'kingmd-v4.up.railway.app', 'kingmd-v4-254.up.railway.app', 'zippy-wonder-production-ac76d924.up.railway.app', 'kingmd-v4-production.up.railway.app', 'put link here')
+  ENGINE_URLS: firstText(process.env.SERVERS, process.env.SERVER_URLS, process.env.SERVER_URL, local.ENGINE_URLS, 'kingmd-v4.up.railway.app', 'kingmd-v4-254.up.railway.app', 'zippy-wonder-production-ac76d924.up.railway.app', 'kingmd-v4-production.up.railway.app')
 });
