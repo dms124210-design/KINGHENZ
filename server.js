@@ -1565,7 +1565,24 @@ app.get('/health', (req, res) => res.json({ status: 'ok', service: 'KINGHENZ V4'
 // ===== AUTH =====
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const checked = AUTHOR.validateRegistration(req.body || {});
+    // The public sign-up form intentionally asks only for name, email and
+    // password. Generate a unique username server-side instead of rejecting
+    // otherwise valid registrations because the form has no username field.
+    const registrationInput = { ...(req.body || {}) };
+    if (!String(registrationInput.username || '').trim()) {
+      const base = String(registrationInput.name || 'member')
+        .normalize('NFKD').replace(/[\\u0300-\\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '')
+        .slice(0, 14) || 'member';
+      let candidate = base.length < 3 ? (base + 'user').slice(0, 20) : base;
+      let suffix = 1;
+      while (findUsername(candidate)) {
+        const tail = String(suffix++);
+        candidate = base.slice(0, 20 - tail.length) + tail;
+      }
+      registrationInput.username = candidate;
+    }
+    const checked = AUTHOR.validateRegistration(registrationInput);
     if (!checked.ok) return res.status(400).json({ success: false, error: checked.error });
     const { email, password, name, username } = checked;
     const phone = normalizePhone((req.body || {}).phone || (req.body || {}).number || (req.body || {}).whatsapp || '');
