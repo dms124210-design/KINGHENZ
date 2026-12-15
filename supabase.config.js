@@ -15,7 +15,6 @@ const SUPABASE_URL = firstNonEmpty([process.env.SUPABASE_URL, publicConfig.SUPAB
 const SUPABASE_SERVICE_ROLE_KEY = firstNonEmpty([
   process.env.SUPABASE_SERVICE_ROLE_KEY,
   process.env.SUPABASE_SECRET_KEY,
-  process.env.SUPABASE_SECRET,
   publicConfig.SUPABASE_SERVICE_ROLE_KEY,
   publicConfig.SUPABASE_SECRET_KEY
 ]);
