@@ -158,7 +158,7 @@
     }
 
     /* pair code (default) or QR code */
-    var pairMode = 'code';
+    var pairMode = 'qr';
     function setMode(m) {
       pairMode = m === 'qr' ? 'qr' : 'code';
       $$('[data-pm]', body).forEach(function (b) { b.classList.toggle('alt', b.dataset.pm !== pairMode); });
@@ -168,6 +168,8 @@
       if (fld) fld.style.display = pairMode === 'qr' ? 'none' : ''; if (nt && nt.classList.contains('note')) nt.style.display = pairMode === 'qr' ? 'none' : '';
     }
     $$('[data-pm]', body).forEach(function (b) { b.onclick = function () { setMode(b.dataset.pm); }; });
+    // Start with QR linking: verification first, then generate the scanner without asking for a number.
+    setMode('qr');
     // the QR, refreshed every 3 s (WhatsApp changes it about every 20 s); after 3 minutes it is gone (the server deletes it)
     var qrLoop = null;
     function showQr(d, phone) {
