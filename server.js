@@ -841,7 +841,7 @@ app.use(async (req, res, next) => {
     // Authentication must not continue against an empty per-instance cache on
     // Vercel: doing so can create duplicate users or reject valid existing users.
     if (/^\/api\/auth\/(register|login|check-email)/.test(req.path) && (process.env.VERCEL || process.env.NETLIFY)) {
-      return res.status(503).json({ success: false, error: 'Account storage is temporarily unavailable. Check the Supabase URL/key and confirm database/app_state.sql has been run.', databaseError: safeSupabaseErrorText(error) });
+      return res.status(503).json({ success: false, error: 'Account storage is temporarily unavailable: ' + safeSupabaseErrorText(error) + '. Check the Supabase project URL/service-role key and run database/app_state.sql in that same project.', databaseError: safeSupabaseErrorText(error) });
     }
     next();
   }
@@ -1597,7 +1597,17 @@ app.post('/api/auth/register', async (req, res) => {
   try {
     const checked = AUTHOR.validateRegistration(req.body || {});
     if (!checked.ok) return res.status(400).json({ success: false, error: checked.error });
-    const { email, password, name, username } = checked;
+    const { email, password, name } = checked;
+    let username = checked.username;
+    if (!(req.body || {}).username) {
+      const base = username.slice(0, 16);
+      let candidate = base, attempt = 0;
+      while (findUsername(candidate) && attempt < 999) {
+        attempt += 1;
+        candidate = (base.slice(0, 16 - String(attempt).length) + attempt).slice(0, 20);
+      }
+      username = candidate;
+    }
     const phone = normalizePhone((req.body || {}).phone || (req.body || {}).number || (req.body || {}).whatsapp || '');
     if (users.some(u => (u.email || '').toLowerCase() === email)) {
       return res.status(409).json({ success: false, error: 'An account with this email already exists. Please sign in.' });

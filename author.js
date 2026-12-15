@@ -15,7 +15,17 @@ function validateRegistration(input) {
   const body = input && typeof input === 'object' ? input : {};
   const name = String(body.name || '').trim().replace(/\s+/g, ' ');
   const email = normalizeEmail(body.email);
-  const username = normalizeUsername(body.username);
+  // The registration form intentionally asks only for name, email and password.
+  // Derive a safe initial username when the optional username field is absent.
+  const suppliedUsername = normalizeUsername(body.username);
+  let username;
+  if (suppliedUsername) {
+    username = suppliedUsername;
+  } else {
+    const usernameSource = (name || email.split('@')[0] || 'user').toLowerCase();
+    username = usernameSource.replace(/[^a-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20);
+    if (username.length < 3) username = (username + 'user').slice(0, 20);
+  }
   const password = String(body.password || '');
   if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) {
     return { ok: false, error: 'Enter a valid email address.' };
