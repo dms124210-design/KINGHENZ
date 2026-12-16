@@ -12,8 +12,8 @@ services:
       sizeGB: 1
     envVars:
       - key: NODE_VERSION
-        value: 20
+        value: 22
       - key: DATA_DIR
         value: /var/data
-      # No secrets here on purpose: JWT_SECRET, the Supabase key, the AI key and
-      # the M-Pesa settings are all read from config.js in the code.
+      # Add credentials as private Render Environment Variables when deploying here;
+      # Vercel uses the three SUPABASE_* variables documented in VERCEL_SUPABASE_SETUP.md.

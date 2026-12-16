@@ -841,7 +841,7 @@ app.use(async (req, res, next) => {
     // Authentication must not continue against an empty per-instance cache on
     // Vercel: doing so can create duplicate users or reject valid existing users.
     if (/^\/api\/auth\/(register|login|check-email)/.test(req.path) && (process.env.VERCEL || process.env.NETLIFY)) {
-      return res.status(503).json({ success: false, error: 'Account storage is temporarily unavailable: ' + safeSupabaseErrorText(error) + '. Check the Supabase project URL/service-role key and run database/app_state.sql in that same project.', databaseError: safeSupabaseErrorText(error) });
+      return res.status(503).json({ success: false, error: 'Account storage is temporarily unavailable: ' + safeSupabaseErrorText(error) + '. Check SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY in Vercel, and run database/app_state.sql in that same Supabase project.', databaseError: safeSupabaseErrorText(error) });
     }
     next();
   }
@@ -1645,7 +1645,7 @@ app.post('/api/auth/register', async (req, res) => {
       users = users.filter(x => x.id !== u.id);
       return res.status(503).json({ success: false, error: !supabase
         ? 'Account database is not configured on this deployment. Please contact the administrator.'
-        : ('KINGHENZ could not save your account to Supabase: ' + (lastSupabaseError ? safeSupabaseErrorText(lastSupabaseError) : 'database write was not confirmed') + '. Check database/app_state.sql and your service-role key.') });
+        : ('KINGHENZ could not save your account to Supabase: ' + (lastSupabaseError ? safeSupabaseErrorText(lastSupabaseError) : 'database write was not confirmed') + '. Check that database/app_state.sql was run in the same project and that SUPABASE_SECRET_KEY belongs to that project.') });
     }
     res.status(201).json({ success: true, token: tokenFor(u), user: publicUser(u), signupBonusCoins: owner ? OWNER_START_COINS : 3 });
   } catch (e) {
@@ -2432,7 +2432,7 @@ app.get('/api/admin/db/all', requireUser, adminOnly, (req, res) => {
     dataBytes: st.totalBytes, percent: Math.min(100, Math.round(st.totalBytes / (512 * 1048576) * 100)),
     lastSaveAt: st.lastSaveAt, files: st.files, storage: SUPABASE_CONFIGURED ? 'Supabase PostgreSQL + local cache' : 'Local JSON cache only',
     persistent: SUPABASE_CONFIGURED,
-    notice: SUPABASE_CONFIGURED ? '' : 'Configure SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel, then create database/app_state.sql.'
+    notice: SUPABASE_CONFIGURED ? '' : 'Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY in Vercel, then run database/app_state.sql.'
   }];
   let configuredSessions = 0;
   for (let n = 1; n <= 100; n++) {
@@ -2918,7 +2918,7 @@ app.get('/api/admin/users', requireUser, adminOnly, async (req, res) => {
           return res.status(503).json({
             success: false,
             error: !SUPABASE_CONFIGURED
-              ? 'Supabase is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, or check the server-side config.js file.'
+              ? 'Supabase is not configured. Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY, or check the private server-side config.js file.'
               : 'Supabase could not read public.app_state: ' + detail + '. Confirm that database/app_state.sql has been run in the matching Supabase project.',
             storageCode: String(error.code || error.status || 'UNKNOWN')
           });
@@ -5183,7 +5183,7 @@ if (require.main === module) {
     console.log('[Config] Owner: ' + (APP_CONFIG.OWNER_PHONES || []).join(', ') + ' · owner coins ' + APP_CONFIG.ADMIN_START_COINS);
     console.log('[Config] AI: ' + (aiConfigured() ? 'live model ' + String((APP_CONFIG.AI || {}).model || '') : 'FAQ answers (add AI.apiKey in config.js for the live model)'));
     if (SUPABASE_CONFIGURED) console.log('[Config] Supabase: connected (' + SUPABASE_CONFIG_SOURCE + ')');
-    else console.log('[Config] Supabase: not connected — add SUPABASE_SECRET_KEY in config.js (node scripts/check-supabase.js). Data is kept in ' + DATA_DIR + ' meanwhile.');
+    else console.log('[Config] Supabase: not connected — set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY in Vercel (then redeploy). Data is kept in ' + DATA_DIR + ' meanwhile.');
   });
 }
 module.exports = app;

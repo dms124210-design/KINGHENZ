@@ -2,15 +2,9 @@
 /*
  * KINGHENZ V4 - CENTRAL CONFIGURATION
  * ---------------------------------------------------------------------------
- * Every key and setting the server needs lives in THIS FILE (server-side only,
- * never sent to the browser). You do not have to add variables in Railway,
- * Render, Vercel or any other hosting dashboard.
- *
- * Supabase can be configured in either place:
- *   1. Paste the service-role key into the supabaseKey fallback below, OR
- *   2. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment
- *      Variables. Environment variables take priority over the file value.
- * config.local.js is also supported and is git-ignored.
+ * Supabase production credentials are read from hosting environment variables.
+ * Do not hardcode or commit real Supabase keys in this file.
+ * config.local.js is supported for private local development and is git-ignored.
  *
  * After editing this file, restart the server (Railway/Render do it for you
  * when you deploy the new code).
@@ -40,19 +34,26 @@ function firstNumber() {
 const PREMIUM_PRICE_PER_MONTH = firstNumber(process.env.PREMIUM_PRICE_KSH, local.PREMIUM_PRICE_KSH, 100);
 const COIN_RATE_PER_COIN = firstNumber(process.env.COIN_RATE_KSH, local.COIN_RATE_KSH, 2);
 
-// Supabase credentials: Vercel Environment Variables override config.js.
-// If using file configuration, paste the Supabase SERVICE ROLE key in the
-// final fallback string below. Do not use the anon/publishable key here.
+// Supabase credentials. Set all three values in Vercel Environment Variables.
+// The secret key is server-only and is the credential used for database writes.
+// Never place the secret key in browser code or commit it to the repository.
 const supabaseUrl = firstText(
   process.env.SUPABASE_URL,
   local.supabaseUrl, local.SUPABASE_URL,
-  'https://hqtufpkvikwobhqxdcfo.supabase.co'
+  ''
+);
+const supabasePublishableKey = firstText(
+  process.env.SUPABASE_PUBLISHABLE_KEY,
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  local.supabasePublishableKey, local.SUPABASE_PUBLISHABLE_KEY,
+  ''
 );
 const supabaseKey = firstText(
-  process.env.SUPABASE_SERVICE_ROLE_KEY,
   process.env.SUPABASE_SECRET_KEY,
-  local.supabaseKey, local.SUPABASE_SERVICE_ROLE_KEY, local.SUPABASE_SECRET_KEY,
-  'sb_secret_8CHFOlVcNIoLcSe-u6wUXg_7xcfdM5E' // File option: replace '' with your Supabase service_role key.
+  process.env.SUPABASE_SERVICE_ROLE_KEY, // legacy Supabase service_role key
+  local.supabaseSecretKey, local.SUPABASE_SECRET_KEY,
+  local.supabaseKey, local.SUPABASE_SERVICE_ROLE_KEY,
+  ''
 );
 
 const MPESA = Object.assign({
@@ -102,10 +103,10 @@ module.exports = Object.freeze({
   // SUPABASE (persistent database - keeps users, coins, payments, settings)
   // -------------------------------------------------------------------------
   SUPABASE_URL: supabaseUrl,
-  // Configure the SERVICE ROLE key through Vercel environment settings or
-  // config.local.js. Never commit this secret or expose it to browser code.
+  SUPABASE_PUBLISHABLE_KEY: supabasePublishableKey,
+  // Secret key is server-only. Never expose it to browser code.
   SUPABASE_SECRET_KEY: supabaseKey,
-  SUPABASE_SERVICE_ROLE_KEY: supabaseKey,
+  SUPABASE_SERVICE_ROLE_KEY: supabaseKey, // legacy compatibility
 
   // -------------------------------------------------------------------------
   // SESSIONS + BOT BRIDGE
