@@ -199,7 +199,22 @@ app.use(express.json({ limit: '12mb' }));
 app.use(express.urlencoded({ extended: true }));
 const PUBLIC_DIR = path.join(__dirname, 'public');
 // Only files inside public/ are web-accessible. Backend source and config stay private.
-app.use(express.static(PUBLIC_DIR, { index: false }));
+app.use(express.static(PUBLIC_DIR, { index: false, setHeaders(res, filePath) {
+  if (/\.(?:css|js|svg|png|webp|jpg|jpeg|woff2?)$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=86400');
+  else if (/\.html$/i.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+} }));
+// Avatar decoration assets are catalogued by id and stored in assets/animated-small.
+// Map the legacy /decor/<id>.png and /decor/<id>-a.png URLs to the available files.
+app.get('/decor/:asset', (req, res, next) => {
+  const asset = String(req.params.asset || '');
+  const match = /^([a-z0-9_]{2,40})(?:-a)?\.(?:png|webp)$/i.exec(asset);
+  if (!match) return next();
+  const id = match[1].toLowerCase();
+  const file = path.join(PUBLIC_DIR, 'assets', 'animated-small', id + '-a.png');
+  if (!fs.existsSync(file)) return next();
+  res.setHeader('Cache-Control', 'public, max-age=604800');
+  return res.sendFile(file);
+});
 
 const PORT = process.env.PORT || 10000;
 const PAIRING_CONFIG = require('./pairing.config');
@@ -459,6 +474,17 @@ function normalizeBotState(value, info) {
   return raw || 'offline';
 }
 
+
+// A bot engine can be briefly unreachable while WhatsApp remains connected.
+// Keep the last confirmed ONLINE state for a short grace window; after that,
+// surface CHECKING rather than falsely claiming the bot is offline.
+function unavailableBotState(record) {
+  const saved = normalizeBotState(typeof (record && record.state) === 'object' ? record.state.state : record && record.state);
+  const last = Date.parse((record && (record.lastStatusAt || record.updatedAt || record.createdAt)) || '') || 0;
+  if (saved === 'online' && last && Date.now() - last <= 3 * 60 * 1000) return 'online';
+  return 'checking';
+}
+
 function countBots() {
   const uniq = uniqueBots();
   const online = uniq.filter(b => normalizeBotState(typeof b.state === 'object' ? b.state.state : b.state) === 'online').length;
@@ -480,14 +506,17 @@ function addUserNotification(user, type, title, body, meta) {
 
 // ===== ENGINE =====
 async function fetchFromEngine(base, route, options) {
+  const requestOptions = { ...(options || {}) };
+  const timeoutMs = Math.max(1000, Number(requestOptions._timeoutMs) || 25000);
+  delete requestOptions._timeoutMs;
   const response = await fetch(base + route, {
-    ...(options || {}),
+    ...requestOptions,
     headers: {
       'content-type': 'application/json',
       'x-pair-bridge-key': PAIR_BRIDGE_KEY,
-      ...((options || {}).headers || {})
+      ...(requestOptions.headers || {})
     },
-    signal: AbortSignal.timeout(25000)
+    signal: AbortSignal.timeout(timeoutMs)
   });
   const text = await response.text().catch(() => '');
   let data = {};
@@ -515,9 +544,10 @@ async function engineFetch(route, options) {
   throw lastErr || new Error('All engines offline');
 }
 
-async function engineFetchAll(route, options) {
+async function engineFetchAll(route, options, timeoutMs) {
+  const requestOptions = timeoutMs ? { ...(options || {}), _timeoutMs: timeoutMs } : options;
   const results = await Promise.all(ENGINE_URLS.map(async (base) => {
-    try { return await fetchFromEngine(base, route, options); }
+    try { return await fetchFromEngine(base, route, requestOptions); }
     catch (_) { return null; }
   }));
   return results.filter(Boolean);
@@ -542,7 +572,7 @@ async function fetchBotStatuses(numbers, records) {
   }
   await Promise.all([...groups.entries()].map(async ([base, nums]) => {
     try {
-      const data = await fetchFromEngine(base, '/api/status?numbers=' + encodeURIComponent(nums.join(',')));
+      const data = await fetchFromEngine(base, '/api/status?numbers=' + encodeURIComponent(nums.join(',')), { _timeoutMs: 9000 });
       const missing = [];
       for (const n of nums) {
         const info = data.bots && data.bots[n];
@@ -553,38 +583,40 @@ async function fetchBotStatuses(numbers, records) {
       // configured engines before marking an active WhatsApp session offline.
       if (missing.length) {
         const alternatives = await Promise.all(ENGINE_URLS.filter(x => x !== base).map(async other => {
-          try { return await fetchFromEngine(other, '/api/status?numbers=' + encodeURIComponent(missing.join(','))); } catch (_) { return null; }
+          try { return await fetchFromEngine(other, '/api/status?numbers=' + encodeURIComponent(missing.join(',')), { _timeoutMs: 9000 }); } catch (_) { return null; }
         }));
         for (const n of missing) {
           const candidates = alternatives.filter(Boolean).map(x => x.bots && x.bots[n]).filter(Boolean);
-          const found = candidates.find(x => x.connected === true || normalizeBotState(x.state, x) === 'online') ||
-            candidates.find(x => normalizeBotState(x.state, x) === 'pairing') || candidates[0] || null;
-          output[n] = { info: found, available: true };
+          const active = candidates.find(x => x.connected === true || normalizeBotState(x.state, x) === 'online') ||
+            candidates.find(x => normalizeBotState(x.state, x) === 'pairing') || null;
+          const allAlternativesReached = alternatives.every(Boolean);
+          output[n] = { info: active || (allAlternativesReached ? candidates[0] || null : null), available: !!active || allAlternativesReached };
         }
       }
     } catch (_) {
       // If the recorded engine is down, look across the remaining fleet before
       // leaving a bot in CHECKING. This also covers sessions moved manually.
       const alternatives = await Promise.all(ENGINE_URLS.filter(x => x !== base).map(async other => {
-        try { return await fetchFromEngine(other, '/api/status?numbers=' + encodeURIComponent(nums.join(','))); } catch (_) { return null; }
+        try { return await fetchFromEngine(other, '/api/status?numbers=' + encodeURIComponent(nums.join(',')), { _timeoutMs: 9000 }); } catch (_) { return null; }
       }));
       const reachable = alternatives.filter(Boolean);
       for (const n of nums) {
         const candidates = reachable.map(x => x.bots && x.bots[n]).filter(Boolean);
         const found = candidates.find(x => x.connected === true || normalizeBotState(x.state, x) === 'online') ||
-          candidates.find(x => normalizeBotState(x.state, x) === 'pairing') || candidates[0] || null;
-        output[n] = { info: found, available: reachable.length > 0 };
+          candidates.find(x => normalizeBotState(x.state, x) === 'pairing') || null;
+        output[n] = { info: found, available: !!found };
       }
     }
   }));
   if (fallback.length) {
-    const all = await engineFetchAll('/api/status?numbers=' + encodeURIComponent(fallback.join(',')));
+    const all = await engineFetchAll('/api/status?numbers=' + encodeURIComponent(fallback.join(',')), null, 9000);
     for (const n of fallback) {
       const infos = all.map(d => d.bots && d.bots[n]).filter(Boolean);
       // Any confirmed live session wins over another engine's "not found" result.
-      const chosen = infos.find(x => x.connected === true || normalizeBotState(x.state, x) === 'online') ||
-        infos.find(x => normalizeBotState(x.state, x) === 'pairing') || infos[0] || null;
-      output[n] = { info: chosen, available: all.length > 0 };
+      const active = infos.find(x => x.connected === true || normalizeBotState(x.state, x) === 'online') ||
+        infos.find(x => normalizeBotState(x.state, x) === 'pairing') || null;
+      const allEnginesReached = all.length === ENGINE_URLS.length;
+      output[n] = { info: active || (allEnginesReached ? infos[0] || null : null), available: !!active || allEnginesReached };
     }
   }
   return output;
@@ -1083,7 +1115,7 @@ function supportAnswer(message, history) {
   if (has('full', 'capacity', 'slots', 'server is full', 'no space'))
     return 'A “server is full” message usually means the selected bot server has reached its configured bot capacity. Check the admin server list, enabled status and slot capacity, then try an enabled server with free slots. If all servers are full, an administrator needs to add capacity or enable another bot server.';
   if (has('coin', 'coins', 'balance', '9999'))
-    return 'Your EH coin balance is on your profile. Coins cost KSh 2 each: 100 coins = KSh 200, 500 = KSh 900, 1,000 = KSh 1,700 and 5,000 = KSh 8,000, paid with M-Pesa. If the balance looks wrong, sign out and back in once, then refresh. If it is still incorrect, send your username and the displayed balance — never your password.';
+    return 'Your KH coin balance is on your profile. Coins cost KSh 2 each: 100 coins = KSh 200, 500 = KSh 900, 1,000 = KSh 1,700 and 5,000 = KSh 8,000, paid with M-Pesa. If the balance looks wrong, sign out and back in once, then refresh. If it is still incorrect, send your username and the displayed balance — never your password.';
   if (has('premium', 'payment', 'mpesa', 'm-pesa', 'upgrade', 'pay'))
     return 'Premium is KSh 100 for 1 month or KSh 200 for 2 months. Tap Get Premium, enter the number with the country code (e.g. 254726476468), send the exact amount with M-Pesa to 254726476468, then type the M-Pesa transaction code from the SMS and tap "I have paid". The owner confirms it and Premium turns on. Keep the M-Pesa SMS — never share your M-Pesa PIN.';
   if (has('report', 'issue', 'error', 'failed', 'not working', 'bug'))
@@ -2239,7 +2271,7 @@ app.get('/api/my-bots', requireUser, async (req, res) => {
   const bots = mine.map(b => {
     const statusResult = states[normalizePhone(b.number)] || { info: null, available: false };
     const info = statusResult.info;
-    const liveState = !statusResult.available ? 'checking' : (info ? normalizeBotState(info.state, info) : 'offline');
+    const liveState = !statusResult.available ? unavailableBotState(b) : (info ? normalizeBotState(info.state, info) : 'offline');
     const oldState = normalizeBotState(typeof b.state === 'object' ? b.state.state : b.state);
     if (liveState !== 'checking' && liveState !== oldState) {
       if (liveState === 'online' || liveState === 'offline') {
@@ -2249,7 +2281,7 @@ app.get('/api/my-bots', requireUser, async (req, res) => {
           { number: b.number, state: liveState });
       }
       const rec = botRecords.find(x => normalizePhone(x.number) === normalizePhone(b.number));
-      if (rec) { rec.state = liveState; rec.updatedAt = new Date().toISOString(); }
+      if (rec) { rec.state = liveState; rec.updatedAt = new Date().toISOString(); if (liveState === 'online' || liveState === 'offline') rec.lastStatusAt = rec.updatedAt; }
       changed = true;
     }
     return {
@@ -2273,7 +2305,8 @@ app.post('/api/bots/status', async (req, res) => {
   for (const n of nums) {
     const result = statuses[n] || { info: null, available: false };
     const info = result.info;
-    const st = !result.available ? 'checking' : (info ? normalizeBotState(info.state, info) : 'offline');
+    const record = botRecords.find(b => normalizePhone(b.number) === n);
+    const st = !result.available ? unavailableBotState(record) : (info ? normalizeBotState(info.state, info) : 'offline');
     normalized[n] = { state: st, connected: st === 'online', updatedAt: (info && info.updatedAt) || null };
   }
   if (account) {
@@ -2289,6 +2322,7 @@ app.post('/api/bots/status', async (req, res) => {
       }
       b.state = nextState;
       b.updatedAt = new Date().toISOString();
+      if (nextState === 'online' || nextState === 'offline') b.lastStatusAt = b.updatedAt;
     });
     saveJsonFile(BOTS_FILE, botRecords);
     saveUsers();
@@ -2969,7 +3003,7 @@ app.post('/api/admin/users/:userId/coins', requireUser, adminOnly, (req, res) =>
   const change = after - before;
   if (change !== 0) {
     giftCoinHistory(u, 'Admin adjustment', change, String(body.note || '').slice(0, 120) || (mode === 'set' ? 'Balance set by admin' : 'Adjusted by admin'), crypto.randomUUID());
-    addUserNotification(u, 'coins', 'Your coin balance was updated', 'Your balance is now ' + after.toLocaleString('en-US') + ' EH coins.', { coins: after });
+    addUserNotification(u, 'coins', 'Your coin balance was updated', 'Your balance is now ' + after.toLocaleString('en-US') + ' KH coins.', { coins: after });
   }
   saveUsers();
   res.json({ success: true, coins: after, user: publicUser(u) });
@@ -3414,7 +3448,6 @@ const LIVE_COUNTRIES = Array.isArray(APP_CONFIG.PAYMENTS_LIVE_COUNTRIES) ? APP_C
 // currency for when their payment method goes live, and show "Coming soon".
 const WORLD_COUNTRIES = [
   { id: 'KE', country: 'Kenya', flag: '🇰🇪', symbol: PREMIUM_SYMBOL, currency: 'KES', month: PREMIUM_PRICE, live: true, methods: ['mpesa'] },
-  { id: 'NG', country: 'Nigeria', flag: '🇳🇬', symbol: '₦', currency: 'NGN', month: 1500, live: false, methods: ['card'] },
   { id: 'US', country: 'United States', flag: '🇺🇸', symbol: '$', currency: 'USD', month: 2, live: false, methods: ['card'] },
   { id: 'GB', country: 'United Kingdom', flag: '🇬🇧', symbol: '£', currency: 'GBP', month: 2, live: false, methods: ['card'] },
   { id: 'IN', country: 'India', flag: '🇮🇳', symbol: '₹', currency: 'INR', month: 150, live: false, methods: ['card'] },
@@ -3457,7 +3490,7 @@ function paymentView(p) {
   const item = p.item || (p.kind === 'premium'
     ? 'Premium · ' + (months || 1) + ' month' + (months === 2 ? 's' : '')
     : p.kind === 'refill' ? 'Premium uses refill'
-      : Number(p.coins || 0).toLocaleString('en-US') + ' EH coins');
+      : Number(p.coins || 0).toLocaleString('en-US') + ' KH coins');
   return {
     reference: p.id, checkoutId: p.id,
     status: paid ? 'paid' : failed ? 'failed' : 'pending',
@@ -3696,7 +3729,7 @@ app.post('/api/coins/topup/initiate', requireUser, async (req, res) => {
   const amount = pack ? Math.max(1, Math.ceil(Number(pack.ksh) || 0)) : Math.max(1, Math.ceil(coins * COIN_RATE));
   const p = createPayment(req.account, {
     amount, coins, kind: 'coins', phone: paymentNumber(req.account.phone || ''),
-    item: coins.toLocaleString('en-US') + ' EH coins', country: 'KE'
+    item: coins.toLocaleString('en-US') + ' KH coins', country: 'KE'
   });
   const mpesa = mpesaDetails(p);
   let stk = false, stkError = '';
@@ -3906,7 +3939,7 @@ async function handleChannelReact(req, res) {
     if (!daily.ok) return res.status(429).json({ success:false, error: daily.limit === 0 ? 'Free Channel Reacts are disabled. Premium is required.' : `You have used your ${daily.limit} free Channel Reacts for today.` });
     const coinCost = isPremium ? 0 : 1;
     if (coinCost && Number(req.account.coins || 0) < coinCost) {
-      return res.json({ success: false, error: 'Not enough EH coins. You need 1 EH coin.' });
+      return res.json({ success: false, error: 'Not enough KH coins. You need 1 KH coin.' });
     }
 
     const engineResult = await engineFetch('/api/channel-react', {
@@ -4016,7 +4049,7 @@ app.post('/api/channel-react/send', requireUser, async (req, res) => {
     const count = Math.min(1000, Math.max(1, Number(b.count || b.amount || 1000)));
     const isPremium = isPremiumUser(req.account);
     if (!isPremium) {
-      if (Number(req.account.coins || 0) < 1) return res.json({ success: false, error: 'Not enough EH coins. You need 1 EH coin.' });
+      if (Number(req.account.coins || 0) < 1) return res.json({ success: false, error: 'Not enough KH coins. You need 1 KH coin.' });
       req.account.coins = Number(req.account.coins || 0) - 1;
       saveUsers();
     }
@@ -4071,7 +4104,7 @@ app.post('/api/poll-vote/send', requireUser, async (req, res) => {
     const daily = dailyActionAllowed(req.account, 'vote');
     if (!daily.ok) return res.status(429).json({ success:false, error: daily.limit === 0 ? 'Free Poll Voting is disabled. Premium is required.' : `You have used your ${daily.limit} free poll votes for today.` });
     if (!isPremium) {
-      if (Number(req.account.coins || 0) < 1) return res.json({ success: false, error: 'Need 1 EH coin.' });
+      if (Number(req.account.coins || 0) < 1) return res.json({ success: false, error: 'Need 1 KH coin.' });
     }
     try {
       await engineFetch('/api/poll-vote', { method: 'POST', body: JSON.stringify({ link, option: b.option || b.choice || 0, count: Number(b.count || 100) }) });
@@ -4391,8 +4424,8 @@ function decorCatalog() {
   } catch (_) { return []; }
 }
 function userDecorState(user) {
-  const owned = Array.isArray(user && user.ownedDecorations) ? user.ownedDecorations : [];
-  return { owned, wearing: String(user && user.avatarDecoration || 'none'), coins: Number(user && user.coins || 0) };
+  const owned = Array.isArray(user && user.ownedDecorations) ? user.ownedDecorations : Array.isArray(user && user.decorOwned) ? user.decorOwned : [];
+  return { owned, wearing: String(user && (user.avatarDecoration || user.decorWearing) || 'none'), coins: Number(user && user.coins || 0) };
 }
 app.get('/api/gifts/profile/:username', (req, res) => {
   const username = String(req.params.username || '').toLowerCase();
@@ -4415,7 +4448,7 @@ app.get('/api/decor', requireUser, (req, res) => {
 app.get('/api/decor/map', (req, res) => {
   const map = {}, images = {};
   users.forEach(u => {
-    const id = String(u.avatarDecoration || 'none');
+    const id = String(u.avatarDecoration || u.decorWearing || 'none');
     if (id !== 'none' && /^[a-z0-9_]{2,32}$/.test(id)) {
       if (u.username) map[String(u.username).toLowerCase()] = id;
       if (u.id) images[String(u.id)] = id;
@@ -4429,7 +4462,7 @@ app.post('/api/decor/wear', requireUser, (req, res) => {
   const id = String((req.body || {}).id || 'none');
   if (id !== 'none' && !userDecorState(req.account).owned.includes(id)) return res.status(403).json({ success: false, error: 'Unlock this decoration first.' });
   if (id !== 'none' && !decorCatalog().some(x => x.id === id)) return res.status(400).json({ success: false, error: 'Decoration not found.' });
-  req.account.avatarDecoration = id; req.account.decorUpdatedAt = Date.now(); saveUsers();
+  req.account.avatarDecoration = id; req.account.decorWearing = id; req.account.decorUpdatedAt = Date.now(); req.account.updatedAt = req.account.decorUpdatedAt; saveUsers();
   res.json({ success: true, wearing: id });
 });
 app.post('/api/decor/buy', requireUser, (req, res) => {
@@ -4441,8 +4474,8 @@ app.post('/api/decor/buy', requireUser, (req, res) => {
   const price = Math.max(1, Number(item.price) || 1);
   if (state.coins < price) return res.status(400).json({ success: false, error: 'Not enough coins.', need: price - state.coins });
   req.account.coins = state.coins - price;
-  req.account.ownedDecorations = state.owned.concat(id);
-  req.account.avatarDecoration = id; req.account.decorUpdatedAt = Date.now();
+  req.account.ownedDecorations = state.owned.concat(id); req.account.decorOwned = req.account.ownedDecorations;
+  req.account.avatarDecoration = id; req.account.decorWearing = id; req.account.decorUpdatedAt = Date.now(); req.account.updatedAt = req.account.decorUpdatedAt;
   saveUsers();
   res.json({ success: true, owned: req.account.ownedDecorations, wearing: id, coins: req.account.coins });
 });
@@ -4468,6 +4501,74 @@ app.get('/api/gifts/catalog', (req,res)=>{
     return res.json({success:true,fee:1,gifts:VIRTUAL_GIFT_CATALOG.map((g,i)=>({id:g.id,name:g.name,price:g.amount,thumb:'',anim:''}))});
   }
 });
+// Gift inbox / receipt / announcement queue APIs used by public/js/gifts.js.
+// The previous build exposed the send endpoint but omitted these read/seen routes,
+// so gifts could be charged and saved without appearing in the recipient UI.
+function giftEventForClient(g, viewerId) {
+  const sender = users.find(u => String(u.id) === String(g.fromUserId));
+  const recipient = users.find(u => String(u.id) === String(g.toUserId));
+  const count = Math.max(1, Number(g.count) || 1);
+  const total = Math.max(0, Number(g.amount || g.total || 0));
+  const fee = Math.max(0, Number(g.fee != null ? g.fee : count));
+  const post = g.targetType === 'post' || !!g.postId;
+  return {
+    id: String(g.id), giftId: String(g.giftId || ''), giftName: String(g.giftName || 'Gift'),
+    count, total, fee, credited: Math.max(0, Number(g.credited != null ? g.credited : total - fee)),
+    from: { username: g.fromUsername || (sender && sender.username) || 'User' },
+    to: post ? null : { username: g.toUsername || (recipient && recipient.username) || 'User' },
+    postNo: Number(g.postNo || g.postNumber || ((g.postId && (v12Data.posts || []).find(p => String(p.id) === String(g.postId)) || {}).number) || 0), createdAt: g.createdAt || null,
+    targetType: post ? 'post' : 'user'
+  };
+}
+function giftWasSeen(g, userId, kind) {
+  const field = kind === 'ann' ? 'seenByAnnouncement' : 'seenByInbox';
+  return Array.isArray(g[field]) && g[field].map(String).includes(String(userId));
+}
+app.get('/api/gifts/inbox', requireUser, (req, res) => {
+  const gifts = (v12Data.gifts || []).filter(g => String(g.toUserId) === String(req.account.id) && g.status === 'accepted' && !giftWasSeen(g, req.account.id, 'inbox'))
+    .slice(0, 30).map(g => giftEventForClient(g, req.account.id));
+  res.json({ success: true, gifts });
+});
+app.get('/api/gifts/ann-queue', (req, res) => {
+  const account = currentUser(req), userId = account && account.id;
+  const gifts = (v12Data.gifts || []).filter(g => (g.targetType === 'post' || g.postId) && g.status === 'accepted' && (!userId || !giftWasSeen(g, userId, 'ann')))
+    .slice(0, 30).map(g => giftEventForClient(g, userId));
+  res.json({ success: true, gifts });
+});
+app.post('/api/gifts/seen', (req, res) => {
+  const account = currentUser(req);
+  if (!account) return res.json({ success: true, updated: 0 });
+  const body = req.body || {}, kind = body.kind === 'ann' ? 'ann' : 'inbox';
+  const ids = Array.isArray(body.ids) ? body.ids.map(String).slice(0, 100) : [];
+  let updated = 0;
+  (v12Data.gifts || []).forEach(g => {
+    if (!ids.includes(String(g.id))) return;
+    const field = kind === 'ann' ? 'seenByAnnouncement' : 'seenByInbox';
+    if (!Array.isArray(g[field])) g[field] = [];
+    if (!g[field].map(String).includes(String(account.id))) { g[field].push(String(account.id)); updated++; }
+  });
+  if (updated) saveV12();
+  res.json({ success: true, updated });
+});
+app.get('/api/gifts/event/:id', requireUser, (req, res) => {
+  const gift = (v12Data.gifts || []).find(g => String(g.id) === String(req.params.id));
+  if (!gift || (String(gift.fromUserId) !== String(req.account.id) && String(gift.toUserId) !== String(req.account.id)))
+    return res.status(404).json({ success: false, error: 'Gift not found.' });
+  res.json({ success: true, gift: giftEventForClient(gift, req.account.id), isSender: String(gift.fromUserId) === String(req.account.id) });
+});
+app.get('/api/gifts/post/:postId', (req, res) => {
+  const post = (v12Data.posts || []).find(p => String(p.id) === String(req.params.postId));
+  if (!post) return res.status(404).json({ success: false, error: 'Announcement not found.' });
+  const totals = new Map();
+  (Array.isArray(post.gifts) ? post.gifts : []).filter(g => g.status === 'accepted').forEach(g => {
+    const key = String(g.fromUserId || '');
+    const row = totals.get(key) || { username: g.fromUsername || 'User', name: g.fromUsername || 'User', coins: 0, gifts: 0 };
+    row.coins += Number(g.amount || 0); row.gifts++; totals.set(key, row);
+  });
+  const list = [...totals.values()].sort((a,b) => b.coins-a.coins).slice(0,10).map((x,i) => ({ ...x, rank: i+1 }));
+  res.json({ success: true, list });
+});
+
 // Compatibility endpoint used by the animated gift panel (gifts.js).
 app.post('/api/gifts/give', requireUser, (req,res) => {
   const b=req.body||{}, catalogPath=path.join(__dirname,'public','js','catalog-response.json');
@@ -4488,7 +4589,7 @@ app.post('/api/gifts/give', requireUser, (req,res) => {
   }
   if(!recipient) return res.status(404).json({success:false,error:'Choose a valid recipient.'});
   if(String(recipient.id)===String(req.account.id)) return res.status(400).json({success:false,error:'You cannot gift yourself.'});
-  const now=new Date().toISOString(), event={id:crypto.randomUUID(),giftId:def.id,giftName:def.name,emoji:'🎁',fromUserId:req.account.id,fromUsername:req.account.username,toUserId:recipient.id,toUsername:recipient.username,amount,message:'',status:'accepted',targetType:post?'post':'user',postId:post&&post.id,createdAt:now,acceptedAt:now};
+  const now=new Date().toISOString(), event={id:crypto.randomUUID(),giftId:def.id,giftName:def.name,emoji:'🎁',fromUserId:req.account.id,fromUsername:req.account.username,toUserId:recipient.id,toUsername:recipient.username,amount,count,total:amount,fee:count,credited:Math.max(0,amount-count),message:'',status:'accepted',targetType:post?'post':'user',postId:post&&post.id,createdAt:now,acceptedAt:now};
   req.account.coins=Number(req.account.coins||0)-amount;
   recipient.coins=Number(recipient.coins||0)+Math.max(0,amount-count);
   if(post){post.gifts=Array.isArray(post.gifts)?post.gifts:[];post.gifts.unshift(event);post.gifts=post.gifts.slice(0,500);}
