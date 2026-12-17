@@ -195,7 +195,7 @@
       return Promise.all([EH.api('/sessions', { auth: false, timeout: 12000 }), EH.api('/api/stats/deploys', { auth: false, timeout: 12000 }), EH.api('/api/stats', { auth: false, timeout: 12000 })]).then(function (rs) {
         if (!alive) return false;
         var a = rs[0].d && rs[0].d.success ? rs[0].d : null, b = rs[1].d && rs[1].d.success ? rs[1].d : null, c = rs[2].d && rs[2].d.success ? rs[2].d : null, s = {}, starting = 0, names = [];
-        if (a) { var st = a.serverStats || {}; s.bots = a.total || 0; s.srv = st.detectedServers || 0; s.slots = st.serversLeft == null ? 0 : st.serversLeft; starting = st.loadingServers || 0; names = (st.loadingList || []).concat(st.restartingList || []); }
+        if (a) { var st = a.serverStats || {}; s.bots = (c && Number(c.botsPaired || c.allTimeDeployments || c.deployments)) || a.total || 0; s.srv = st.detectedServers || 0; s.slots = st.serversLeft == null ? 0 : st.serversLeft; starting = st.loadingServers || 0; names = (st.loadingList || []).concat(st.restartingList || []); }
         if (c) s.users = Number(c.registeredUsers || c.users || 0);
         if (b) { s.today = (b.totals && b.totals.today) || 0; s.month = (b.totals && b.totals.month) || 0; s.all = (b.totals && b.totals.allTime) || 0; }
         var got = a || b || c; if (got) { for (var k in s) cache[k] = s[k]; EH.ls.set('eh_app_stats', JSON.stringify(cache)); }

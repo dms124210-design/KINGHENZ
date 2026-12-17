@@ -995,12 +995,10 @@
 
 /* Keep profile presence fresh while the signed-in app is open. */
 (function () {
-  var EH = window.EH; if (!EH) return;
-  var pingBusy = false;
   function ping() {
-    if (!EH.token || document.hidden || pingBusy || !navigator.onLine) return;
-    pingBusy = true;
-    EH.api('/api/presence/ping', { method: 'POST', body: {} }).then(function () {}).finally(function () { pingBusy = false; });
+    var api = window.EH && window.EH.api;
+    if (!api || !window.EH.token || document.hidden || !navigator.onLine) return;
+    api('/api/presence/ping', { method: 'POST', body: {} });
   }
   setTimeout(ping, 1200);
   setInterval(ping, 45000);
