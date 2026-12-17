@@ -128,7 +128,7 @@
   }
   function coinHtml() {
     var edge = ''; for (var z = -4; z <= 4; z += 2) edge += '<i class="e" style="transform:translateZ(' + z + 'px)"></i>';
-    return '<div class="cel-bobw"><div class="cel-coin">' + edge + '<i class="f" style="transform:translateZ(5px)"><b>EH</b></i><i class="f" style="transform:rotateY(180deg) translateZ(5px)"><b>EH</b></i></div></div>';
+    return '<div class="cel-bobw"><div class="cel-coin">' + edge + '<i class="f" style="transform:translateZ(5px)"><b>KH</b></i><i class="f" style="transform:rotateY(180deg) translateZ(5px)"><b>KH</b></i></div></div>';
   }
   function giftVisual(c) {
     if (c.giftType === 'coins') return coinHtml();
@@ -137,7 +137,7 @@
     return '<div class="cel-ico code">' + SVG.ticket + '</div>';
   }
   function giftText(c) {
-    if (c.giftType === 'coins') return { big: '+' + fmt(c.amount), lbl: 'EH coin' + (c.amount === 1 ? '' : 's'), n: c.amount };
+    if (c.giftType === 'coins') return { big: '+' + fmt(c.amount), lbl: 'KH coin' + (c.amount === 1 ? '' : 's'), n: c.amount };
     if (c.giftType === 'premium') return { big: fmt(c.amount) + ' day' + (c.amount === 1 ? '' : 's'), lbl: 'of Premium', n: 0 };
     if (c.giftType === 'bot_space') return { big: '+' + fmt(c.amount), lbl: 'bot space' + (c.amount === 1 ? '' : 's'), n: c.amount };
     return { big: 'Gift code', lbl: 'tap claim to reveal it', n: 0 };

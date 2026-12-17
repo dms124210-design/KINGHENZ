@@ -20,7 +20,7 @@
       '<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>' + esc(o.channelName || 'Channel') + '</b><span class="chip ' + (done ? 'ok' : 'warn') + '">' + (done ? 'Delivered' : run ? 'Delivering' : admin ? 'Waiting for approval' : 'Processing') + '</span></div>' +
       '<div class="note" style="line-height:1.65;margin-top:6px">' + (admin ? 'By ' + esc(o.username || o.userId) + '<br>' : '') +
       'Followers bought: <b>' + N(o.count) + '</b><br>Before: ' + N(o.before) + ' → should reach: <b>' + N(o.target) + '</b>' + (o.after != null ? '<br>After delivery: <b style="color:#22c55e">' + N(o.after) + '</b>' : '') +
-      '<br>Paid: ' + esc(o.currency) + ' ' + N(o.amount) + (admin ? ' (₦' + N(o.amountNaira) + ')' : '') + ' · ' + esc(o.reference) +
+      '<br>Paid: ' + esc(o.currency) + ' ' + N(o.amount) + (admin ? ' (KSh ' + N(o.amountNaira) + ')' : '') + ' · ' + esc(o.reference) +
       '<br>Ordered ' + EH.date(o.createdAt) + (o.doneAt ? ' · Delivered ' + EH.date(o.doneAt) : '') + (o.note ? '<br>Note: ' + esc(o.note) : '') + '</div>' +
       progHtml(o, admin) +
       (!done && !admin && !run ? '<div class="note" style="color:#fbbf24;margin-top:6px">Your followers are being processed. Please check back in less than 30 minutes.</div>' : '') +
@@ -94,7 +94,7 @@
       var w = $('[data-warn]', box); w.hidden = !warn; w.textContent = warn;
       var o = opt(), naira = Math.ceil(count * (info.price || 0));
       $('[data-price]', box).innerHTML = (ch && ch.followers != null && !warn ? '<div class="note" style="margin-bottom:8px;line-height:1.55">Your channel: <b>' + N(ch.followers) + '</b> now → about <b style="color:#22c55e">' + N(ch.followers + count) + '</b> after delivery<br><small>(we add up to 5 extra, so it may reach ' + N(ch.followers + count + 5) + ')</small></div>' : '') +
-        (info.price ? '<div class="note">' + N(count) + ' followers × ₦' + info.price + '</div><div style="font-size:26px;font-weight:900">' + esc(o ? o.symbol : '₦') + N(EH.payPrice(naira, o)) + '</div>' : '');
+        (info.price ? '<div class="note">' + N(count) + ' followers × KSh ' + info.price + '</div><div style="font-size:26px;font-weight:900">' + esc(o ? o.symbol : 'KSh ') + N(EH.payPrice(naira, o)) + '</div>' : '');
       $('[data-pay]', box).disabled = !!warn || !info.price || !info.on || !info.paymentLive;
     }
     function pay() {
@@ -139,7 +139,7 @@
         if (!d.success) { b.innerHTML = '<div class="empty"><b>Could not load</b></div>'; return; }
         var s = d.settings || {};
         b.innerHTML = '<div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">' +
-          '<label class="fld" style="margin:0;flex:1;min-width:120px"><span>Price per follower (₦)</span><input class="inp" data-price type="number" min="0" step="0.5" placeholder="not set" value="' + (s.price || '') + '"></label>' +
+          '<label class="fld" style="margin:0;flex:1;min-width:120px"><span>Price per follower (KSh )</span><input class="inp" data-price type="number" min="0" step="0.5" placeholder="not set" value="' + (s.price || '') + '"></label>' +
           '<label class="fld" style="margin:0;flex:1;min-width:120px"><span>Least they can buy</span><input class="inp" data-min type="number" min="1" value="' + (s.min || 1000) + '"></label></div>' +
           '<div class="row" style="padding:10px 0 0"><div class="rt"><b>Selling</b><small>Off = the page says it is paused</small></div><button class="ad-sw' + (s.on !== false ? ' on' : '') + '" data-on></button></div>' +
           '<div class="row" style="padding:10px 0 0"><div class="rt"><b>Once per channel</b><small>On = each channel can be bought for only once. Off = people can buy for the same channel many times</small></div><button class="ad-sw' + (s.once !== false ? ' on' : '') + '" data-once></button></div>' +

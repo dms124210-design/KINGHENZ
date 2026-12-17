@@ -607,7 +607,7 @@
       var u = EH.user, h = ''; var bar = box.closest('.bar'); if (bar) bar.classList.toggle('usr', !!u);
       if (u) {
         h += '<button class="hbell tap" data-go="notifs" aria-label="Notifications">' + EH.ic('bell') + (u.unreadNotifs > 0 ? '<i class="dot"></i>' : '') + '</button>' +
-          '<div class="pill tap" data-buycoins role="button" aria-label="Add coins"><span class="coin">EH</span><span>' + (EH.bal ? EH.bal(u.coins) : EH.fmt(u.coins)) + '</span>' +
+          '<div class="pill tap" data-buycoins role="button" aria-label="Add coins"><span class="coin">KH</span><span>' + (EH.bal ? EH.bal(u.coins) : EH.fmt(u.coins)) + '</span>' +
           '<button class="heye tap" data-eye aria-label="Show or hide balance" style="width:24px">' + EH.ic(u.hideBalance ? 'eyeoff' : 'eye') + '</button><span class="plus">' + EH.ic('plus') + '</span></div>';
       } else if (EH.signingIn) h = '<span class="signin hload"><i class="spinner" style="width:16px;height:16px;border-width:2px;margin:0"></i> Signing in…</span>';   /* signing in: show it is working, not "signed out" */
       else h = '<button class="signin tap" data-login>' + EH.ic('user') + ' Sign in</button>';

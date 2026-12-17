@@ -107,7 +107,7 @@
         '<div class="card" style="text-align:center;margin-bottom:14px"><div style="font-size:30px;font-weight:800" data-total></div><div class="sub" data-for></div><div class="note" data-methods>Pay with M-Pesa to ' + esc(d.mpesaNumber || '') + '</div></div>' +
         '<button class="btn gold block tap" data-go-pay>' + ic('lock') + ' <span data-paytxt>Pay with M-Pesa</span></button>' +
         '<button class="btn ghost block tap" data-gift style="margin-top:8px"></button><div class="note" style="text-align:center" data-giftsub></div>' +
-        '<div class="note" style="text-align:center">Nigeria, Tanzania, Uganda and other countries are coming soon.</div>';
+        '<div class="note" style="text-align:center">Other countries are coming soon.</div>';
       var num = $('[data-num]', box), cty = $('[data-cty]', box);
       num.value = botNum || String(o.prefill || '').replace(/\D/g, '') || (o.another ? '' : d.number || '');
       if (botNum) num.readOnly = true;
@@ -179,7 +179,7 @@
   /* ───── Coins: KSh packages, paid with M-Pesa ───── */
   EH.openBuyCoins = function () {
     if (EH.needLogin('Sign in to buy coins.')) return;
-    var s = EH.sheet({ title: 'Buy EH coins', html: '<div class="spinner"></div>' }), box = s.el;
+    var s = EH.sheet({ title: 'Buy KH coins', html: '<div class="spinner"></div>' }), box = s.el;
     EH.api('/api/coins/packages').then(function (r) {
       var d = r.d || {};
       if (!r.ok || !d.success) { s.close(); EH.toast('Could not load coin packages', 'er'); return; }
@@ -188,19 +188,19 @@
       box.innerHTML =
         '<div class="sub" style="margin-bottom:14px">Coins pay for extra reacts, votes, bot slots and more. Pay with M-Pesa to ' + esc(d.mpesaNumber || '') + '.</div>' +
         '<div class="pkgs" data-pk>' + packs.map(function (p, i) {
-          return '<button type="button" class="pkg tap" data-i="' + i + '"><b><span class="coin">EH</span>' + Number(p.coins).toLocaleString() + '</b><small>' + esc(symbol) + Number(p.price || p.nairaPrice || 0).toLocaleString() + '</small></button>';
+          return '<button type="button" class="pkg tap" data-i="' + i + '"><b><span class="coin">KH</span>' + Number(p.coins).toLocaleString() + '</b><small>' + esc(symbol) + Number(p.price || p.nairaPrice || 0).toLocaleString() + '</small></button>';
         }).join('') + '</div>' +
         '<label class="fld" style="margin-top:14px"><span>Or a custom amount</span><input class="inp" data-custom type="number" inputmode="numeric" placeholder="Number of coins (min ' + min + ')"></label>' +
         '<div class="note" data-cprice style="margin:-6px 4px 14px;text-align:right"></div>' +
         '<div class="card" style="text-align:center;margin-bottom:14px"><div style="font-size:26px;font-weight:800" data-total>—</div><div class="sub" data-for>Choose a package</div></div>' +
         (d.paymentsOff ? '<div class="card" style="border-color:rgba(245,158,11,.45);margin-bottom:12px;font-size:13px;color:#fbbf24;text-align:center">Payments are turned off right now. Please check back later.</div>' : '') +
         '<button class="btn gold block tap" data-pay disabled>' + ic('lock') + ' Pay with M-Pesa</button>' +
-        '<div class="note" style="text-align:center">Nigeria, Tanzania, Uganda and other countries are coming soon.</div>';
+        '<div class="note" style="text-align:center">Other countries are coming soon.</div>';
       var pay = $('[data-pay]', box), cust = $('[data-custom]', box), total = $('[data-total]', box), forEl = $('[data-for]', box), pr = $('[data-cprice]', box);
       function paint() {
         $$('.pkg', box).forEach(function (b) { b.classList.toggle('on', !!sel && sel.type === 'package' && Number(b.dataset.i) === sel.index); });
         total.textContent = sel ? EH.money(sel.price, symbol) : '—';
-        forEl.textContent = sel ? Number(sel.coins).toLocaleString() + ' EH coins' : 'Choose a package';
+        forEl.textContent = sel ? Number(sel.coins).toLocaleString() + ' KH coins' : 'Choose a package';
         pay.disabled = !sel || !!d.paymentsOff;
       }
       $$('.pkg', box).forEach(function (b) {

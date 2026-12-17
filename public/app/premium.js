@@ -145,9 +145,9 @@
       '<div class="sub" style="margin-bottom:14px">' + (feature === 'cv' ? 'You have used all your Premium Poll Votes for today.' : feature === 'cr' ? 'You have used all your Premium Channel Reacts for today.' : 'Your Premium uses for today are finished.') + '</div>' +
       '<div class="card" style="margin-bottom:14px;font-size:13.5px;line-height:1.5"><b>Refill</b> makes your daily Channel Reacts and Poll Votes free again, for today.</div>' +
       '<button class="btn gold block tap" data-rf>' + ic('refresh') + ' Refill usage' + (price ? ' — KSh ' + price.toLocaleString() : '') + '</button>' +
-      (feature ? '<button class="btn alt block tap" style="margin-top:10px" data-coin><span class="coin">EH</span> ' + (coins >= 1 ? 'Use coins instead (you have ' + coins + ')' : 'No coins — buy coins') + '</button>' : '') +
+      (feature ? '<button class="btn alt block tap" style="margin-top:10px" data-coin><span class="coin">KH</span> ' + (coins >= 1 ? 'Use coins instead (you have ' + coins + ')' : 'No coins — buy coins') + '</button>' : '') +
       '<div class="note" style="text-align:center">Or wait: your Premium uses come back by themselves at midnight UTC.</div>' });
-    var ngOpt = null;
+    var kenyaOpt = null;
     var rfGo = function (b, provider, method) {
       if (provider === 'flutterwave' && method === undefined) return EH.toast('Refill with Flutterwave is coming soon.', '');
       b.classList.add('busy');
@@ -155,7 +155,7 @@
     };
     $('[data-rf]', s.el).onclick = function (e) { rfGo(e.currentTarget, 'korapay'); };
     $('[data-rf-flw]', s.el).onclick = function (e) { rfGo(e.currentTarget, 'flutterwave'); };
-    EH.api('/api/coins/packages').then(function (r) { var p = (r.d && r.d.providers) || {}; ngOpt = ((r.d && r.d.options) || []).filter(function (x) { return x.id === 'NG'; })[0] || null; var fb = $('[data-rf-flw]', s.el); if (fb && p.flutterwave && p.korapay) fb.hidden = false; });
+    EH.api('/api/coins/packages').then(function (r) { var p = (r.d && r.d.providers) || {}; kenyaOpt = ((r.d && r.d.options) || []).filter(function (x) { return x.id === 'KE'; })[0] || null; var fb = $('[data-rf-flw]', s.el); if (fb && p.flutterwave && p.korapay) fb.hidden = false; });
     var c = $('[data-coin]', s.el); if (c) c.onclick = function () { s.close(); if (coins < 1) { EH.openBuyCoins && EH.openBuyCoins(); return; } EH.ss.set('eh_rf_coins', new Date().toISOString().slice(0, 10)); if (resume) resume(); };
     return s;
   };

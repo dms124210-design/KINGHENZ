@@ -24,8 +24,8 @@
   var MON_OK = ['admin', 'a-stats', 'a-alerts', 'a-fleet', 'a-dbs', 'a-monitor', 'a-reports', 'a-users'];
   var curScreen = function () { return (String(location.hash || '').replace(/^#\/?/, '').split('/')[0]) || ''; };
   var api = function (p, o) { return EH.api(p, o).then(function (r) { return r.d || {}; }); };
-  var ngn = function (n) { return '₦' + F(Math.round(n || 0)); };
-  var moneyStr = function (m) { var S = { NGN: '₦', USD: '$', GBP: '£', EUR: '€', GHS: 'GH₵', KES: 'KSh', ZAR: 'R', UGX: 'USh', RWF: 'RF', ZMW: 'K', TZS: 'TSh', XOF: 'CFA ', XAF: 'CFA ', EGP: 'E£' }; var p = Object.keys(m || {}).filter(function (c) { return m[c]; }).map(function (c) { return (S[c] || c + ' ') + Number(m[c]).toLocaleString(undefined, { maximumFractionDigits: 2 }); }); return p.length ? p.join(' + ') : 'KSh 0'; };   /* money in several currencies: ₦1,500 + $2 */
+  var ngn = function (n) { return 'KSh ' + F(Math.round(n || 0)); };
+  var moneyStr = function (m) { var S = { NGN: 'KSh ', USD: '$', GBP: '£', EUR: '€', GHS: 'GH₵', KES: 'KSh', ZAR: 'R', UGX: 'USh', RWF: 'RF', ZMW: 'K', TZS: 'TSh', XOF: 'CFA ', XAF: 'CFA ', EGP: 'E£' }; var p = Object.keys(m || {}).filter(function (c) { return m[c]; }).map(function (c) { return (S[c] || c + ' ') + Number(m[c]).toLocaleString(undefined, { maximumFractionDigits: 2 }); }); return p.length ? p.join(' + ') : 'KSh 0'; };   /* money in supported currencies */
   var short = function (n) { n = Number(n || 0); return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : F(n); };
   var mb = function (b) { return b == null ? '—' : (b / 1048576).toFixed(b > 1048576 * 100 ? 0 : 1) + ' MB'; };
   var skel = function (n, h) { var s = ''; for (var i = 0; i < (n || 3); i++) s += '<div class="skb" style="height:' + (h || 74) + 'px;margin-bottom:10px"></div>'; return s; };
@@ -310,7 +310,7 @@
           '<div class="sec"><h3>Right now</h3></div><div class="grp">' +
             '<div class="row"><div class="ri" style="--a:#22c55e;--b:#15803d">' + ic('globe') + '</div><div class="rt"><b>Online</b><small>' + F(on.site) + ' on the site · ' + F(on.app) + ' in the app</small></div><span class="rv">' + F(on.now) + '</span></div>' +
             '<div class="row"><div class="ri" style="--a:#06b6d4;--b:#0e7490">' + ic('phone') + '</div><div class="rt"><b>App today</b><small>' + F(ap.usersToday) + ' signed in · ' + F(ap.guestsToday) + ' guests · ' + F(ap.newToday) + ' new</small></div><span class="rv">' + F(ap.today) + '</span></div>' +
-            (RO() ? '' : '<div class="row tap" data-kora><div class="ri" style="--a:#10b981;--b:#047857">' + ic('wallet') + '</div><div class="rt"><b>Balances</b><small data-ks>Korapay · Flutterwave · tap to show</small></div><span class="rv" data-kv>₦ ••••••</span></div>') + '</div>' +
+            (RO() ? '' : '<div class="row tap" data-kora><div class="ri" style="--a:#10b981;--b:#047857">' + ic('wallet') + '</div><div class="rt"><b>Balances</b><small data-ks>Korapay · Flutterwave · tap to show</small></div><span class="rv" data-kv>KSh  ••••••</span></div>') + '</div>' +
           '<div class="sec"><h3>All time</h3></div><div class="ad-tiles">' + tile('users', '#3b82f6', '#1d4ed8', short(tot.users), 'Users', 'a-users') + tile('crown', '#f5b417', '#b7790f', F(tot.premium), 'Premium now' + (tot.premiumSoon ? ' · ' + tot.premiumSoon + ' ending' : ''), RO() ? '' : 'a-premium') +
             (RO() ? '' : tile('wallet', '#22c55e', '#15803d', ngn(tot.revenue), F(tot.payments) + ' payments')) + tile('heart', '#ff2e93', '#c0166e', short(tot.reactions), 'Reactions') +
             tile('rocket', '#8b5cf6', '#6d28d9', short(tot.deployed), 'Bots deployed') + (RO() ? '' : tile('gem', '#eab308', '#a16207', short(tot.walletCoins), 'Coins in wallets')) + '</div>' +

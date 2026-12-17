@@ -61,7 +61,7 @@
     var u = EH.user; if (!u) return '';
     var d = o.d, left = d ? Math.max(0, d.limit - d.used) : 0;
     var lt = u.isPremium ? '<span class="bal-left">' + ic('crown') + ' <b>' + (d ? left + ' of ' + d.limit : o.free) + '</b> Premium ' + o.what + ' left today</span>' : '<button type="button" class="bal-up tap" data-premium>' + ic('crown') + ' Get unlimited ' + o.unl + '?</button>';
-    return '<div class="bal-row">' + lt + '<div class="pill bal-pill tap" data-buycoins role="button" aria-label="Add coins"><span class="coin">EH</span><span>' + EH.bal(u.coins) + '</span><span class="plus">' + ic('plus') + '</span></div></div>';
+    return '<div class="bal-row">' + lt + '<div class="pill bal-pill tap" data-buycoins role="button" aria-label="Add coins"><span class="coin">KH</span><span>' + EH.bal(u.coins) + '</span><span class="plus">' + ic('plus') + '</span></div></div>';
   }
   function wireUnlock(root, done) {
     var b = $('[data-unlock]', root); if (b) b.onclick = function () { unlock($('[data-un]', root).value, b, done); };
@@ -69,7 +69,7 @@
   }
   /* coins card: earn / buy / redeem */
   function coinsCard() {
-    return '<div class="card pf-coins rise" style="margin-top:18px"><div class="pc-top"><span class="coin lg">EH</span><div><small>YOUR COINS</small><b data-cb2>' + EH.bal(EH.user ? EH.user.coins : 0) + '</b></div></div>' +
+    return '<div class="card pf-coins rise" style="margin-top:18px"><div class="pc-top"><span class="coin lg">KH</span><div><small>YOUR COINS</small><b data-cb2>' + EH.bal(EH.user ? EH.user.coins : 0) + '</b></div></div>' +
       '<div class="note" style="margin:10px 2px 12px">Each send costs 1–6 coins by amount after your Premium uses (see the prices below).</div>' +
       '<div class="svc-ac"><button class="tap" data-go="spin">' + ic('gift') + '<span>Earn coins<small>by tasks</small></span></button><button class="tap" data-buycoins>' + ic('wallet') + '<span>Buy<small>coins</small></span></button><button class="tap" data-redeem>' + ic('hash') + '<span>Redeem<small>a code</small></span></button></div></div>';
   }
@@ -135,7 +135,7 @@
   }
   function pricesCard(what, noun, perDay, dayWord) {
     amtCss();
-    return '<div class="card" style="margin-top:14px"><div class="h1" style="font-size:15px"><span class="coin" style="width:20px;height:20px;vertical-align:-4px">EH</span> ' + what + ' prices</div><div class="note" style="margin:2px 0 4px">Pick an amount and the price follows it. Free accounts send up to 1,000 at a time.</div>' +
+    return '<div class="card" style="margin-top:14px"><div class="h1" style="font-size:15px"><span class="coin" style="width:20px;height:20px;vertical-align:-4px">KH</span> ' + what + ' prices</div><div class="note" style="margin:2px 0 4px">Pick an amount and the price follows it. Free accounts send up to 1,000 at a time.</div>' +
       [['1 – 500', '1 coin'], ['501 – 1,000', '2 coins'], ['1,001 – 2,000', '3 coins'], ['2,001 – 3,000', '4 coins'], ['3,001 – 4,000', '5 coins'], ['4,001 – 5,000', '6 coins']].map(function (r) { return '<div class="pc2-row"><span>' + r[0] + ' ' + noun + '</span><b>' + r[1] + '</b></div>'; }).join('') +
       '<div class="pc2-div"><span>' + ic('crown') + ' PREMIUM</span></div>' +
       '<div class="pc2-li"><span style="color:#f5b417">' + ic('check') + '</span><span>Send up to <b>5,000 ' + noun + '</b> at a time with coins</span></div>' +
@@ -231,7 +231,7 @@
       if (hasFree && mode === 'free' && !premFree) h.innerHTML = '<span class="okc">' + ic('star') + '</span> This submission uses a <b class="okc">Premium use</b> (' + remaining + '/' + total + ' left)';
       else if (premFree && mode !== 'coin') h.innerHTML = '<span style="color:#f5b417">' + ic('crown') + '</span> Premium: this react uses <b>1 Premium use</b> · ' + (dd.limit - dd.used) + ' of ' + dd.limit + ' Premium reacts left today';
       else if (u.isPremium && dd && mode !== 'coin') h.innerHTML = '<span class="warn">' + ic('warn') + '</span> You used your ' + dd.limit + ' Premium reacts today. This react costs <b><span data-ck>1</span> coin(s)</b> — or <a data-refill style="color:var(--p);font-weight:800">refill your Premium uses</a>.';
-      else h.innerHTML = '<span class="coin" style="width:20px;height:20px;font-size:8px;vertical-align:middle">EH</span> You will be debited <b style="color:var(--wa)"><span data-ck>1</span> EH coin(s)</b> for this send.';
+      else h.innerHTML = '<span class="coin" style="width:20px;height:20px;font-size:8px;vertical-align:middle">KH</span> You will be debited <b style="color:var(--wa)"><span data-ck>1</span> KH coin(s)</b> for this send.';
       var rf = $('[data-refill]', h); if (rf) rf.onclick = function () { EH.openRefill('cr'); }; ckSync(body);
     }
     function reactPane(keep) {
@@ -381,7 +381,7 @@
         '<span class="pl-kind' + (poll.multi ? ' multi' : '') + '">' + (poll.multi ? '☑️ Multiple selection — you can pick more than one' : '🔘 Single selection — one answer only') + '</span>' +
         '<div class="fld" style="margin-top:14px"><span>' + (poll.multi ? 'Choose one or more options' : 'Choose an option') + '</span><div class="opts' + (poll.multi ? ' multi' : '') + '" data-opts>' + poll.options.map(function (o, i) { return '<label class="opt tap"><input type="' + (poll.multi ? 'checkbox' : 'radio') + '" name="cvOpt" value="' + i + '"><i></i><span><b style="color:var(--t2);margin-right:5px">' + (i + 1) + '.</b>' + esc(typeof o === 'string' ? o : (o.name || o.text || '')) + '</span></label>'; }).join('') + '</div><div data-multiwarn class="multi-warn" hidden></div></div>' + amountRow('cv', st.maxBots || 0) +
         (freeLeft ? '<div class="seg" data-um-row style="margin-bottom:12px"><button type="button" data-um="free" class="' + (vPay ? '' : 'on') + '">Use a Premium use</button><button type="button" data-um="coin" class="' + (vPay ? 'on' : '') + '">Pay with coins</button></div>' : '') +
-        '<div class="card" style="font-size:13px;line-height:1.5;margin-bottom:14px">' + (freeLeft && !vPay ? '<span style="color:#f5b417">' + ic('crown') + '</span> Premium: this vote uses <b><span data-uses>1</span> <span data-usew>Premium use</span></b> · ' + (d.limit - d.used) + ' of ' + d.limit + ' Premium votes left today' : prem && d && !vPay ? '<span class="warn">' + ic('warn') + '</span> You used your ' + d.limit + ' Premium votes today. This vote costs <b><span data-ck>1</span> coin(s)</b> — or <a data-refill style="color:var(--p);font-weight:800">refill your Premium uses</a>.' : '<span class="coin" style="width:20px;height:20px;font-size:8px;vertical-align:middle">EH</span> You will be debited <b><span data-ck>1</span> coin(s)</b> for this vote.') + '</div>' +
+        '<div class="card" style="font-size:13px;line-height:1.5;margin-bottom:14px">' + (freeLeft && !vPay ? '<span style="color:#f5b417">' + ic('crown') + '</span> Premium: this vote uses <b><span data-uses>1</span> <span data-usew>Premium use</span></b> · ' + (d.limit - d.used) + ' of ' + d.limit + ' Premium votes left today' : prem && d && !vPay ? '<span class="warn">' + ic('warn') + '</span> You used your ' + d.limit + ' Premium votes today. This vote costs <b><span data-ck>1</span> coin(s)</b> — or <a data-refill style="color:var(--p);font-weight:800">refill your Premium uses</a>.' : '<span class="coin" style="width:20px;height:20px;font-size:8px;vertical-align:middle">KH</span> You will be debited <b><span data-ck>1</span> coin(s)</b> for this vote.') + '</div>' +
         EH.altchaBox('[data-vote]') + '<button class="btn block tap" data-vote>' + ic('check') + ' Send votes</button><div data-note class="note">' + (prem ? '' : 'Free accounts can vote ' + ((st.dailyLimit != null && !st.premium) ? st.dailyLimit : 1) + ' time a day. Premium gets 5 poll votes a day, 1 minute apart.') + '</div><div data-vres style="margin-top:12px"></div></div>' + pricesCard('Poll Voting', 'poll votes', 5, 'Poll Votes');
       bindAmount(box, '[data-vote]', ['check', 'Send votes'], 'votes', function () { return st.premium ? Math.max(0, (st.dailyLimit || 0) - (st.dailyUsed || 0)) : 0; }); var rf = $('[data-refill]', box); if (rf) rf.onclick = function () { EH.openRefill('cv'); };
       $$('[data-um]', box).forEach(function (bt) { bt.onclick = function () {

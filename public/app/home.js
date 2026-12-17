@@ -108,7 +108,7 @@
       '<div class="sec rise" style="--i:4"><h3>What you can do on KINGHENZ V4</h3></div>' +
       '<div class="rail rise" style="--i:5">' +
         '<a class="rc tap" data-tab="deploy"><img src="/features/deploy.svg" alt="" loading="lazy"><div><b>Your own bot, free</b><p>Pair your number with a code and your bot is live in a minute.</p><em>Deploy ' + ic('arrow') + '</em></div></a>' +
-        '<a class="rc tap" data-go="spin"><img src="/features/spin.svg" alt="" loading="lazy"><div><b>Daily Spin &amp; Tasks</b><p>Spin the wheel every day and win EH coins.</p><em>Spin now ' + ic('arrow') + '</em></div></a>' +
+        '<a class="rc tap" data-go="spin"><img src="/features/spin.svg" alt="" loading="lazy"><div><b>Daily Spin &amp; Tasks</b><p>Spin the wheel every day and win KH coins.</p><em>Spin now ' + ic('arrow') + '</em></div></a>' +
         '<a class="rc tap" data-go="react"><img src="/features/chreact.svg" alt="" loading="lazy"><div><b>Channel Reacts</b><p>Send reactions to any WhatsApp channel post.</p><em>Open ' + ic('arrow') + '</em></div></a>' +
         '<a class="rc tap" data-go="vote"><img src="/features/chvote.svg" alt="" loading="lazy"><div><b>Poll Voting</b><p>Push the poll option you want to the top.</p><em>Open ' + ic('arrow') + '</em></div></a>' +
         '<a class="rc tap" data-go="followers"><img src="/features/community.svg" alt="" loading="lazy"><div><b>Channel Followers</b><p>Get followers for your WhatsApp channel, from 1,000 up.</p><em>Open ' + ic('arrow') + '</em></div></a>' +
@@ -140,7 +140,7 @@
       (EH.token ? EH.api('/api/app/claim-coin', { timeout: 10000 }) : Promise.resolve({ d: { success: true, claimed: false, guest: true } })).then(function (r) {
         if (!alive || !r.d || (!r.d.success && r.status !== 401) || r.d.claimed) { if (acBox) acBox.innerHTML = ''; return; }
         acBox.innerHTML = '<section class="rise" style="--i:2;position:relative;overflow:hidden;margin:14px 0;padding:16px;border-radius:20px;border:1px solid rgba(255,200,80,.45);background:linear-gradient(135deg,rgba(255,196,60,.16),rgba(255,120,60,.08) 60%,rgba(124,58,237,.1))">' +
-          '<div style="display:flex;align-items:center;gap:14px"><div class="coin" style="width:54px;height:54px">EH</div>' +
+          '<div style="display:flex;align-items:center;gap:14px"><div class="coin" style="width:54px;height:54px">KH</div>' +
           '<div style="min-width:0"><b style="font-size:15.5px">Claim 1 free coin</b><div class="sub" style="font-size:12.5px;margin-top:3px;line-height:1.4">Thanks for using the app! Tap to add 1 coin to your balance — once per account.</div></div></div>' +
           '<button class="cta tap" data-acclaim style="margin-top:14px">' + ic('gift') + 'Claim my coin</button></section>';
         $('[data-acclaim]', acBox).onclick = function () {
