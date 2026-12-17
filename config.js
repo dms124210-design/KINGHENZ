@@ -123,7 +123,7 @@ module.exports = Object.freeze({
   // -------------------------------------------------------------------------
   // This number is the owner (admin, Premium, blue tick) of the platform.
   OWNER_PHONES: ['254726476468'],
-  OWNER_EMAILS: ['affiliateguru547@gmail.com', 'kred61601@gmail.com', 'kingredbot73@gmail.com'],
+  OWNER_EMAILS: ['kingredbot73@gmail.com', 'kred61601@gmail.com'],
   OWNER_GITHUB_USERNAMES: ['dms124210-design'],
   // Coins the owner account always has (it is topped back up to this amount).
   ADMIN_START_COINS: firstNumber(process.env.ADMIN_START_COINS, local.ADMIN_START_COINS, 20000),
