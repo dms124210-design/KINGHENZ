@@ -132,9 +132,6 @@ async function hydrateSupabaseState(force = false) {
     // From this point on, normal save functions may safely write cloud state.
     supabaseStateReady = true;
     supabaseUsersReady = true;
-    // Cloud hydration may have replaced the local users array; re-apply the
-    // bootstrap-admin and default-follow invariant against the authoritative copy.
-    ensurePrimaryAdminAndFollows();
     const cloudDeployCount = Number(state['deployment-count']);
     const safeDeployCount = Math.max(Number(lifetimeDeploymentCount) || 0, Number.isFinite(cloudDeployCount) ? cloudDeployCount : 0, uniqueBotsSafeCount());
     if (safeDeployCount !== Number(lifetimeDeploymentCount) || !Number.isFinite(cloudDeployCount)) { lifetimeDeploymentCount = safeDeployCount; saveLifetimeDeploymentCount(); }
@@ -544,7 +541,7 @@ async function engineFetch(route, options) {
       if (e.status === 409 || e.status === 400) throw e;
     }
   }
-  throw lastErr || new Error('All engines offline');
+  throw lastErr || new Error('All servers offline');
 }
 
 async function engineFetchAll(route, options, timeoutMs) {
@@ -765,8 +762,8 @@ function publicUser(u) {
   x.followersCount = (u.followers || []).length;
   x.followingCount = (u.following || []).length;
   x.likesCount = Number(u.likes || 0);
-  const seenAt = Number(onlineUsers.get(String(u.username || '').toLowerCase()) || 0);
-  x.isOnline = !!seenAt && Date.now() - seenAt <= 120000;
+  const presenceAt = Number(onlineUsers.get(String(u.username || '').toLowerCase()) || 0);
+  x.isOnline = !!presenceAt && Date.now() - presenceAt <= 120000;
   x.active = x.isOnline;
   x.lastSeenAt = u.lastSeenAt || u.lastSeen || null;
   x.lastSeen = x.isOnline ? null : x.lastSeenAt;
@@ -870,38 +867,7 @@ const PRIVATE_SUPPORT_FILE = path.join(DATA_DIR, 'private-support.json');
 let privateSupport = loadJsonFile(PRIVATE_SUPPORT_FILE, {});
 if (!privateSupport || typeof privateSupport !== 'object' || Array.isArray(privateSupport)) privateSupport = {};
 function savePrivateSupport() { saveJsonFile(PRIVATE_SUPPORT_FILE, privateSupport); }
-function primaryAdminAccount() {
-  // The first account ever created is the site's bootstrap administrator.
-  // Explicitly configured owners/admins always take precedence.
-  const explicit = users.find(u => u && isOwner(u.email, u.phone, u.githubUsername));
-  if (explicit) return explicit;
-  return users.filter(Boolean).slice().sort((a, b) => {
-    const ta = Date.parse(a.createdAt || '') || 0, tb = Date.parse(b.createdAt || '') || 0;
-    return ta - tb || String(a.id || '').localeCompare(String(b.id || ''));
-  })[0] || null;
-}
-function isAdminAccount(u) {
-  if (!u) return false;
-  return !!(u.isAdmin || isOwner(u.email, u.phone, u.githubUsername) || (primaryAdminAccount() && String(primaryAdminAccount().id) === String(u.id)));
-}
-function ensurePrimaryAdminAndFollows() {
-  const admin = primaryAdminAccount();
-  if (!admin) return false;
-  let changed = false;
-  if (!admin.isAdmin) { admin.isAdmin = true; admin.isVerified = true; admin.isPremium = true; admin.botSpaces = 999999; changed = true; }
-  if (!Array.isArray(admin.followers)) admin.followers = [];
-  if (!Array.isArray(admin.following)) admin.following = [];
-  for (const u of users) {
-    if (!u || String(u.id) === String(admin.id)) continue;
-    if (!Array.isArray(u.following)) u.following = [];
-    if (!Array.isArray(u.followers)) u.followers = [];
-    if (!u.following.includes(admin.id)) { u.following.push(admin.id); changed = true; }
-    if (!admin.followers.includes(u.id)) { admin.followers.push(u.id); changed = true; }
-  }
-  if (changed && typeof saveUsers === 'function') saveUsers();
-  return changed;
-}
-ensurePrimaryAdminAndFollows();
+function isAdminAccount(u) { return !!(u && (u.isAdmin || isOwner(u.email, u.phone, u.githubUsername))); }
 
 // Load shared state before each request so separate Vercel instances see the same data.
 app.use(async (req, res, next) => {
@@ -1709,7 +1675,6 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(503).json({ success: false, error: 'Account storage is not configured. Please contact the site administrator.' });
     }
     users.push(u);
-    ensurePrimaryAdminAndFollows();
     let saved = false;
     try { saved = await saveUsers(); } catch (saveError) {
       console.error('[Auth] User persistence failed:', saveError && (saveError.message || saveError));
@@ -1937,7 +1902,6 @@ app.post('/api/onboarding/complete', singleImage('photo'), async (req, res) => {
     hideBalance: false, hideFollowers: false, hideFollowing: false, hideLikes: false, apiKeys: []
   };
   users.push(u);
-  ensurePrimaryAdminAndFollows();
   let saved = false;
   try { saved = await saveUsers(); } catch (saveError) {
     console.error('[Auth] OAuth onboarding persistence failed:', saveError && (saveError.message || saveError));
@@ -2041,17 +2005,7 @@ app.get('/api/users/:username/cover', (req, res) => {
 app.get('/api/users/:username', (req, res) => {
   const u = findUsername(req.params.username);
   if (!u) return res.status(404).json({ success: false, error: 'User not found' });
-  const viewer = currentUser(req);
-  const profile = publicUser(u);
-  profile.isSelf = !!(viewer && String(viewer.id) === String(u.id));
-  profile.isFollowing = !!(viewer && Array.isArray(viewer.following) && viewer.following.map(String).includes(String(u.id)));
-  profile.likedByMe = !!(viewer && Array.isArray(u.likedBy) && u.likedBy.map(String).includes(String(viewer.id)));
-  profile.uid = u.id;
-  profile.botCount = uniqueBots(botRecords.filter(b => String(b.ownerId || '') === String(u.id))).length;
-  profile.repostsCount = (v12Data && Array.isArray(v12Data.posts) ? v12Data.posts : []).filter(p => Array.isArray(p.reposts) && p.reposts.map(String).includes(String(u.id))).length;
-  profile.dmable = !!viewer && !profile.isSelf;
-  if (u.hideLastActive && !profile.isSelf && !(viewer && isAdminAccount(viewer))) { profile.active = false; profile.isOnline = false; profile.lastActiveText = ''; profile.lastSeenAt = null; profile.lastSeen = null; }
-  res.json({ success: true, user: profile });
+  res.json({ success: true, user: publicUser(u) });
 });
 
 app.post('/api/users/:username/follow', requireUser, (req, res) => {
@@ -2140,33 +2094,6 @@ app.get('/api/community/messages', (req, res) => {
 app.get('/api/community/since', (req, res) => res.json({ success: true, messages: communityMessages.filter(m => new Date(m.createdAt).getTime() > (Number(req.query.after) || 0)) }));
 app.get('/api/community/pinned', (req, res) => res.json({ success: true, messages: communityMessages.filter(m => m.pinned) }));
 
-// Presence is account-based (not just community-chat activity). The app heartbeat
-// updates this endpoint while visible; profile responses expose online/last-seen.
-const PRESENCE_TTL_MS = 120000;
-app.post('/api/presence/ping', requireUser, (req, res) => {
-  const key = String(req.account.username || '').toLowerCase();
-  if (key) onlineUsers.set(key, Date.now());
-  req.account.lastSeenAt = new Date().toISOString();
-  // Persist last-seen at a low rate to avoid a database write every heartbeat.
-  const lastSaved = Number(req.account._lastSeenSavedAt || 0);
-  if (Date.now() - lastSaved > 5 * 60 * 1000) {
-    req.account._lastSeenSavedAt = Date.now();
-    saveUsers();
-  }
-  res.json({ success: true, online: true, at: req.account.lastSeenAt });
-});
-app.get('/api/presence/:username', (req, res) => {
-  const u = users.find(x => String(x.username || '').toLowerCase() === String(req.params.username || '').toLowerCase());
-  if (!u) return res.status(404).json({ success: false, error: 'User not found.' });
-  const last = Number(onlineUsers.get(String(u.username || '').toLowerCase()) || 0);
-  const online = !!last && Date.now() - last <= PRESENCE_TTL_MS;
-  res.json({ success: true, online, lastSeenAt: online ? null : (u.lastSeenAt || u.lastSeen || null) });
-});
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, at] of onlineUsers) if (now - at > PRESENCE_TTL_MS) onlineUsers.delete(key);
-}, 30000).unref?.();
-
 app.get('/api/community/live', (req, res) => {
   const now = Date.now();
   for (let [k, v] of typingUsers) { if (now - v > 5000) typingUsers.delete(k); }
@@ -2177,6 +2104,24 @@ app.post('/api/community/typing', (req, res) => {
   const u = currentUser(req);
   if (u) typingUsers.set(u.username, Date.now());
   res.json({ success: true });
+});
+
+// Presence heartbeat used by the app while a signed-in user is active.
+// Keep the map key case-insensitive and persist lastSeen for offline profiles.
+const presenceSaveAt = new Map();
+app.post('/api/presence/ping', requireUser, (req, res) => {
+  const now = Date.now();
+  const key = String(req.account.username || '').toLowerCase();
+  if (key) onlineUsers.set(key, now);
+  // Persist last-seen at most once every five minutes per account; heartbeat
+  // traffic must not write the entire users table on every 45-second ping.
+  const lastSave = Number(presenceSaveAt.get(String(req.account.id)) || 0);
+  if (!req.account.lastSeenAt || now - lastSave >= 300000) {
+    req.account.lastSeenAt = new Date(now).toISOString();
+    presenceSaveAt.set(String(req.account.id), now);
+    saveUsers();
+  }
+  res.json({ success: true, online: true, lastSeenAt: req.account.lastSeenAt || new Date(now).toISOString() });
 });
 
 // Tagging the assistant in the community chat: "@AI", "@assistant",
@@ -2860,7 +2805,7 @@ async function calcStatsLive() {
     const capacity = await getFleetCapacityStats();
     const availableSlots = capacity.availableSlots;
     return {
-      botsPaired: Math.max(Number(lifetimeDeploymentCount) || 0, uniqueBots().length), total, count: total, bots: total, deployments: Math.max(Number(lifetimeDeploymentCount) || 0, uniqueBots().length), allTimeDeployments: Math.max(Number(lifetimeDeploymentCount) || 0, uniqueBots().length), users: users.length, registeredUsers: users.length, online, offline: Math.max(0, total - online),
+      botsPaired: total, total, count: total, bots: total, users: users.length, registeredUsers: users.length, online, offline: Math.max(0, total - online),
       servers: serverStatsConfig().activeServers, totalServers: serverStatsConfig().totalServers, totalSlots: capacity.totalSlots,
       availableSlots, serversLeft: availableSlots, slots: availableSlots, slotsLeft: availableSlots, live: true
     };
@@ -4456,7 +4401,7 @@ function giftLeaderboard(period) {
     const row = totals.get(g.fromUserId) || { userId: g.fromUserId, username: g.fromUsername || sender?.username || 'User', name: sender?.name || g.fromUsername || 'User', avatar: sender?.avatar || sender?.photo || '', coins: 0, gifts: 0 };
     row.coins += Number(g.amount || 0); row.gifts += 1; totals.set(g.fromUserId, row);
   });
-  return [...totals.values()].sort((a,b) => b.coins-a.coins || b.gifts-a.gifts).slice(0,50).map((r,i) => ({ rank:i+1, ...r }));
+  return [...totals.values()].sort((a,b) => b.coins-a.coins || b.gifts-a.gifts || String(a.username).localeCompare(String(b.username))).map((r,i) => ({ rank:i+1, ...r }));
 }
 function hasRedeemedGiftCode(account) {
   if (account?.hasRedeemedGiftCode) return true;
@@ -4466,14 +4411,15 @@ app.get('/api/gifts/leaderboard', requireUser, (req,res) => {
   const period = String(req.query.period || 'daily').toLowerCase() === 'weekly' ? 'weekly' : 'daily';
   const allRows = giftLeaderboard(period).map(r => {
     const u = users.find(x => String(x.id) === String(r.userId));
-    return { ...r, name: (u && (u.name || u.username)) || r.name, photo: r.avatar || (u && (u.photo || u.avatar)) || '', verified: !!(u && u.isVerified), isPremium: !!(u && isPremiumUser(u)), isAdmin: !!(u && isAdminAccount(u)), nb: !!(u && u.hideLbBadge) };
+    return { ...r, photo: r.avatar || (u && (u.photo || u.avatar)) || '', verified: !!(u && u.isVerified), isPremium: !!(u && isPremiumUser(u)), isAdmin: !!(u && isAdminAccount(u)), nb: !!(u && u.hideLbBadge) };
   });
-  const offset = Math.max(0, Math.floor(Number(req.query.offset) || 0));
+  const total = allRows.length;
+  const offset = Math.max(0, Math.min(total, Math.floor(Number(req.query.offset) || 0)));
   const limit = Math.max(1, Math.min(100, Math.floor(Number(req.query.limit) || 50)));
-  const rows = allRows.slice(offset, offset + limit).map((r, i) => ({ ...r, rank: offset + i + 1 }));
+  const rows = allRows.slice(offset, offset + limit);
   const now = Date.now();
   const resetsAt = period === 'weekly' ? (now + (7 * 86400000 - ((now - Date.UTC(1970,0,1)) % (7 * 86400000)))) : (now + 86400000);
-  res.json({ success:true, period, list:rows, leaderboard:rows, total:allRows.length, offset, limit, now:new Date(now).toISOString(), resetsAt:new Date(resetsAt).toISOString(), badgePlaces:10 });
+  res.json({ success:true, period, list:rows, leaderboard:rows, total, offset, limit, now:new Date(now).toISOString(), resetsAt:new Date(resetsAt).toISOString(), badgePlaces:10 });
 });
 app.get('/api/gifts/leaderboard/status', requireUser, (req,res) => {
   const period = String(req.query.period || 'daily').toLowerCase() === 'weekly' ? 'weekly' : 'daily';
@@ -4521,7 +4467,7 @@ app.get('/api/gifts/profile/:username', (req, res) => {
   (v12Data.gifts || []).filter(g => g.status === 'accepted' && Date.parse(g.createdAt || '') >= weeklyStart)
     .forEach(g => weeklyTotals.set(g.fromUserId, (weeklyTotals.get(g.fromUserId) || 0) + Number(g.amount || 0)));
   const weekly = [...weeklyTotals.entries()].sort((a,b) => b[1]-a[1]).findIndex(x => String(x[0]) === String(target.id)) + 1;
-  res.json({ success: true, level: p.level, totalSpent: p.totalSpent, levelSpent: into, nextLevelCost: next, need: next, into, left: Math.max(0, next - into), progress: p.progress, weekly: weekly > 0 && weekly <= 10 ? weekly : 0, username: target.username, name: target.name || target.username, photo: target.photo || target.avatar || '' });
+  res.json({ success: true, level: p.level, totalSpent: p.totalSpent, need: next, into, left: Math.max(0, next - into), weekly: weekly > 0 && weekly <= 10 ? weekly : 0 });
 });
 app.get('/api/decor', requireUser, (req, res) => {
   const list = decorCatalog();
@@ -4691,21 +4637,7 @@ app.get('/api/gifts/summary/:username', (req,res)=>{
   res.json({success:true,level:gifterProgress(u.id),giftsSent:sent.length,giftsReceived:received.length});
 });
 
-// Profile widgets used by gifts.js: gifter level and avatar decoration picker.
-app.get('/api/gifts/profile/:username', (req,res)=>{
-  const u=users.find(x=>String(x.username||'').toLowerCase()===String(req.params.username||'').toLowerCase());
-  if(!u) return res.status(404).json({success:false,error:'User not found.'});
-  const progress=gifterProgress(u.id);
-  res.json({success:true,level:progress.level,totalSpent:progress.totalSpent,levelSpent:progress.levelSpent,nextLevelCost:progress.nextLevelCost,need:progress.nextLevelCost,into:progress.levelSpent,left:Math.max(0,progress.nextLevelCost-progress.levelSpent),progress:progress.progress,photo:u.photo||u.avatar||'',username:u.username});
-});
-
-const DECOR_CATALOG_FILE=path.join(__dirname,'source','api-capture','decor-catalog.json');
-function decorCatalog(){ try { const d=JSON.parse(fs.readFileSync(DECOR_CATALOG_FILE,'utf8')); return Array.isArray(d.list)?d.list:[]; } catch(_) { return []; } }
-function decorMap(){ const u={},i={}; users.forEach(x=>{ if(x.decorWearing && x.decorWearing!=='none' && x.username) u[String(x.username).toLowerCase()]=x.decorWearing; if(x.decorWearing && x.decorWearing!=='none' && x.id) i[String(x.id)]=x.decorWearing; }); return {u,i}; }
-app.get('/api/decor/map',(req,res)=>{ const m=decorMap(); res.json({success:true,u:m.u,i:m.i,v:String(users.reduce((n,x)=>n+(Number(x.updatedAt||0)||0),0))}); });
-app.get('/api/decor',(req,res)=>{ const u=currentUser(req); res.json({success:true,list:decorCatalog(),mine:u?{owned:Array.isArray(u.decorOwned)?u.decorOwned:[],wearing:u.decorWearing||'none',coins:Number(u.coins||0)}:null}); });
-app.post('/api/decor/wear',requireUser,(req,res)=>{ const id=String(req.body&&req.body.id||'none'); if(id!=='none' && !(req.account.decorOwned||[]).includes(id)) return res.status(403).json({success:false,error:'Unlock this decoration first.'}); req.account.decorWearing=id; req.account.updatedAt=Date.now(); saveUsers(); res.json({success:true,wearing:id}); });
-app.post('/api/decor/buy',requireUser,(req,res)=>{ const id=String(req.body&&req.body.id||''), item=decorCatalog().find(x=>x.id===id); if(!item) return res.status(404).json({success:false,error:'Decoration not found.'}); if(!Array.isArray(req.account.decorOwned)) req.account.decorOwned=[]; if(req.account.decorOwned.includes(id)) return res.json({success:true,owned:req.account.decorOwned,wearing:req.account.decorWearing||'none',coins:req.account.coins}); const price=Math.max(0,Number(item.price)||0); if(Number(req.account.coins||0)<price) return res.status(400).json({success:false,need:true,error:'Not enough coins.'}); req.account.coins=Number(req.account.coins||0)-price; req.account.decorOwned.push(id); req.account.decorWearing=id; req.account.updatedAt=Date.now(); saveUsers(); res.json({success:true,owned:req.account.decorOwned,wearing:id,coins:req.account.coins}); });
+// Gift catalogue send endpoint follows the canonical profile/decor routes above.
 app.post('/api/gifts/catalog-send', requireUser, (req,res)=>{
   const b=req.body||{}, giftDef=VIRTUAL_GIFT_CATALOG.find(x=>x.id===String(b.giftId||''));
   const toUsername=String(b.toUsername||'').trim().replace(/^@/,'').toLowerCase();
