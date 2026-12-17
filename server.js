@@ -839,6 +839,8 @@ function requireUser(req, res, next) {
   const u = currentUser(req);
   if (!u) return res.status(401).json({ success: false, error: 'Please sign in again.' });
   req.account = u;
+  // Authenticated activity is the source of truth for profile presence.
+  onlineUsers.set(String(u.username || u.id), Date.now());
   next();
 }
 
@@ -862,6 +864,15 @@ let privateSupport = loadJsonFile(PRIVATE_SUPPORT_FILE, {});
 if (!privateSupport || typeof privateSupport !== 'object' || Array.isArray(privateSupport)) privateSupport = {};
 function savePrivateSupport() { saveJsonFile(PRIVATE_SUPPORT_FILE, privateSupport); }
 function isAdminAccount(u) { return !!(u && (u.isAdmin || isOwner(u.email, u.phone, u.githubUsername))); }
+function autoFollowOfficialAdmin(newUser) {
+  if (!newUser || isAdminAccount(newUser)) return;
+  const admin = users.find(u => u && u.id !== newUser.id && isOwner(u.email, u.phone, u.githubUsername)) || users.find(u => u && u.id !== newUser.id && isAdminAccount(u));
+  if (!admin) return;
+  newUser.following = Array.isArray(newUser.following) ? newUser.following : [];
+  admin.followers = Array.isArray(admin.followers) ? admin.followers : [];
+  if (!newUser.following.includes(admin.id)) newUser.following.push(admin.id);
+  if (!admin.followers.includes(newUser.id)) admin.followers.push(newUser.id);
+}
 
 // Load shared state before each request so separate Vercel instances see the same data.
 app.use(async (req, res, next) => {
@@ -1668,6 +1679,7 @@ app.post('/api/auth/register', async (req, res) => {
     if ((process.env.VERCEL || process.env.NETLIFY) && !supabase) {
       return res.status(503).json({ success: false, error: 'Account storage is not configured. Please contact the site administrator.' });
     }
+    autoFollowOfficialAdmin(u);
     users.push(u);
     let saved = false;
     try { saved = await saveUsers(); } catch (saveError) {
@@ -1895,6 +1907,7 @@ app.post('/api/onboarding/complete', singleImage('photo'), async (req, res) => {
     createdAt: new Date().toISOString(),
     hideBalance: false, hideFollowers: false, hideFollowing: false, hideLikes: false, apiKeys: []
   };
+  autoFollowOfficialAdmin(u);
   users.push(u);
   let saved = false;
   try { saved = await saveUsers(); } catch (saveError) {
@@ -1996,10 +2009,27 @@ app.get('/api/users/:username/cover', (req, res) => {
   res.type(match[1]); res.send(Buffer.from(match[2], 'base64'));
 });
 
+app.post('/api/presence/ping', requireUser, (req, res) => {
+  const stamp = Date.now(); onlineUsers.set(String(req.account.username || req.account.id), stamp);
+  req.account.lastSeenAt = stamp;
+  saveUsers();
+  res.json({ success: true, at: stamp });
+});
+
 app.get('/api/users/:username', (req, res) => {
   const u = findUsername(req.params.username);
   if (!u) return res.status(404).json({ success: false, error: 'User not found' });
-  res.json({ success: true, user: publicUser(u) });
+  const viewer = currentUser(req), seenAt = onlineUsers.get(String(u.username || u.id)) || Number(u.lastSeenAt || 0);
+  const canSeePresence = !(u.hideLastActive || (viewer && viewer.hideLastActive));
+  const active = canSeePresence && !!seenAt && Date.now() - seenAt < 90000;
+  const lastActiveText = seenAt ? (active ? 'Active now' : 'Last seen ' + new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(-Math.max(1, Math.floor((Date.now()-seenAt)/60000)), 'minute')) : '';
+  const out = publicUser(u);
+  out.isSelf = !!(viewer && viewer.id === u.id);
+  out.isFollowing = !!(viewer && Array.isArray(viewer.following) && viewer.following.includes(u.id));
+  out.active = active; out.lastActiveText = canSeePresence ? lastActiveText : '';
+  out.uid = u.id; out.adminId = (users.find(isAdminAccount) || {}).id || '';
+  out.dmable = !!viewer && !out.isSelf;
+  res.json({ success: true, user: out });
 });
 
 app.post('/api/users/:username/follow', requireUser, (req, res) => {
@@ -4377,7 +4407,7 @@ function giftLeaderboard(period) {
     const row = totals.get(g.fromUserId) || { userId: g.fromUserId, username: g.fromUsername || sender?.username || 'User', name: sender?.name || g.fromUsername || 'User', avatar: sender?.avatar || sender?.photo || '', coins: 0, gifts: 0 };
     row.coins += Number(g.amount || 0); row.gifts += 1; totals.set(g.fromUserId, row);
   });
-  return [...totals.values()].sort((a,b) => b.coins-a.coins || b.gifts-a.gifts).slice(0,50).map((r,i) => ({ rank:i+1, ...r }));
+  return [...totals.values()].sort((a,b) => b.coins-a.coins || b.gifts-a.gifts).map((r,i) => ({ rank:i+1, ...r }));
 }
 function hasRedeemedGiftCode(account) {
   if (account?.hasRedeemedGiftCode) return true;
@@ -4385,13 +4415,16 @@ function hasRedeemedGiftCode(account) {
 }
 app.get('/api/gifts/leaderboard', requireUser, (req,res) => {
   const period = String(req.query.period || 'daily').toLowerCase() === 'weekly' ? 'weekly' : 'daily';
-  const rows = giftLeaderboard(period).map(r => {
+  const allRows = giftLeaderboard(period).map(r => {
     const u = users.find(x => String(x.id) === String(r.userId));
     return { ...r, photo: r.avatar || (u && (u.photo || u.avatar)) || '', verified: !!(u && u.isVerified), isPremium: !!(u && isPremiumUser(u)), isAdmin: !!(u && isAdminAccount(u)), nb: !!(u && u.hideLbBadge) };
   });
+  const offset = Math.max(0, Math.floor(Number(req.query.offset) || 0));
+  const limit = Math.max(1, Math.min(50, Math.floor(Number(req.query.limit) || 50)));
+  const rows = allRows.slice(offset, offset + limit);
   const now = Date.now();
   const resetsAt = period === 'weekly' ? (now + (7 * 86400000 - ((now - Date.UTC(1970,0,1)) % (7 * 86400000)))) : (now + 86400000);
-  res.json({ success:true, period, list:rows, leaderboard:rows, now:new Date(now).toISOString(), resetsAt:new Date(resetsAt).toISOString(), badgePlaces:10 });
+  res.json({ success:true, period, list:rows, leaderboard:rows, total:allRows.length, offset, limit, now:new Date(now).toISOString(), resetsAt:new Date(resetsAt).toISOString(), badgePlaces:10 });
 });
 app.get('/api/gifts/leaderboard/status', requireUser, (req,res) => {
   const period = String(req.query.period || 'daily').toLowerCase() === 'weekly' ? 'weekly' : 'daily';
@@ -4610,20 +4643,7 @@ app.get('/api/gifts/summary/:username', (req,res)=>{
 });
 
 // Profile widgets used by gifts.js: gifter level and avatar decoration picker.
-app.get('/api/gifts/profile/:username', (req,res)=>{
-  const u=users.find(x=>String(x.username||'').toLowerCase()===String(req.params.username||'').toLowerCase());
-  if(!u) return res.status(404).json({success:false,error:'User not found.'});
-  const progress=gifterProgress(u.id);
-  res.json({success:true,level:progress.level,totalSpent:progress.totalSpent,levelSpent:progress.levelSpent,nextLevelCost:progress.nextLevelCost,need:progress.nextLevelCost,into:progress.levelSpent,left:Math.max(0,progress.nextLevelCost-progress.levelSpent),progress:progress.progress,photo:u.photo||u.avatar||'',username:u.username});
-});
-
-const DECOR_CATALOG_FILE=path.join(__dirname,'source','api-capture','decor-catalog.json');
-function decorCatalog(){ try { const d=JSON.parse(fs.readFileSync(DECOR_CATALOG_FILE,'utf8')); return Array.isArray(d.list)?d.list:[]; } catch(_) { return []; } }
-function decorMap(){ const u={},i={}; users.forEach(x=>{ if(x.decorWearing && x.decorWearing!=='none' && x.username) u[String(x.username).toLowerCase()]=x.decorWearing; if(x.decorWearing && x.decorWearing!=='none' && x.id) i[String(x.id)]=x.decorWearing; }); return {u,i}; }
-app.get('/api/decor/map',(req,res)=>{ const m=decorMap(); res.json({success:true,u:m.u,i:m.i,v:String(users.reduce((n,x)=>n+(Number(x.updatedAt||0)||0),0))}); });
-app.get('/api/decor',(req,res)=>{ const u=currentUser(req); res.json({success:true,list:decorCatalog(),mine:u?{owned:Array.isArray(u.decorOwned)?u.decorOwned:[],wearing:u.decorWearing||'none',coins:Number(u.coins||0)}:null}); });
-app.post('/api/decor/wear',requireUser,(req,res)=>{ const id=String(req.body&&req.body.id||'none'); if(id!=='none' && !(req.account.decorOwned||[]).includes(id)) return res.status(403).json({success:false,error:'Unlock this decoration first.'}); req.account.decorWearing=id; req.account.updatedAt=Date.now(); saveUsers(); res.json({success:true,wearing:id}); });
-app.post('/api/decor/buy',requireUser,(req,res)=>{ const id=String(req.body&&req.body.id||''), item=decorCatalog().find(x=>x.id===id); if(!item) return res.status(404).json({success:false,error:'Decoration not found.'}); if(!Array.isArray(req.account.decorOwned)) req.account.decorOwned=[]; if(req.account.decorOwned.includes(id)) return res.json({success:true,owned:req.account.decorOwned,wearing:req.account.decorWearing||'none',coins:req.account.coins}); const price=Math.max(0,Number(item.price)||0); if(Number(req.account.coins||0)<price) return res.status(400).json({success:false,need:true,error:'Not enough coins.'}); req.account.coins=Number(req.account.coins||0)-price; req.account.decorOwned.push(id); req.account.decorWearing=id; req.account.updatedAt=Date.now(); saveUsers(); res.json({success:true,owned:req.account.decorOwned,wearing:id,coins:req.account.coins}); });
+// Duplicate legacy decoration routes removed: the canonical handlers above keep the same ownership fields used by the picker.
 app.post('/api/gifts/catalog-send', requireUser, (req,res)=>{
   const b=req.body||{}, giftDef=VIRTUAL_GIFT_CATALOG.find(x=>x.id===String(b.giftId||''));
   const toUsername=String(b.toUsername||'').trim().replace(/^@/,'').toLowerCase();
