@@ -968,9 +968,14 @@
     css();
     if (host.getAttribute('data-ehg-user') !== username) { host.setAttribute('data-ehg-user', username); host.setAttribute('data-ehg-done', '1'); }   // so the profile picture next to it wears the decoration
     api('/api/gifts/profile/' + encodeURIComponent(username)).then(function (d) {
-      if (!d || !d.success || !host.isConnected) return;
+      if (!host.isConnected) return;
+      if (!d || !d.success) {
+        host.removeAttribute('data-ehg-done');
+        if (!host.__ehgRetry) host.__ehgRetry = setTimeout(function () { host.__ehgRetry = null; fillHosts(host.parentNode || document); }, 5000);
+        return;
+      }
       var h = '<button type="button" class="ehg-lv" title="Gifter level" aria-label="Gifter level ' + (d.level || 1) + '">' + diamond() + '<span>Lv.' + (d.level || 1) + '<small>Gifter level</small></span></button>';
-      var mine = me(), self = !!(mine && mine.username && String(mine.username).toLowerCase() === String(username).toLowerCase());
+      var mine = me(), self = host.getAttribute('data-ehg-self') === '1' || !!(mine && mine.username && String(mine.username).toLowerCase() === String(username).toLowerCase());
       if (self) h += '<button type="button" class="ehg-lv ehd-btn" title="Avatar decorations" aria-label="Avatar decorations"><span class="ehd-ic">' + DI.spark + '</span><span>Decor<small>Pick a frame</small></span></button>';
       host.innerHTML = '<div class="ehg-badges">' + h + '</div>';
       frameAvatar(host, d);   // places 1-10 of the daily / weekly board: the numbered badge on the profile picture
@@ -1381,6 +1386,10 @@
     chatHtml: chatHtml, chatLive: chatLive, markPlayed: markPlayed, openDecor: openDecor, decoHtml: decoHtml,
     refreshRanks: function () { return loadRanks(); }, shareLink: shareLink
   };
+  // The legacy website still calls KHGift throughout index.html. The app uses
+  // EHGift. Export both names to the same instance so neither frontend silently
+  // loses the leaderboard, gift panel, profile badges, or gift notifications.
+  window.KHGift = window.EHGift;
 
   // ---------- start: download the gifts once, then look for gifts this account received ----------
   function start() {
