@@ -993,14 +993,13 @@
 })();
 
 
-/* Keep profile presence fresh while the signed-in app is open. */
+/* Signed-in presence: refresh online status while the app is visible. */
 (function () {
   function ping() {
-    var api = window.EH && window.EH.api;
-    if (!api || !window.EH.token || document.hidden || !navigator.onLine) return;
-    api('/api/presence/ping', { method: 'POST', body: {} });
+    if (!window.EH || !EH.token || document.hidden || !navigator.onLine) return;
+    EH.api('/api/presence/ping', { method: 'POST', body: {} }).catch(function () {});
   }
-  setTimeout(ping, 1200);
+  window.addEventListener('load', function () { setTimeout(ping, 1500); });
   setInterval(ping, 45000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) ping(); });
 })();
