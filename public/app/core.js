@@ -991,3 +991,18 @@
     }, 550);
   };
 })();
+
+
+/* Keep profile presence fresh while the signed-in app is open. */
+(function () {
+  var EH = window.EH; if (!EH) return;
+  var pingBusy = false;
+  function ping() {
+    if (!EH.token || document.hidden || pingBusy || !navigator.onLine) return;
+    pingBusy = true;
+    EH.api('/api/presence/ping', { method: 'POST', body: {} }).then(function () {}).finally(function () { pingBusy = false; });
+  }
+  setTimeout(ping, 1200);
+  setInterval(ping, 45000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) ping(); });
+})();
