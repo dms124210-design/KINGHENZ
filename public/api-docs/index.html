@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>API Documentation — KINGHENZ V4</title>
 <meta name="description" content="How to use the KINGHENZ V4 API: create an API key and send Channel React reactions and Poll Voting votes to WhatsApp channels from your own app or script.">
-<link rel="canonical" href="https://emmyhenz-bot.name.ng/api-docs">
+<link rel="canonical" href="https://kinghenz.vercel.app/api-docs">
 <meta name="theme-color" content="#ff2e93">
 <script>
 /* the site's own look: the light / dark mode and the accent colour the person picked on the site (same browser storage) */
@@ -77,7 +77,7 @@ nav a:hover{border-color:var(--p);color:var(--p)}
 @media (max-width:480px){.hero{flex-direction:column;text-align:center}.wrap{padding:1rem .9rem 3.5rem}h1{font-size:1.35rem}.logo{font-size:.95rem}}
 @media (prefers-reduced-motion:reduce){.hero::before,.eye-white,.pupil,.smile path{animation:none}}
 </style></head><body>
-<header class="top"><div><a class="logo" href="https://emmyhenz-bot.name.ng/"><img src="/img/logo/logo.png" alt=""><span>KINGHENZ V4</span></a><a class="back" href="https://emmyhenz-bot.name.ng/">Back to site</a></div></header>
+<header class="top"><div><a class="logo" href="https://kinghenz.vercel.app/"><img src="/img/logo/logo.png" alt=""><span>KINGHENZ V4</span></a><a class="back" href="https://kinghenz.vercel.app/">Back to site</a></div></header>
 <div class="wrap">
 <div class="hero"><div class="face" aria-hidden="true"><div class="eyes"><div class="eye-white"><div class="pupil"><i class="highlight"></i></div></div><div class="eye-white"><div class="pupil"><i class="highlight"></i></div></div></div><svg class="smile" viewBox="0 0 34 14"><path d="M3 3 Q17 17 31 3"/></svg></div><div><h1>KINGHENZ V4 — API Documentation</h1>
 <p>Use <b>Channel React</b> and <b>Poll Voting</b> from your own app, script or bot. You do not need a browser login: an <b>API key</b> works exactly like being signed in to your account.</p></div></div>
@@ -85,12 +85,12 @@ nav a:hover{border-color:var(--p);color:var(--p)}
 
 <h2 id="start">Quick start</h2>
 <ol>
-<li>Sign in at <a href="https://emmyhenz-bot.name.ng">https://emmyhenz-bot.name.ng</a> and open <b>Profile → API keys</b>.</li>
+<li>Sign in at <a href="https://kinghenz.vercel.app">https://kinghenz.vercel.app</a> and open <b>Profile → API keys</b>.</li>
 <li>Press <b>Create API key</b>. Copy the key now — it looks like <code>ehk_</code> followed by 40 letters and numbers, and it is shown <b>only once</b>.</li>
 <li>Call an endpoint:</li>
 </ol>
-<pre><code>curl "https://emmyhenz-bot.name.ng/api/v1/account?apikey=YOUR_KEY"</code></pre>
-<p>Base address: <code>https://emmyhenz-bot.name.ng/api/v1</code>. Every endpoint accepts <b>GET</b> (parameters in the link) or <b>POST</b> (JSON body or form), and answers with <b>JSON</b>.</p>
+<pre><code>curl "https://kinghenz.vercel.app/api/v1/account?apikey=YOUR_KEY"</code></pre>
+<p>Base address: <code>https://kinghenz.vercel.app/api/v1</code>. Every endpoint accepts <b>GET</b> (parameters in the link) or <b>POST</b> (JSON body or form), and answers with <b>JSON</b>.</p>
 
 <h2 id="auth">Authentication</h2>
 <p>Send your key in <i>one</i> of these ways:</p>
@@ -137,19 +137,18 @@ nav a:hover{border-color:var(--p);color:var(--p)}
 <p>Want to spend only 1 coin? Send <code>amount=500</code> or less. Premium uses reset at midnight UTC. If you do not have enough coins (and no Premium uses left) you get a clear error saying how many are needed, and nothing is charged.</p>
 
 <h2 id="coins">Coin prices (top-up)</h2>
-<p>Coins pay for <code>/channel-react</code> and <code>/poll-vote</code> once your free daily uses (or Premium daily uses) are spent. Buy them at <a href="https://emmyhenz-bot.name.ng">https://emmyhenz-bot.name.ng</a> → <b>Profile → Coins</b>. Naira prices:</p>
+<p>Coins pay for <code>/channel-react</code> and <code>/poll-vote</code> once your free daily uses (or Premium daily uses) are spent. Buy them at <a href="https://kinghenz.vercel.app">https://kinghenz.vercel.app</a> → <b>Profile → Coins</b>. Kenyan Shilling prices:</p>
 <table><tr><th>Coins</th><th>Price</th></tr>
-<tr><td>5</td><td>₦500</td></tr>
-<tr><td>10</td><td>₦950</td></tr>
-<tr><td>15 <span class="badge free">+1 free</span></td><td>₦2,200</td></tr>
-<tr><td>20 <span class="badge free">+1 free</span></td><td>₦4,200</td></tr>
-<tr><td>30 <span class="badge free">+2 free</span></td><td>₦6,000</td></tr></table>
-<p>Custom amount: <b>₦100 per coin</b> (minimum 5 coins). In other countries the price follows the same ratio as that country's Premium price, so what you see is what you are charged. Remember <b>1 coin</b> covers up to <b>500</b> reacts or votes in a single request (see the cost table above), so a few coins go a long way.</p>
+<tr><td>100</td><td>KSh 200</td></tr>
+<tr><td>500</td><td>KSh 900</td></tr>
+<tr><td>1,000</td><td>KSh 1,700</td></tr>
+<tr><td>5,000</td><td>KSh 8,000</td></tr></table>
+<p>Custom amount: <b>KSh 2 per coin</b> (minimum 5 coins). Kenya is the currently supported payment country. Remember <b>1 coin</b> covers up to <b>500</b> reacts or votes in a single request (see the cost table above), so a few coins go a long way.</p>
 <div class="note"><b>Free vs Premium, in short:</b> a <b>free</b> account gets a small number of free Channel Reacts and Poll Votes each day (shown live in <code>/account</code> → <code>dailyUsage</code>), up to <b>1,000 per request</b>, and anything beyond the free daily uses costs coins. <b>Premium</b> removes the per-minute wait, gives a bigger daily allowance, and allows up to <b>5,000 per request</b>. <a href="/upgrade">Upgrade to Premium</a>.</div>
 
 <h2 id="account">GET /api/v1/account <span class="badge free">FREE</span></h2>
 <p>Your username, coin balance, Premium status and what is left of today's Premium uses.</p>
-<pre><code>GET https://emmyhenz-bot.name.ng/api/v1/account?apikey=YOUR_KEY</code></pre>
+<pre><code>GET https://kinghenz.vercel.app/api/v1/account?apikey=YOUR_KEY</code></pre>
 <pre><code>{
   "creator": "KINGHENZ Tech",
   "success": true,
@@ -174,7 +173,7 @@ nav a:hover{border-color:var(--p);color:var(--p)}
 <tr><td><code>amount</code></td><td>no</td><td>How many reactions to send. Leave it out for as many as possible (free accounts: up to 1,000; Premium: up to 5,000). The price depends on it — see <a href="#costs">Costs</a>.</td></tr>
 <tr><td><code>emoji</code></td><td>no</td><td>Up to 5 emojis separated by commas, e.g. <code>❤️,👍,😮</code>. The reactions are spread evenly across them.</td></tr>
 <tr><td><code>random</code></td><td>no</td><td><code>1</code> = random emojis instead of choosing.</td></tr></table>
-<pre><code>GET https://emmyhenz-bot.name.ng/api/v1/channel-react?apikey=YOUR_KEY&amp;link=https://whatsapp.com/channel/0029VaXXXXXXXX/123&amp;amount=50&amp;emoji=❤️,👍</code></pre>
+<pre><code>GET https://kinghenz.vercel.app/api/v1/channel-react?apikey=YOUR_KEY&amp;link=https://whatsapp.com/channel/0029VaXXXXXXXX/123&amp;amount=50&amp;emoji=❤️,👍</code></pre>
 <pre><code>{
   "creator": "KINGHENZ Tech",
   "success": true,
@@ -189,7 +188,7 @@ nav a:hover{border-color:var(--p);color:var(--p)}
 <table><tr><th>Parameter</th><th>Required</th><th>Description</th></tr>
 <tr><td><code>apikey</code></td><td>yes</td><td>Your API key.</td></tr>
 <tr><td><code>link</code></td><td>yes</td><td>The channel post link of the poll.</td></tr></table>
-<pre><code>GET https://emmyhenz-bot.name.ng/api/v1/poll-info?apikey=YOUR_KEY&amp;link=https://whatsapp.com/channel/0029VaXXXXXXXX/123</code></pre>
+<pre><code>GET https://kinghenz.vercel.app/api/v1/poll-info?apikey=YOUR_KEY&amp;link=https://whatsapp.com/channel/0029VaXXXXXXXX/123</code></pre>
 <pre><code>{
   "creator": "KINGHENZ Tech",
   "success": true,
@@ -211,7 +210,7 @@ nav a:hover{border-color:var(--p);color:var(--p)}
 <tr><td><code>option</code></td><td>yes*</td><td>The option number from <code>/poll-info</code> (starts at 0).</td></tr>
 <tr><td><code>options</code></td><td>no</td><td>Several options at once, comma-separated (e.g. <code>0,2</code>), for a <b>multi-select</b> poll only. Every bot votes all of them, so it counts as that many votes: <b>2 options = 2 Premium requests, or 2× the coins</b>. Use it instead of <code>option</code>. On a single-answer poll it is refused (400).</td></tr>
 <tr><td><code>amount</code></td><td>no</td><td>How many votes to send. Leave it out for as many as possible (free accounts: up to 1,000; Premium: up to 5,000). The price depends on it — see <a href="#costs">Costs</a>.</td></tr></table>
-<pre><code>GET https://emmyhenz-bot.name.ng/api/v1/poll-vote?apikey=YOUR_KEY&amp;link=https://whatsapp.com/channel/0029VaXXXXXXXX/123&amp;option=0&amp;amount=50</code></pre>
+<pre><code>GET https://kinghenz.vercel.app/api/v1/poll-vote?apikey=YOUR_KEY&amp;link=https://whatsapp.com/channel/0029VaXXXXXXXX/123&amp;option=0&amp;amount=50</code></pre>
 <pre><code>{
   "creator": "KINGHENZ Tech",
   "success": true,
@@ -237,7 +236,7 @@ nav a:hover{border-color:var(--p);color:var(--p)}
 <h2 id="examples">Code examples</h2>
 <h3>JavaScript (Node.js 18+)</h3>
 <pre><code>const KEY = process.env.KINGHENZ_KEY;          // keep your key in an environment variable, never in public code
-const url = new URL("https://emmyhenz-bot.name.ng/api/v1/channel-react");
+const url = new URL("https://kinghenz.vercel.app/api/v1/channel-react");
 url.search = new URLSearchParams({ link: "https://whatsapp.com/channel/0029VaXXXXXXXX/123", amount: "50", emoji: "❤️,👍" });
 
 const res = await fetch(url, { headers: { "x-api-key": KEY } });
@@ -246,22 +245,22 @@ console.log(res.status, data);</code></pre>
 <h3>Python</h3>
 <pre><code>import os, requests
 
-r = requests.get("https://emmyhenz-bot.name.ng/api/v1/poll-vote",
+r = requests.get("https://kinghenz.vercel.app/api/v1/poll-vote",
     params={"link": "https://whatsapp.com/channel/0029VaXXXXXXXX/123", "option": 0, "amount": 50},
     headers={"x-api-key": os.environ["KINGHENZ_KEY"]})
 print(r.status_code, r.json())</code></pre>
 <h3>curl (POST with JSON)</h3>
-<pre><code>curl -X POST "https://emmyhenz-bot.name.ng/api/v1/channel-react" \
+<pre><code>curl -X POST "https://kinghenz.vercel.app/api/v1/channel-react" \
   -H "x-api-key: YOUR_KEY" -H "Content-Type: application/json" \
   -d '{"link":"https://whatsapp.com/channel/0029VaXXXXXXXX/123","amount":50,"emoji":"❤️"}'</code></pre>
 
 <h2 id="example">Demo page you can download</h2>
 <p>A small, ready-made web page that uses both services (Channel React and Poll Voting) so you can see how the endpoints work. Download it, open it in your browser, paste your API key at the top and try it.</p>
 <div class="note warn"><b>It is a demonstration only.</b> The key you type sits inside that page, so <b>do not publish it or use it on your real website</b>: anyone could copy your key. Never put an API key in front-end code.</div>
-<a class="btn" href="https://emmyhenz-bot.name.ng/api-docs/example.html" download="emmyhenz-api-demo.html">⬇ Download the demo page</a><a class="btn alt" href="https://emmyhenz-bot.name.ng/api-docs/example.html?view=1" target="_blank" rel="noopener">View it</a>
+<a class="btn" href="https://kinghenz.vercel.app/api-docs/example.html" download="emmyhenz-api-demo.html">⬇ Download the demo page</a><a class="btn alt" href="https://kinghenz.vercel.app/api-docs/example.html?view=1" target="_blank" rel="noopener">View it</a>
 
 <h2>Good to know</h2>
-<ul><li>Use the services only on channels and polls you own or are allowed to promote. Misuse can lead to the account being suspended (see the <a href="https://emmyhenz-bot.name.ng/">Terms &amp; Conditions</a> on the site).</li>
+<ul><li>Use the services only on channels and polls you own or are allowed to promote. Misuse can lead to the account being suspended (see the <a href="https://kinghenz.vercel.app/">Terms &amp; Conditions</a> on the site).</li>
 <li>You can try every endpoint without writing code in <b>Profile → API keys → Endpoints &amp; Playground</b>.</li>
 <li>Questions? Use the AI assistant or the Community page on the site.</li></ul>
 <p style="color:var(--t2);font-size:.8rem;margin-top:2rem">KINGHENZ V4 API · created by KINGHENZ Tech</p>
