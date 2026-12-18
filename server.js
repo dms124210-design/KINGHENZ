@@ -279,7 +279,7 @@ function refreshServerUrls() {
     .map(x => String(x.url).replace(/\/+$/, ''));
 }
 refreshServerUrls();
-const ENGINE_URL = ENGINE_URLS[0] || 'kingmd-v4.up.railway.app';
+const ENGINE_URL = ENGINE_URLS[0] || 'https://kingmd-v2.up.railway.app';
 // Rotate the first server for every public pairing request. This spreads new
 // sessions across all enabled servers; failed/full servers are skipped and
 // the remaining servers are tried in the same rotated order.
