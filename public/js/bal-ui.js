@@ -1,5 +1,5 @@
 /**
- * Created By KINGHENZ — bal-ui.js
+ * Created By SONIC PRO — bal-ui.js
  * The admin "Balances" window (Korapay + Flutterwave), shared by the site and the app.
  *   EHBal.mount(el, load)   el = the window's body; load() -> Promise of the /api/admin/balances answer
  * Amounts can be hidden with the eye (remembered on this device); the refresh button asks both providers again.

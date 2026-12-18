@@ -594,7 +594,7 @@
   function openUrl(u) { var a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
   function shareLink(url, o) {
     o = o || {}; css();
-    var title = o.title || 'Share your invite link', text = o.text || 'Join me on KINGHENZ V4 — create your account with my link:';
+    var title = o.title || 'Share your invite link', text = o.text || 'Join me on SONIC PRO — create your account with my link:';
     var s = sheet('<div class="ehg-hd"><span style="font-size:22px">🎁</span><b>' + esc(title) + '<small>' + esc(o.sub || 'Friends who sign up with it count as your referrals') + '</small></b><button class="ehg-x" aria-label="Close">×</button></div>' +
       '<div class="ehs-box"><span class="ehs-url">' + esc(url) + '</span><button type="button" class="ehs-cp" data-c aria-label="Copy link">' + SHI.copy + '<span>Copy</span></button></div>' +
       '<div class="ehs-row">' + [['wa', 'WhatsApp'], ['x', 'X'], ['tg', 'Telegram'], ['fb', 'Facebook'], ['more', 'More']].map(function (b) {
@@ -614,7 +614,7 @@
       tg: function () { openUrl('https://t.me/share/url?url=' + u + '&text=' + t); },
       fb: function () { openUrl('https://www.facebook.com/sharer/sharer.php?u=' + u); },
       more: function () {
-        if (navigator.share) return navigator.share({ title: 'KINGHENZ V4', text: text, url: url }).catch(function () {});
+        if (navigator.share) return navigator.share({ title: 'SONIC PRO', text: text, url: url }).catch(function () {});
         copyText(url).then(function () { toast('Link copied — paste it anywhere', 'ok'); }, function () {});
       }
     };
