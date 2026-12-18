@@ -1,4 +1,4 @@
-// ===== KINGHENZ V4 - FULL server.js - START =====
+// ===== SONIC PRO - FULL server.js - START =====
 'use strict';
 const express = require('express');
 const cors = require('cors');
@@ -676,6 +676,19 @@ function isOwner(email, phone, githubUsername) {
   return false;
 }
 
+// New community members follow the configured owner/admin automatically.
+// The owner is never made to follow ordinary members.
+function followOwnerOnSignup(member) {
+  if (!member || isOwner(member.email, member.phone, member.githubUsername) || member.isAdmin) return;
+  const owner = users.find(u => u && u.id !== member.id &&
+    (u.isAdmin === true || isOwner(u.email, u.phone, u.githubUsername)));
+  if (!owner) return;
+  owner.followers = Array.isArray(owner.followers) ? owner.followers : [];
+  member.following = Array.isArray(member.following) ? member.following : [];
+  if (!owner.followers.includes(member.id)) owner.followers.push(member.id);
+  if (!member.following.includes(owner.id)) member.following.push(owner.id);
+}
+
 function isPremiumUser(u) {
   if (!u) return false;
   if (isOwner(u.email, u.phone, u.githubUsername) || u.isAdmin === true) return true;
@@ -715,7 +728,7 @@ let communityMessages = loadJsonFile(COMMUNITY_MESSAGES_FILE, null);
 if (!Array.isArray(communityMessages) || !communityMessages.length) {
   communityMessages = [{
     _id: 'welcome1', username: 'KING MD',
-    text: 'Welcome to KINGHENZ V4 Community! 👑 Tag @AI to ask the assistant anything about the app, Premium or your bot.',
+    text: 'Welcome to SONIC PRO Community! 👑 Tag @AI to ask the assistant anything about the app, Premium or your bot.',
     createdAt: new Date().toISOString(), reactions: [], pinned: true, isAdmin: true, isVerified: true
   }];
 }
@@ -901,7 +914,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok', service: 'KINGHENZ V4', supabaseConfigured: SUPABASE_CONFIGURED, supabaseConfigSource: SUPABASE_CONFIG_SOURCE, storage: SUPABASE_CONFIGURED ? (supabaseStateReady ? 'supabase-persistent' : 'supabase-loading') : 'local-cache-fallback', persistentStateReady: !!supabaseStateReady, databaseError: lastSupabaseError ? safeSupabaseErrorText(lastSupabaseError) : null }));
+app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok', service: 'SONIC PRO', supabaseConfigured: SUPABASE_CONFIGURED, supabaseConfigSource: SUPABASE_CONFIG_SOURCE, storage: SUPABASE_CONFIGURED ? (supabaseStateReady ? 'supabase-persistent' : 'supabase-loading') : 'local-cache-fallback', persistentStateReady: !!supabaseStateReady, databaseError: lastSupabaseError ? safeSupabaseErrorText(lastSupabaseError) : null }));
 
 // Ratings API used by the in-app rating prompt and Admin > Ratings.
 app.post('/api/rating', (req, res) => {
@@ -1019,7 +1032,7 @@ app.post('/api/redeem', requireUser, (req,res)=>{
   req.account.hasRedeemedGiftCode = true;
   req.account.lastRedeemedAt = row.lastUsedAt;
   saveJsonFile(REDEEM_CODES_FILE,redeemCodes); saveUsers();
-  const names={bot_space:'bot space(s)',referral:'referral credit(s)',coins:'KM coins',pro:'Premium month(s)',verification:'verified badge day(s)'};
+  const names={bot_space:'bot space(s)',referral:'referral credit(s)',coins:'SN$ coins',pro:'Premium month(s)',verification:'verified badge day(s)'};
   res.json({success:true,message:`Code redeemed! You received ${v} ${names[row.type]||'reward(s)'}.`});
 });
 
@@ -1096,7 +1109,7 @@ app.post('/api/spin', requireUser, (req, res) => {
   if (req.account.lastSpinDate === today) return res.status(409).json({ success: false, error: 'You have already used today’s spin.' });
   const segment = Math.max(0, Math.min(7, Math.floor(Number((req.body || {}).segment) || 0)));
   const prize = ['coin1','none','none','none','none','coin1','none','coin2'][segment];
-  const labels = { coin1: '1 KM coin', coin2: '2 KM coins', none: 'No coins' };
+  const labels = { coin1: '1 SN$ coin', coin2: '2 SN$ coins', none: 'No coins' };
   if (prize === 'coin1') req.account.coins = Number(req.account.coins || 0) + 1;
   if (prize === 'coin2') req.account.coins = Number(req.account.coins || 0) + 2;
   req.account.lastSpinDate = today; req.account.lastSpinAt = new Date().toISOString(); req.account.lastSpinPrize = prize; saveUsers();
@@ -1109,9 +1122,9 @@ function supportAnswer(message, history) {
   const has = (...terms) => terms.some(t => q.includes(t));
   if (!raw) return 'Please type your question so I can help.';
   if (/^(hi|hey|hello|good morning|good afternoon|good evening)\b/.test(q))
-    return 'Hello! 👑 Welcome to KINGHENZ V4 support. I can help with pairing codes, bot deployment, passwords, connection problems, coins, Premium, reports and app errors. What is happening?';
+    return 'Hello! 👑 Welcome to SONIC PRO support. I can help with pairing codes, bot deployment, passwords, connection problems, coins, Premium, reports and app errors. What is happening?';
   if (has('pair', 'link whatsapp', 'linking', 'pairing code', 'qr code', 'qr scan'))
-    return 'To connect WhatsApp: 1) Open Deploy/Pair Bot in KINGHENZ V4. 2) Enter your WhatsApp number with country code (Kenya: 254, without the leading 0). 3) Request the pairing code or use QR scan if that option is available. 4) On WhatsApp open Linked devices → Link a device and enter the code. Keep the bot server online while pairing. If it fails, tell me the exact error and whether you requested a code or QR.';
+    return 'To connect WhatsApp: 1) Open Deploy/Pair Bot in SONIC PRO. 2) Enter your WhatsApp number with country code (Kenya: 254, without the leading 0). 3) Request the pairing code or use QR scan if that option is available. 4) On WhatsApp open Linked devices → Link a device and enter the code. Keep the bot server online while pairing. If it fails, tell me the exact error and whether you requested a code or QR.';
   if (has('password', 'wrong password', 'incorrect password', 'bot password'))
     return 'For a bot password error, copy the password exactly as the bot generated it. Check for spaces before or after it, letter case, and whether the code has expired. Do not share your password publicly. If the correct password is still rejected, send the exact error text and the page where you entered it so this can be traced.';
   if (has('deploy', 'deployment', 'host', 'hosting', 'server logs'))
@@ -1128,23 +1141,23 @@ function supportAnswer(message, history) {
     return 'I can help troubleshoot that. Please tell me: 1) which page or button you used, 2) what you expected to happen, and 3) the exact error message you saw. You can also use Report an Issue to send the details and a screenshot to the administrator.';
   if (has('command', 'commands', 'menu', 'whatsapp bot'))
     return 'For commands supported by your deployed bot, send `.menu` in the connected WhatsApp chat. Common commands may include `.ping`, `.menu`, `.owner` and `.sticker`, but the exact list depends on the bot server configuration.';
-  if (has('thank', 'thanks')) return 'You’re welcome! 👑 If anything else is not working in KINGHENZ V4, tell me what happened and I’ll help you troubleshoot it.';
-  return 'I’m KINGHENZ V4 Assistant. I can help with WhatsApp pairing, QR scan, bot passwords, deployment, hosting, server capacity, connection problems, Premium and KM coins. I don’t want to guess about your issue—what page are you using, and what exact message or error do you see?';
+  if (has('thank', 'thanks')) return 'You’re welcome! 👑 If anything else is not working in SONIC PRO, tell me what happened and I’ll help you troubleshoot it.';
+  return 'I’m SONIC PRO Assistant. I can help with WhatsApp pairing, QR scan, bot passwords, deployment, hosting, server capacity, connection problems, Premium and SN$ coins. I don’t want to guess about your issue—what page are you using, and what exact message or error do you see?';
 }
 
-// ===== KINGHENZ V4 AI (support chat, community @AI, admin chats) =====
+// ===== SONIC PRO AI (support chat, community @AI, admin chats) =====
 // The AI key lives in config.js (AI.apiKey). Any OpenAI-compatible endpoint
 // works (Groq, OpenAI, OpenRouter...). Without a key the assistant still
-// answers from the built-in KINGHENZ V4 knowledge base below, so @AI always
+// answers from the built-in SONIC PRO knowledge base below, so @AI always
 // replies in the community chat.
 const AI_SETTINGS = APP_CONFIG.AI || {};
 const AI_USERNAME = String(APP_CONFIG.AI_USERNAME || 'KINGHENZ_AI');
-const AI_DISPLAY_NAME = String(APP_CONFIG.AI_DISPLAY_NAME || 'KINGHENZ V4 AI');
+const AI_DISPLAY_NAME = String(APP_CONFIG.AI_DISPLAY_NAME || 'SONIC PRO AI');
 function aiConfigured() { return !!String(AI_SETTINGS.apiKey || '').trim(); }
 function aiSystemPrompt() {
   return [
-    'You are ' + AI_DISPLAY_NAME + ', the friendly built-in assistant of the KINGHENZ V4 web app and its WhatsApp bot platform.',
-    'Help with the app, WhatsApp pairing and QR linking, bot deployment, connection troubleshooting, accounts, EH/KM coins, Premium, gifts, profile pictures and covers, the community chat, and reports.',
+    'You are ' + AI_DISPLAY_NAME + ', the friendly built-in assistant of the SONIC PRO web app and its WhatsApp bot platform.',
+    'Help with the app, WhatsApp pairing and QR linking, bot deployment, connection troubleshooting, accounts, SN$ coins, Premium, gifts, profile pictures and covers, the community chat, and reports.',
     'Facts you can rely on: Premium costs KSh 100 for 1 month and KSh 200 for 2 months and is paid with M-Pesa to ' + (APP_CONFIG.OWNER_MPESA_NUMBER || '254726476468') + '. M-Pesa is live for Kenya; other countries are coming soon. Coins: 100 coins = KSh 200, and 1 coin costs KSh 2. Kenyan numbers use the country code 254 without the leading 0.',
     'You may chat casually, tell clean jokes and be warm, but never claim to be human. Keep answers short (under 100 words) and useful.',
     'Never invent live account data, payment status or bot status, and never ask for passwords, API keys, M-Pesa PINs or pairing codes. If unsure, say so and ask a short question.'
@@ -1208,7 +1221,7 @@ app.post('/api/report', async (req, res) => {
     const token = process.env.TELEGRAM_BOT_TOKEN || '';
     const chatId = process.env.TELEGRAM_CHAT_ID || '';
     if (token && chatId) {
-      const caption = '👑 KINGHENZ V4 — New issue report\nName: ' + name + '\n\nIssue: ' + issue + (workedStatus ? '\n\n' + workedStatus : '');
+      const caption = '👑 SONIC PRO — New issue report\nName: ' + name + '\n\nIssue: ' + issue + (workedStatus ? '\n\n' + workedStatus : '');
       try {
         let tg;
         if (photo) {
@@ -1417,14 +1430,9 @@ app.post('/request-qr', async (req, res) => {
   if (botSettings && botSettings.botCommands === false) return res.status(403).json({ success: false, error: 'Bot commands are turned OFF by the owner.' });
   try {
     let lastError = 'QR server is unavailable.';
-    let qrEngines = [...ENGINE_URLS];
-    try {
-      const counts = await Promise.all(ENGINE_URLS.map(async base => {
-        try { const d = await fetchFromEngine(base, '/api/count'); return { base, total: serverBotCount(d) }; }
-        catch (_) { return { base, total: Number.MAX_SAFE_INTEGER }; }
-      }));
-      qrEngines = counts.sort((a, b) => a.total - b.total).map(x => x.base);
-    } catch (_) {}
+    // Do not wait for a count request to every sleeping engine before opening
+    // the scanner. Rotate through configured engines and fail over on errors.
+    const qrEngines = getRotatedPairingServers();
     for (const base of qrEngines) {
       try {
         const upstream = await fetch(base + '/api/qr?deviceId=' + encodeURIComponent(deviceId), {
@@ -1605,7 +1613,7 @@ function makeAltchaChallenge() {
   const maxnumber = 50000;
   const number = crypto.randomInt(0, maxnumber + 1);
   const challenge = crypto.createHash('sha256').update(salt + number).digest('hex');
-  const secret = process.env.ALTCHA_HMAC_KEY || process.env.JWT_SECRET || 'KINGHENZ-V4-ALTCHA-CHALLENGE-2026';
+  const secret = process.env.ALTCHA_HMAC_KEY || process.env.JWT_SECRET || 'SONIC PRO-V4-ALTCHA-CHALLENGE-2026';
   const signature = crypto.createHmac('sha256', secret).update(challenge).digest('hex');
   return { algorithm: 'SHA-256', challenge, maxnumber, salt, signature };
 }
@@ -1619,16 +1627,16 @@ const VERSION_FILE = path.join(__dirname, 'version.json');
 function readAppVersion() {
   try {
     const data = JSON.parse(fs.readFileSync(VERSION_FILE, 'utf8'));
-    return { name: data.name || 'KINGHENZ V4', version: data.version || 'v0.0.2.0', updatedAt: data.updatedAt || null };
-  } catch (_) { return { name: 'KINGHENZ V4', version: 'v0.0.2.0', updatedAt: null }; }
+    return { name: data.name || 'SONIC PRO', version: data.version || 'v0.0.2.0', updatedAt: data.updatedAt || null };
+  } catch (_) { return { name: 'SONIC PRO', version: 'v0.0.2.0', updatedAt: null }; }
 }
 app.get('/api/version', (req, res) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.json({ success: true, ...readAppVersion() });
 });
 
-app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'KINGHENZ V4' }));
-app.get('/health', (req, res) => res.json({ status: 'ok', service: 'KINGHENZ V4' }));
+app.get('/api/health', (req, res) => res.json({ status: 'ok', service: 'SONIC PRO' }));
+app.get('/health', (req, res) => res.json({ status: 'ok', service: 'SONIC PRO' }));
 
 // ===== AUTH =====
 app.post('/api/auth/register', async (req, res) => {
@@ -1675,6 +1683,7 @@ app.post('/api/auth/register', async (req, res) => {
       return res.status(503).json({ success: false, error: 'Account storage is not configured. Please contact the site administrator.' });
     }
     users.push(u);
+    followOwnerOnSignup(u);
     let saved = false;
     try { saved = await saveUsers(); } catch (saveError) {
       console.error('[Auth] User persistence failed:', saveError && (saveError.message || saveError));
@@ -1683,7 +1692,7 @@ app.post('/api/auth/register', async (req, res) => {
       users = users.filter(x => x.id !== u.id);
       return res.status(503).json({ success: false, error: !supabase
         ? 'Account database is not configured on this deployment. Please contact the administrator.'
-        : ('KINGHENZ could not save your account to Supabase: ' + (lastSupabaseError ? safeSupabaseErrorText(lastSupabaseError) : 'database write was not confirmed') + '. Check that database/app_state.sql was run in the same project and that SUPABASE_SECRET_KEY belongs to that project.') });
+        : ('SONIC PRO could not save your account to Supabase: ' + (lastSupabaseError ? safeSupabaseErrorText(lastSupabaseError) : 'database write was not confirmed') + '. Check that database/app_state.sql was run in the same project and that SUPABASE_SECRET_KEY belongs to that project.') });
     }
     res.status(201).json({ success: true, token: tokenFor(u), user: publicUser(u), signupBonusCoins: owner ? OWNER_START_COINS : 3 });
   } catch (e) {
@@ -1792,7 +1801,7 @@ app.get('/api/auth/:provider/callback', async (req, res) => {
     });
     const td = await tr.json();
     if (!tr.ok || !td.access_token) return fail('OAuth token exchange failed.');
-    const headers = { Authorization: 'Bearer ' + td.access_token, Accept: 'application/json', 'User-Agent': 'KINGHENZ-V4' };
+    const headers = { Authorization: 'Bearer ' + td.access_token, Accept: 'application/json', 'User-Agent': 'SONIC PRO-V4' };
     let profile, email, picture = '';
     if (provider === 'google') {
       const pr = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', { headers });
@@ -1902,6 +1911,7 @@ app.post('/api/onboarding/complete', singleImage('photo'), async (req, res) => {
     hideBalance: false, hideFollowers: false, hideFollowing: false, hideLikes: false, apiKeys: []
   };
   users.push(u);
+  followOwnerOnSignup(u);
   let saved = false;
   try { saved = await saveUsers(); } catch (saveError) {
     console.error('[Auth] OAuth onboarding persistence failed:', saveError && (saveError.message || saveError));
@@ -1954,6 +1964,47 @@ app.post('/api/profile/privacy', requireUser, (req, res) => {
   });
   saveUsers();
   res.json({ success: true });
+});
+
+// Link WhatsApp bot numbers to the signed-in profile (the profile UI already calls these routes).
+app.post('/api/number/bind', requireUser, (req, res) => {
+  const number = normalizePhone((req.body || {}).number || '');
+  if (!/^\\d{8,15}$/.test(number)) return res.status(400).json({ success: false, error: 'Enter a valid number with country code.' });
+  const owner = users.find(u => u && u.id !== req.account.id &&
+    (normalizePhone(u.boundNumber || '') === number ||
+     (Array.isArray(u.boundNumbers) && u.boundNumbers.some(x => normalizePhone(x.number || x) === number))));
+  if (owner) return res.status(409).json({ success: false, error: 'That number is already linked to another account.' });
+  const u = req.account;
+  const linked = Array.isArray(u.boundNumbers) ? u.boundNumbers.slice() : (u.boundNumber ? [{ number: normalizePhone(u.boundNumber), premium: !!u.isPremium, until: u.premiumUntil || null }] : []);
+  if (!linked.some(x => normalizePhone(x.number || x) === number) && linked.length >= 5)
+    return res.status(400).json({ success: false, error: 'You can link up to 5 numbers.' });
+  const prem = typeof premiumRecordFor === 'function' ? premiumRecordFor(number) : null;
+  const activeUntil = prem && !prem.revoked && Date.parse(prem.until || '') > Date.now() ? prem.until : null;
+  const row = { number, premium: !!activeUntil, until: activeUntil };
+  const idx = linked.findIndex(x => normalizePhone(x.number || x) === number);
+  if (idx >= 0) linked[idx] = row; else linked.push(row);
+  u.boundNumbers = linked;
+  u.boundNumber = number;
+  if (activeUntil) { u.isPremium = true; u.proPlan = true; u.premiumUntil = activeUntil; u.proPlanUntil = activeUntil; }
+  saveUsers();
+  return res.json({ success: true, number, premium: !!activeUntil, boundNumbers: linked });
+});
+
+app.post('/api/number/unbind', requireUser, (req, res) => {
+  const number = normalizePhone((req.body || {}).number || '');
+  const u = req.account;
+  const linked = (Array.isArray(u.boundNumbers) ? u.boundNumbers : (u.boundNumber ? [{ number: u.boundNumber }] : []))
+    .filter(x => normalizePhone(x.number || x) !== number);
+  u.boundNumbers = linked;
+  u.boundNumber = linked.length ? normalizePhone(linked[0].number || linked[0]) : '';
+  const nextPremium = linked.map(x => {
+    const n = normalizePhone(x.number || x);
+    const p = typeof premiumRecordFor === 'function' ? premiumRecordFor(n) : null;
+    return p && !p.revoked && Date.parse(p.until || '') > Date.now() ? p.until : null;
+  }).filter(Boolean).sort((a,b) => Date.parse(b) - Date.parse(a))[0] || null;
+  if (nextPremium) { u.isPremium = true; u.proPlan = true; u.premiumUntil = nextPremium; u.proPlanUntil = nextPremium; }
+  saveUsers();
+  return res.json({ success: true, boundNumbers: linked, boundNumber: u.boundNumber });
 });
 
 app.post('/api/profile/photo', requireUser, singleImage('photo'), (req, res) => {
@@ -2125,15 +2176,14 @@ app.post('/api/presence/ping', requireUser, (req, res) => {
 });
 
 // Tagging the assistant in the community chat: "@AI", "@assistant",
-// "@KINGHENZ", "@KINGHENZ V4 AI", "@KINGMD AI" ...
+// "@SONIC PRO", "@SONIC PRO AI", "@KINGMD AI" ...
 const AI_MENTION_RE = /@(?:ai|assistant|bot|kinghenz(?:[ _-]?v4)?(?:[ _-]?ai)?|kingmd(?:[ _-]?ai)?|kinghenz_ai)(?![A-Za-z0-9_])/i;
 function asksTheAi(text) { return AI_MENTION_RE.test(String(text || '')); }
 function stripAiMention(text) { return String(text || '').replace(new RegExp(AI_MENTION_RE.source, 'gi'), ' ').replace(/\s+/g, ' ').trim(); }
 
-let aiReplyBusy = false;
-async function postCommunityAiReply(prompt, replyTo, asker) {
-  if (aiReplyBusy) return;
-  aiReplyBusy = true;
+let aiReplyQueue = Promise.resolve();
+function postCommunityAiReply(prompt, replyTo, asker) {
+  const run = async function () {
   const typing = setInterval(() => typingUsers.set(AI_USERNAME, Date.now()), 2500);
   typingUsers.set(AI_USERNAME, Date.now());
   try {
@@ -2159,8 +2209,10 @@ async function postCommunityAiReply(prompt, replyTo, asker) {
   } finally {
     clearInterval(typing);
     typingUsers.delete(AI_USERNAME);
-    aiReplyBusy = false;
   }
+  };
+  aiReplyQueue = aiReplyQueue.then(run, run);
+  return aiReplyQueue;
 }
 
 app.get('/api/community/people', (req, res) => {
@@ -2276,10 +2328,10 @@ app.get('/api/avatar/:user', (req, res) => {
 
 app.post('/api/ai/chat', (req, res) => {
   const q = String((req.body || {}).message || (req.body || {}).prompt || '').toLowerCase();
-  let reply = 'I am KINGHENZ V4 AI. Ask me how to pair your bot, deploy it, or fix an error!';
+  let reply = 'I am SONIC PRO AI. Ask me how to pair your bot, deploy it, or fix an error!';
   if (q.includes('pair') || q.includes('link')) reply = 'To pair: Go to Deploy a Bot > Enter WhatsApp number > Get Pairing Code > WhatsApp > Linked Devices > Link with code.';
   else if (q.includes('deploy')) reply = 'To deploy: Go to Deploy a Bot, choose plan, enter number, tap Deploy.';
-  else if (q.includes('hello') || q.includes('hi')) reply = 'Hello King! 👑 Welcome to KINGHENZ V4. How can I help?';
+  else if (q.includes('hello') || q.includes('hi')) reply = 'Hello King! 👑 Welcome to SONIC PRO. How can I help?';
   res.json({ success: true, reply, response: reply });
 });
 
@@ -2510,7 +2562,7 @@ app.get('/api/admin/db/overview', requireUser, adminOnly, async (req, res) => {
   if (store === 'old') {
     const st = adminDbFileStats();
     const capBytes = 512 * 1048576;
-    return res.json({ success: true, configured: SUPABASE_CONFIGURED, connected: SUPABASE_CONFIGURED, name: 'KINGHENZ V4 Supabase store',
+    return res.json({ success: true, configured: SUPABASE_CONFIGURED, connected: SUPABASE_CONFIGURED, name: 'SONIC PRO Supabase store',
       pingMs: 0, disk: { usedBytes: st.totalBytes, dataBytes: st.totalBytes, capBytes,
         percent: Math.min(100, Math.round(st.totalBytes / capBytes * 100)) },
       bots: { count: Array.isArray(botRecords) ? botRecords.length : 0, lastSaveAt: st.lastSaveAt },
@@ -3540,7 +3592,7 @@ function mpesaDetails(p) {
     steps.push('Till Number: ' + till + ' · Amount: ' + PREMIUM_SYMBOL + Number(p.amount || 0).toLocaleString('en-US') + '.');
   } else if (paybill) {
     steps.push('Open M-Pesa on your phone → Lipa na M-Pesa → Pay Bill.');
-    steps.push('Business Number: ' + paybill + ' · Account: ' + (conf.accountName || 'KINGHENZ') + '.');
+    steps.push('Business Number: ' + paybill + ' · Account: ' + (conf.accountName || 'SONIC PRO') + '.');
     steps.push('Amount: ' + PREMIUM_SYMBOL + Number(p.amount || 0).toLocaleString('en-US') + '.');
   } else {
     steps.push('Open M-Pesa on your phone → Send Money.');
@@ -3550,7 +3602,7 @@ function mpesaDetails(p) {
   steps.push('Type that transaction code below and tap "I have paid". Coins or Premium are added after the owner confirms it.');
   return {
     method: 'M-Pesa', number: OWNER_MPESA_NUMBER, payTo, paybill, till,
-    account: conf.accountName || 'KINGHENZ',
+    account: conf.accountName || 'SONIC PRO',
     amount: Number(p.amount || 0), symbol: p.symbol || PREMIUM_SYMBOL,
     reference: p.id, steps, instructions: steps.join(' '),
     codeHint: 'The 10-character code in the M-Pesa SMS, e.g. SJK4X8Y2Z1'
@@ -3582,7 +3634,7 @@ async function startMpesaStk(p) {
     Amount: Math.max(1, Math.round(Number(p.amount) || 1)),
     PartyA: String(p.phone), PartyB: String(c.shortcode),
     PhoneNumber: String(p.phone), CallBackURL: String(c.callbackUrl),
-    AccountReference: String(p.id).slice(0, 12), TransactionDesc: 'KINGHENZ V4 payment'
+    AccountReference: String(p.id).slice(0, 12), TransactionDesc: 'SONIC PRO payment'
   };
   const r = await fetch('https://api.safaricom.co.ke/mpesa/stkpush/v1/processrequest', {
     method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -4852,7 +4904,7 @@ app.get('/api/v12/profile/:username/reposts', requireUser, (req,res) => {
 });
 
 
-// ===== Compatibility APIs required by the existing KINGHENZ V4 admin and announcement screens =====
+// ===== Compatibility APIs required by the existing SONIC PRO admin and announcement screens =====
 const HOLD_NUMBERS_FILE = path.join(DATA_DIR, 'hold-numbers.json');
 let holdNumbers = loadJsonFile(HOLD_NUMBERS_FILE, []);
 if (!Array.isArray(holdNumbers)) holdNumbers = [];
@@ -5292,7 +5344,7 @@ app.get('*', (req, res, next) => {
 // Node hosts should open a listening socket.
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log('KINGHENZ V4 running on ' + PORT + ' - Engine: ' + ENGINE_URL);
+    console.log('SONIC PRO running on ' + PORT + ' - Engine: ' + ENGINE_URL);
     console.log('[Config] M-Pesa number: ' + (OWNER_MPESA_NUMBER || 'not set') + ' (' + (mpesaStkConfigured() ? 'Daraja STK' : 'manual code approval') + ')');
     console.log('[Config] Premium: ' + PREMIUM_SYMBOL + PREMIUM_PRICE + '/month, ' + PREMIUM_MAX_MONTHS + ' months max · coins ' + PREMIUM_SYMBOL + COIN_RATE + ' each');
     console.log('[Config] Owner: ' + (APP_CONFIG.OWNER_PHONES || []).join(', ') + ' · owner coins ' + APP_CONFIG.ADMIN_START_COINS);
@@ -5302,4 +5354,4 @@ if (require.main === module) {
   });
 }
 module.exports = app;
-// ===== KINGHENZ V4 - FULL server.js - END =====
+// ===== SONIC PRO - FULL server.js - END =====

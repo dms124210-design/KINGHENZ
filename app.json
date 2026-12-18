@@ -1,6 +1,6 @@
 {
-  "name": "KINGHENZ V4",
-  "description": "KINGHENZ V4 app server (all keys and settings live in config.js - nothing to configure in the dashboard)",
+  "name": "SONIC PRO",
+  "description": "SONIC PRO app server (all keys and settings live in config.js - nothing to configure in the dashboard)",
   "repository": "",
   "keywords": [
     "node",

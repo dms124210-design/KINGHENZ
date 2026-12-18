@@ -1,6 +1,6 @@
 'use strict';
 /*
- * KINGHENZ V4 - CENTRAL CONFIGURATION
+ * SONIC PRO - CENTRAL CONFIGURATION
  * ---------------------------------------------------------------------------
  * Supabase production credentials are read from hosting environment variables.
  * Do not hardcode or commit real Supabase keys in this file.
@@ -94,7 +94,7 @@ const OAUTH = Object.assign({
 }, (local.OAUTH && typeof local.OAUTH === 'object') ? local.OAUTH : {});
 
 module.exports = Object.freeze({
-  APP_NAME: 'KINGHENZ V4',
+  APP_NAME: 'SONIC PRO',
   // Public address of this app (used for OAuth callbacks). Leave empty to use
   // the hosting provider's URL automatically.
   APP_URL: firstText(process.env.APP_URL, local.APP_URL),
@@ -159,7 +159,7 @@ module.exports = Object.freeze({
   // -------------------------------------------------------------------------
   AI: AI,
   AI_USERNAME: 'KINGHENZ_AI',
-  AI_DISPLAY_NAME: 'KINGHENZ V4 AI',
+  AI_DISPLAY_NAME: 'SONIC PRO AI',
 
   // -------------------------------------------------------------------------
   // OPTIONAL INTEGRATIONS
