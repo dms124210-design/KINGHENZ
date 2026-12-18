@@ -34,7 +34,7 @@ self.addEventListener('install', (e) => {
 
 // Weak network and nothing kept yet: never the browser's grey "Webpage not available" (net::ERR_FAILED) — this page waits for the
 // network and opens the app by itself as soon as it answers (Try now does it at once).
-const _retryPage = () => new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KINGHENZ V4</title>
+const _retryPage = () => new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SONIC PRO</title>
 <style>html,body{margin:0;height:100%;background:#030303;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .w{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}
 img{width:84px;height:84px;border-radius:22px;margin-bottom:18px}h2{margin:0 0 8px;font-size:20px}p{margin:0 0 20px;color:#a1a1aa;font-size:14px;line-height:1.5;max-width:320px}
@@ -50,7 +50,7 @@ document.getElementById('t').onclick=function(){busy=false;go()};window.addEvent
 self.addEventListener('activate', (e) => e.waitUntil(
     caches.keys().then((names) => Promise.all(names.filter((n) => (/^eh-offline-page-/.test(n) && n !== OFFLINE_CACHE) || (/^eh-app-shell-/.test(n) && n !== SHELL_CACHE)).map((n) => caches.delete(n)))).catch(() => {}).then(() => self.clients.claim())
 ));
-const _offlineFallback = () => caches.open(OFFLINE_CACHE).then((c) => c.match(OFFLINE_URL)).then((r) => r || new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#0b0b12;color:#fff;font-family:sans-serif;text-align:center;padding:40px"><h2>KINGHENZ V4</h2><p>Can’t reach the app right now. Check your connection and try again.</p><p><button onclick="location.reload()" style="padding:12px 20px;font-size:16px">Retry</button></p>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }));
+const _offlineFallback = () => caches.open(OFFLINE_CACHE).then((c) => c.match(OFFLINE_URL)).then((r) => r || new Response('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="background:#0b0b12;color:#fff;font-family:sans-serif;text-align:center;padding:40px"><h2>SONIC PRO</h2><p>Can’t reach the app right now. Check your connection and try again.</p><p><button onclick="location.reload()" style="padding:12px 20px;font-size:16px">Retry</button></p>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }));
 
 // the app's own files: the app page and the scripts / styles / pictures it needs to start
 const APP_PAGES = new Set(['/app.html', '/app']);
@@ -141,7 +141,7 @@ self.addEventListener('push', (e) => {
     const tell = self.clients.matchAll({ type: 'window', includeUncontrolled: true })
         .then((list) => { for (const c of list) { try { c.postMessage({ type: 'eh-push', tag: d.tag || '', url: d.url || '', title: d.title || '' }); } catch (_) {} } })
         .catch(() => {});
-    e.waitUntil(Promise.all([tell, self.registration.showNotification(d.title || 'KINGHENZ V4', {
+    e.waitUntil(Promise.all([tell, self.registration.showNotification(d.title || 'SONIC PRO', {
         body: d.body || '',
         icon: '/img/icons/icon-192.png',
         badge: '/img/icons/icon-192.png',
