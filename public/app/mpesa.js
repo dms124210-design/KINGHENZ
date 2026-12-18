@@ -25,7 +25,7 @@
       '<div class="note" style="margin:0">Reference ' + esc(ref) + '</div></div>' +
       (m.stk ? '<div class="card" style="border-color:rgba(52,211,153,.45);margin-bottom:14px;font-size:13px;line-height:1.5">An M-Pesa prompt was sent to your phone. Enter your PIN there, or follow the steps below.</div>' : '') +
       '<div class="card" style="margin-bottom:14px"><div class="note" style="margin:0 0 6px">Send to this M-Pesa number</div>' +
-      '<div class="row tap" data-cp-txt style="margin:0;padding:10px 0"><div class="rt"><b style="font-size:20px;letter-spacing:.02em">' + esc(payTo) + '</b><small>' + esc(m.account || 'KINGHENZ') + ' · ' + esc(m.method || 'M-Pesa') + '</small></div>' + ic('copy') + '</div>' +
+      '<div class="row tap" data-cp-txt style="margin:0;padding:10px 0"><div class="rt"><b style="font-size:20px;letter-spacing:.02em">' + esc(payTo) + '</b><small>' + esc(m.account || 'SONIC PRO') + ' · ' + esc(m.method || 'M-Pesa') + '</small></div>' + ic('copy') + '</div>' +
       '<div class="note" style="margin:0">Tap the number to copy it.</div></div>' +
       stepsHtml(m.steps) +
       '<label class="fld" style="margin-top:14px"><span>M-Pesa transaction code</span><input class="inp" data-code autocapitalize="characters" autocomplete="off" placeholder="e.g. SJK4X8Y2Z1"></label>' +

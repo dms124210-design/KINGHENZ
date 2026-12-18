@@ -1,4 +1,4 @@
-/* KINGHENZ celebrations + pop-up announcements — one file used by the website AND the installed app.
+/* SONIC PRO celebrations + pop-up announcements — one file used by the website AND the installed app.
    - Celebration: the admin's gift (coins / bot space / Premium / redeem code) pops up after login with a big animated card.
    - Pop-up: a broadcast sent with "show as pop-up" appears once, then lives in the notification list.
    Self-contained: it injects its own CSS and only needs a way to read the sign-in token. */

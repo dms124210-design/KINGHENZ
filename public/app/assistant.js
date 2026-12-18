@@ -1,4 +1,4 @@
-/* KINGHENZ V4 AI: the assistant chat (the same one as the site's Help chat) */
+/* SONIC PRO AI: the assistant chat (the same one as the site's Help chat) */
 (function () {
   var EH = window.EH, $ = EH.$, $$ = EH.$$, ic = EH.ic, esc = EH.esc;
   var KEY = 'eh_ai_chat', HOUR = 60 * 60 * 1000;
@@ -14,7 +14,7 @@
   }
 
   EH.screen('ai', { mount: function (scr) {
-    var f = EH.frame(scr, { bar: 'push', title: 'KINGHENZ V4 AI', sub: 'Ask anything about the site or your bot', logo: true, verified: true, acts: '<button class="ibtn tap" data-clear aria-label="Clear chat">' + ic('trash') + '</button>' }), body = f.body, alive = true, busy = false;
+    var f = EH.frame(scr, { bar: 'push', title: 'SONIC PRO AI', sub: 'Ask anything about the site or your bot', logo: true, verified: true, acts: '<button class="ibtn tap" data-clear aria-label="Clear chat">' + ic('trash') + '</button>' }), body = f.body, alive = true, busy = false;
     EH.clock24 && EH.clock24(scr);   /* the little clock with 24: every message is deleted after 24 hours */
     body.classList.remove('body'); body.className = 'chat-body';
     body.innerHTML = '<div class="chat-list ai-list" data-list></div>' +
@@ -26,7 +26,7 @@
     function save() { st.t = Date.now(); EH.ls.set(KEY, JSON.stringify({ sid: st.sid, msgs: st.msgs.slice(-40), t: st.t })); }
     function add(role, text, note) { var d = document.createElement('div'); d.className = 'ai-m ' + (role === 'u' ? 'me' : 'bot') + (note ? ' note' : ''); d.innerHTML = '<div class="ai-b">' + fmt(text) + '</div>'; list.appendChild(d); list.scrollTop = list.scrollHeight; return d; }
     function typing() { var d = document.createElement('div'); d.className = 'ai-m bot'; d.innerHTML = '<div class="ai-b"><span class="ai-dots"><i></i><i></i><i></i></span><span class="ai-wait"></span></div>'; list.appendChild(d); list.scrollTop = list.scrollHeight; return d; }
-    function greet() { if (!st.msgs.length) add('a', "Hi! 👋 I'm *KINGHENZ V4 AI*, Emmy's personal assistant. I can help with anything about the site or your bot. What do you need?"); st.msgs.forEach(function (m) { add(m.r, m.t); }); chips.hidden = st.msgs.length > 0; }
+    function greet() { if (!st.msgs.length) add('a', "Hi! 👋 I'm *SONIC PRO AI*, Emmy's personal assistant. I can help with anything about the site or your bot. What do you need?"); st.msgs.forEach(function (m) { add(m.r, m.t); }); chips.hidden = st.msgs.length > 0; }
     function send(text) {
       text = String(text || ta.value).trim(); if (!text || busy) return; busy = true; ta.value = ''; ta.style.height = ''; chips.hidden = true;
       add('u', text); st.msgs.push({ r: 'u', t: text, at: Date.now() }); var tp = typing(), wait = $('.ai-wait', tp);

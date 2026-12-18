@@ -1,4 +1,4 @@
-/* KINGHENZ V4 app — core: icons, helpers, account, router, sheets, toasts, ads, login */
+/* SONIC PRO app — core: icons, helpers, account, router, sheets, toasts, ads, login */
 (function () {
   'use strict';
   var EH = window.EH = {};
@@ -139,7 +139,7 @@
       .then(function (r) { if (!r.ok) throw 0; return r.blob(); })
       .then(function (b) {
         var u = URL.createObjectURL(b), a = document.createElement('a');
-        a.href = u; a.download = 'KINGHENZ-receipt-' + ref + '.png'; document.body.appendChild(a); a.click(); a.remove();
+        a.href = u; a.download = 'SONIC PRO-receipt-' + ref + '.png'; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
         EH.toast('Receipt downloaded', 'ok');
       })
@@ -154,7 +154,7 @@
       .then(function (r) { if (!r.ok) throw 0; return r.blob(); })
       .then(function (b) {
         var u = URL.createObjectURL(b), a = document.createElement('a');
-        a.href = u; a.download = 'KINGHENZ-coin-receipt-' + id + '.png'; document.body.appendChild(a); a.click(); a.remove();
+        a.href = u; a.download = 'SONIC PRO-coin-receipt-' + id + '.png'; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
         EH.toast('Receipt downloaded', 'ok');
       })
@@ -413,7 +413,7 @@
       html = '<div style="text-align:center">' +
         '<div class="bi-badge"><span class="bi-stage"><span class="bi-ring" style="color:var(--wa)">' + EH.aBadge(62) + '</span></span></div>' +
         '<h3 style="margin:.5rem 0 .4rem">Site admin</h3>' +
-        '<p style="color:var(--muted,#8892a6);line-height:1.55;margin:0 0 .9rem">This account is one of the <b style="color:var(--wa)">admins</b> of KINGHENZ. If you have any issue or complaint, you can bring it to this admin — they are trusted by the team to help.</p>' +
+        '<p style="color:var(--muted,#8892a6);line-height:1.55;margin:0 0 .9rem">This account is one of the <b style="color:var(--wa)">admins</b> of SONIC PRO. If you have any issue or complaint, you can bring it to this admin — they are trusted by the team to help.</p>' +
         '<button class="btn block tap" data-x2>OK</button></div>';
     } else if (type === 'verified') {
       html = '<div style="text-align:center">' +
@@ -460,7 +460,8 @@
     u = u || {}; var f = (u.firstName || u.username || '?')[0] || '?';
     var inner = u.photo ? '<img src="' + EH.esc(u.photo) + '" alt="" onerror="this.remove()">' : '';
     var letter = u.photo ? '' : EH.esc(String(f).toUpperCase());
-    return '<div class="av ' + (cls || '') + (u.isPremium ? ' prem' : '') + '"' + (u.username ? ' data-ehu="' + EH.esc(u.username) + '"' : '') + '>' + inner + letter + '</div>';
+    var live = (u.isOnline || u.active) ? '<i aria-label="Online" title="Online" style="position:absolute;right:2px;bottom:2px;width:13px;height:13px;border-radius:50%;background:#22c55e;border:2px solid var(--bgc,#080808);box-shadow:0 0 8px rgba(34,197,94,.65);z-index:2"></i>' : '';
+    return '<div class="av ' + (cls || '') + (u.isPremium ? ' prem' : '') + '" style="position:relative"' + (u.username ? ' data-ehu="' + EH.esc(u.username) + '"' : '') + '>' + inner + letter + live + '</div>';
   };
 
   /* ───── toast, sheet, dialogs ───── */
@@ -587,7 +588,7 @@
   EH.frame = function (scr, o) {
     o = o || {}; var bar = '';
     if (o.bar === 'brand') {
-      bar = '<div class="bar"><div class="logo"><img src="/img/logo/logo.png" alt=""></div><div class="brand"><b>KINGHENZ V4</b><span>WhatsApp bot</span></div><div class="acts" data-hdr></div></div>';
+      bar = '<div class="bar"><div class="logo"><img src="/img/logo/logo.png" alt=""></div><div class="brand"><b>SONIC PRO</b><span>WhatsApp bot</span></div><div class="acts" data-hdr></div></div>';
     } else if (o.bar === 'push') {
       var ico = o.logo ? '<span class="bico lg"><img src="/img/logo/logo.png" alt=""></span>' : o.icon ? '<span class="bico" style="--a:' + (o.ia || '#ff6aa8') + ';--b:' + (o.ib || '#e11d63') + '">' + EH.ic(o.icon) + '</span>' : '';
       bar = '<div class="bar"><button class="back tap" data-back aria-label="Back">' + EH.ic('chevL') + '</button>' + ico + '<div class="ttl">' + EH.esc(o.title || '') + (o.verified ? ' ' + EH.vBadge(15) : '') + (o.sub ? '<small>' + EH.esc(o.sub) + '</small>' : '') + '</div><div class="acts">' + (o.acts || '') + '</div></div>';
@@ -662,7 +663,7 @@
       box.innerHTML =
         '<div data-inv hidden></div>' +
         '<div style="text-align:center;padding:4px 0 8px"><img src="/img/logo/logo.png" alt="" style="width:76px;height:76px;border-radius:50%;margin:0 auto 12px;box-shadow:0 0 30px rgba(40,110,255,.4)">' +
-        '<div class="sub" style="margin-bottom:14px">' + EH.esc(msg || (creating ? 'Create your KINGHENZ account with your name, email and password.' : 'Sign in to your KINGHENZ account.')) + '</div></div>' +
+        '<div class="sub" style="margin-bottom:14px">' + EH.esc(msg || (creating ? 'Create your SONIC PRO account with your name, email and password.' : 'Sign in to your SONIC PRO account.')) + '</div></div>' +
         '<div class="seg" style="margin:0 0 14px"><button type="button" data-mode="login" class="' + (!creating ? 'on' : '') + '">Sign in</button><button type="button" data-mode="register" class="' + (creating ? 'on' : '') + '">Create account</button></div>' +
         (creating ? '<label class="fld"><span>Full name</span><input class="inp" data-name maxlength="60" autocomplete="name" placeholder="Your full name" required></label>' : '') +
         '<label class="fld"><span>Email address</span><input class="inp" data-email type="email" maxlength="254" autocomplete="email" autocapitalize="none" placeholder="you@example.com" required></label>' +
@@ -705,7 +706,7 @@
         EH.ls.set('eh_last_login', JSON.stringify({ provider: creating ? 'email' : 'email' }));
         return EH.refreshUser().then(function (u) {
           s.close(); EH.go('home', true);
-          EH.toast(creating ? ('Welcome to KINGHENZ, ' + ((u && (u.name || u.username)) || name) + '!') : ('Welcome back, ' + ((u && (u.name || u.username)) || email) + '!'), 'ok');
+          EH.toast(creating ? ('Welcome to SONIC PRO, ' + ((u && (u.name || u.username)) || name) + '!') : ('Welcome back, ' + ((u && (u.name || u.username)) || email) + '!'), 'ok');
         });
       }).catch(function () { fail('Network error. Check your connection and try again.'); });
     }
@@ -955,7 +956,7 @@
       fetch('/downloads/version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
         if (!v || !(v.versionCode > cur)) return;
         var k = 'eh_upd_' + v.versionCode; if (EH.ss.get(k)) return; EH.ss.set(k, '1');
-        var sh = EH.sheet({ title: 'New version available', html: '<div style="text-align:center"><div style="font-size:40px;margin:2px 0 6px">🚀</div><p style="margin:0 0 6px;line-height:1.5"><b>KINGHENZ V4 ' + EH.esc(v.versionName || '') + '</b> is ready.</p>' + (v.notes ? '<p style="color:var(--muted,#8892a6);line-height:1.5;margin:0 0 14px;font-size:14px">' + EH.esc(v.notes) + '</p>' : '<div style="height:10px"></div>') + '<button class="btn block tap" data-upd>Update now</button><button class="btn alt block tap" style="margin-top:10px" data-later>Later</button></div>',
+        var sh = EH.sheet({ title: 'New version available', html: '<div style="text-align:center"><div style="font-size:40px;margin:2px 0 6px">🚀</div><p style="margin:0 0 6px;line-height:1.5"><b>SONIC PRO ' + EH.esc(v.versionName || '') + '</b> is ready.</p>' + (v.notes ? '<p style="color:var(--muted,#8892a6);line-height:1.5;margin:0 0 14px;font-size:14px">' + EH.esc(v.notes) + '</p>' : '<div style="height:10px"></div>') + '<button class="btn block tap" data-upd>Update now</button><button class="btn alt block tap" style="margin-top:10px" data-later>Later</button></div>',
           onMount: function (b) {
             b.querySelector('[data-upd]').onclick = function () { sh.close(); EH.go('update'); };   /* the update page: download with progress, then install */
             b.querySelector('[data-later]').onclick = function () { sh.close(); };

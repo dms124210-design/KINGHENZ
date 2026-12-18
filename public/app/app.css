@@ -1,4 +1,4 @@
-/* ───────── KINGHENZ V4 — installed app: design system ───────── */
+/* ───────── SONIC PRO — installed app: design system ───────── */
 :root{--p:#ff2e93;--p2:#2b6bff;--p-rgb:255,46,147;--p2-rgb:43,107,255;--bg:#070612;--s1:#100f1c;--s2:#181726;--s3:#211f30;--s4:#2b293c;--tx:#fff;--t1:#e4e7f0;--t2:#868da1;--line:rgba(130,120,255,.1);--ok:#22c55e;--wa:#f59e0b;--er:#ef4444;
   --fill:rgba(255,255,255,.07);--ph:#5b6174;--ov:rgba(0,0,0,.62);--tabbg:#15141f;--chatbg:#09091a;--adbg:#0b0a18;
   --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.5,.5,1)}
@@ -421,7 +421,7 @@ html.season-fig body[data-scr=home] #app::after{content:'';position:absolute;rig
 .dm-allun{display:inline-block;min-width:18px;padding:0 5px;margin-left:3px;border-radius:9px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;line-height:18px}
 .dm-tg button.on{background:linear-gradient(135deg,var(--p),var(--p2,var(--p)));color:#fff;box-shadow:0 4px 14px -6px var(--p)}
 
-/* the KINGHENZ V4 name in the top bar: several colours that drift slowly and smoothly */
+/* the SONIC PRO name in the top bar: several colours that drift slowly and smoothly */
 html:root .bar .brand b{background:linear-gradient(90deg,#3b82f6,#22c55e,#facc15,#f472b6,#a855f7,#3b82f6);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:ehHue 14s linear infinite}
 @keyframes ehHue{0%{background-position:0% 50%}100%{background-position:300% 50%}}
 @media (prefers-reduced-motion:reduce){html:root .bar .brand b{animation:none}}
@@ -432,3 +432,20 @@ html:root .bar .brand b{background:linear-gradient(90deg,#3b82f6,#22c55e,#facc15
 .inv-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%!important}.inv-av b{font-size:17px;color:#fff}
 .inv-t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.inv-t small{font-size:12px;color:var(--t2)}.inv-t b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inv-g{color:#f59e0b;flex:none;display:grid;place-items:center}.inv-g svg{width:22px;height:22px}.inv-s{font-size:12.5px;color:var(--t2);text-align:center;margin:0 0 10px}
+
+/* SONIC PRO sky-blue liquid-glass skin: presentation-only, keeps existing screen structure intact. */
+:root{--bg:#06172d;--s1:rgba(7,28,55,.88);--s2:rgba(10,42,76,.84);--s3:rgba(16,57,94,.78);--s4:rgba(28,79,119,.78);--p:#ec4899;--p2:#38bdf8;--p-rgb:236,72,153;--line:rgba(91,202,255,.24);--tx:#f7fbff;--t1:#d7edff;--t2:#9fc8e9}
+html,body{background:#06172d}
+#app{background-image:linear-gradient(145deg,rgba(3,17,39,.86),rgba(5,37,69,.76)),url('/img/sonic-liquid-glass.png');background-position:center;background-size:cover;background-repeat:no-repeat}
+.card,.grp,.sheet,.panel,.modal .mc{border-color:rgba(91,202,255,.24)}
+.btn:not(.alt),.btn.bp,.btn.bpu{background:linear-gradient(105deg,#ec4899 0%,#d946ef 48%,#38bdf8 100%);color:#fff;border-color:rgba(255,255,255,.2);box-shadow:0 7px 20px rgba(56,189,248,.18)}
+/* Seasonal sky effects are visible only while the existing Christmas theme is enabled. */
+#xm-sky-fx{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:.7}
+#xm-sky-fx:before{content:'✦  ·  ✧      ★     ·    ✦       ·      ✧     ★';position:absolute;inset:4% 0 auto;width:100%;height:85%;color:#d9f6ff;font-size:clamp(13px,2.2vw,22px);letter-spacing:clamp(12px,5vw,48px);line-height:5.8;white-space:normal;text-shadow:0 0 9px #38bdf8,0 0 18px #60a5fa;animation:xmStars 4s ease-in-out infinite alternate}
+#xm-sky-fx:after{content:'☾';position:absolute;top:9%;left:-12%;font-size:clamp(38px,8vw,72px);color:#dff7ff;text-shadow:0 0 12px #38bdf8,0 0 30px #38bdf8;animation:xmMoon 32s linear infinite}
+#xm-sky-fx .xm-bolt{position:absolute;top:0;left:24%;width:18%;height:62%;opacity:0;background:linear-gradient(110deg,transparent 47%,rgba(191,239,255,.9) 48%,rgba(56,189,248,.18) 49%,transparent 51%);clip-path:polygon(58% 0,65% 0,49% 35%,62% 35%,27% 100%,39% 43%,27% 43%);animation:xmLightning 9s steps(1,end) infinite}
+#xm-sky-fx .xm-bolt.second{left:73%;animation-delay:4.7s;transform:scaleX(-1)}
+@keyframes xmStars{from{opacity:.35}to{opacity:.95}}
+@keyframes xmMoon{from{transform:translateX(0)}to{transform:translateX(125vw)}}
+@keyframes xmLightning{0%,88%,90%,94%,100%{opacity:0}89%,91%,93%{opacity:.8}}
+@media(prefers-reduced-motion:reduce){#xm-sky-fx:before,#xm-sky-fx:after,#xm-sky-fx .xm-bolt{animation:none}}

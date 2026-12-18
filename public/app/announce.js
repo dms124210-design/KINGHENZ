@@ -64,7 +64,7 @@
     var ratio = p.imgW && p.imgH ? ' style="aspect-ratio:' + p.imgW + '/' + p.imgH + '"' : '';
     return '<article class="an-post rise' + (p.pinned ? ' pin' : '') + '" data-id="' + esc(p.id) + '">' +
       (p.pinned ? '<div class="an-pin">' + ic('pin') + ' Pinned</div>' : '') +
-      '<div class="an-h"><span class="an-av">' + av + '</span><div class="an-who"><b>' + esc(by.username || 'KINGHENZ') + ' ' + (EH.vBadge ? EH.vBadge(14) : '') + (by.isAdmin ? '<span class="an-tag">Admin</span>' : '<span class="an-tag">User</span>') + '</b><small>' + EH.ago(p.createdAt) + (p.editedAt ? ' · edited' : '') + (p.no ? ' · #' + p.no : '') + '</small></div>' +
+      '<div class="an-h"><span class="an-av">' + av + '</span><div class="an-who"><b>' + esc(by.username || 'SONIC PRO') + ' ' + (EH.vBadge ? EH.vBadge(14) : '') + (by.isAdmin ? '<span class="an-tag">Admin</span>' : '<span class="an-tag">User</span>') + '</b><small>' + EH.ago(p.createdAt) + (p.editedAt ? ' · edited' : '') + (p.no ? ' · #' + p.no : '') + '</small></div>' +
       '<button class="ibtn tap an-more" data-share aria-label="Share">' + SVG.share + '</button>' +
       (canPost ? '<button class="ibtn tap an-more" data-more aria-label="Post options">' + SVG.more + '</button>' : '') + '</div>' +
       (p.text ? '<div class="an-tx">' + fmt(p.text) + '</div>' : '') +
@@ -167,8 +167,8 @@
       btn.classList.toggle('on', on); btn.innerHTML = (kind === 'like' ? (on ? SVG.heartF : ic('heart')) : SVG.repost) + '<span>' + N(kind === 'like' ? p.likes : p.reposts) + '</span>';
     }
     function share(p) {
-      var url = location.origin + '/?ann=' + p.id, text = String(p.text || 'KINGHENZ V4 update').slice(0, 140);
-      if (navigator.share) navigator.share({ title: 'KINGHENZ V4 — Announcement', text: text, url: url }).catch(function () {}); else EH.copy(url, 'Link copied');
+      var url = location.origin + '/?ann=' + p.id, text = String(p.text || 'SONIC PRO update').slice(0, 140);
+      if (navigator.share) navigator.share({ title: 'SONIC PRO — Announcement', text: text, url: url }).catch(function () {}); else EH.copy(url, 'Link copied');
     }
     /* comments: a sheet with the list and a box at the bottom */
     function comments(p) {

@@ -332,13 +332,13 @@
   EH.screen('profile', { tab: true, mount: function (scr) {
     scr.innerHTML = '<div class="body pfb tabpad"></div>'; var body = $('.body', scr), first = true, last = '';
     function guest() {
-      body.innerHTML = '<div class="pf-guest"><h1 class="h1" style="font-size:28px">Profile</h1></div><div class="pf-pad"><div class="card" style="text-align:center;padding:26px 18px"><img src="/img/logo/logo.png" alt="" style="width:84px;height:84px;border-radius:50%;margin:0 auto 14px"><div class="h1" style="font-size:24px">Join KINGHENZ V4</div><div class="sub" style="margin:8px 0 18px">Sign in to get more bot spaces, KH coins, daily spins, the community chat and your own profile.</div><button class="btn block tap" data-login>' + ic('user') + ' Sign in or create account</button></div>' +
+      body.innerHTML = '<div class="pf-guest"><h1 class="h1" style="font-size:28px">Profile</h1></div><div class="pf-pad"><div class="card" style="text-align:center;padding:26px 18px"><img src="/img/logo/logo.png" alt="" style="width:84px;height:84px;border-radius:50%;margin:0 auto 14px"><div class="h1" style="font-size:24px">Join SONIC PRO</div><div class="sub" style="margin:8px 0 18px">Sign in to get more bot spaces, KH coins, daily spins, the community chat and your own profile.</div><button class="btn block tap" data-login>' + ic('user') + ' Sign in or create account</button></div>' +
         '<div class="sec"><h3>Appearance</h3></div>' + appearance(null) + '<div class="sec"><h3>More</h3></div><div class="grp">' + links() + '</div></div>';
       wireTheme();
     }
     function links() {
       var r = function (go, icn, a, b, t, s) { return '<div class="row tap" data-go="' + go + '"><div class="ri" style="--a:' + a + ';--b:' + b + '">' + ic(icn) + '</div><div class="rt"><b>' + t + '</b><small>' + s + '</small></div>' + ic('chevR', 'chev') + '</div>'; };
-      return r('terms', 'doc', '#94a3b8', '#475569', 'Terms & Conditions', 'How KINGHENZ V4 works') + r('privacy', 'shield', '#94a3b8', '#475569', 'Privacy Policy', 'What we collect and why') + r('faq', 'help', '#94a3b8', '#475569', 'FAQ', 'Answers to common questions') + r('changelog', 'clock', '#94a3b8', '#475569', 'Change Log', 'Every update to KINGHENZ V4');
+      return r('terms', 'doc', '#94a3b8', '#475569', 'Terms & Conditions', 'How SONIC PRO works') + r('privacy', 'shield', '#94a3b8', '#475569', 'Privacy Policy', 'What we collect and why') + r('faq', 'help', '#94a3b8', '#475569', 'FAQ', 'Answers to common questions') + r('changelog', 'clock', '#94a3b8', '#475569', 'Change Log', 'Every update to SONIC PRO');
     }
     function appearance(u) {
       var sw = u ? Object.keys(EH.ACCENTS).map(function (k) { var prem = k === 'gold' || k === 'aurora', bg = k === 'aurora' ? 'linear-gradient(135deg,#7c3aed,#db2777 55%,#f59e0b)' : k === 'gold' ? 'linear-gradient(135deg,#b8860b,#ffe27a 50%,#f0b429)' : EH.ACCENTS[k];
@@ -370,6 +370,7 @@
         head(u, { self: true, ctl: '<div class="pf-ctl"><button class="pf-cb tap" data-go="users" aria-label="Find users">' + ic('search') + '</button><button class="pf-cb tap" data-go="notifs" aria-label="Notifications">' + ic('bell') + (u.unreadNotifs > 0 ? '<i class="dot"></i>' : '') + '</button></div><button class="pf-cedit tap" data-cover>' + ic('camera') + ' ' + (u.hasCover ? 'Edit cover' : 'Add cover') + '</button>',
           side: '<button class="btn alt sm tap" data-edit>' + ic('edit') + ' Edit profile</button>' }) +
         '<div class="pf-stats"><div class="tap" data-fl="followers"><b data-fo>–</b><span>Followers</span></div><div class="tap" data-fl="following"><b data-fg>–</b><span>Following</span></div><div><b data-lk>–</b><span>Likes</span></div></div>' +
+        '<div class="pf-pad"><div class="grp" style="margin-top:12px"><div class="row"><div class="ri" style="--a:#c084fc;--b:#7c3aed">' + ic('cal') + '</div><div class="rt"><small>Joined</small><b>' + EH.date(u.createdAt) + '</b></div></div></div></div>' +
         '<div class="pf-pad">' +
         '<div class="card pf-coins' + an + '" style="--i:1"><div class="pc-top"><span class="coin lg">KH</span><div><small>EH COINS</small><b data-bal>' + EH.bal(u.coins) + '</b></div><button class="ibtn tap" data-chist aria-label="Coin history">' + ic('clock') + '</button><button class="ibtn tap" data-eye aria-label="Hide balance">' + ic(u.hideBalance ? 'eyeoff' : 'eye') + '</button></div>' +
           '<div class="btns" style="margin-top:14px"><button class="btn sm tap" data-buy>' + ic('plus') + ' Buy</button><button class="btn sm alt tap" data-gift>' + ic('gift') + ' Gift</button><button class="btn sm alt tap" data-redeem>' + ic('hash') + ' Redeem</button></div></div>' +

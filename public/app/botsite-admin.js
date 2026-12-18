@@ -1,4 +1,4 @@
-/* KINGHENZ V4 app — Admin → Bot Site Requests (the same page as the site's, see public/js/botsite.js).
+/* SONIC PRO app — Admin → Bot Site Requests (the same page as the site's, see public/js/botsite.js).
    People who asked for their own bot site: see the request, set the prices and your cut, set the site up
    (their server account key + one or two databases), or reject it. Talks to /api/admin/botsite/*. */
 (function () {

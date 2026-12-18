@@ -20,11 +20,14 @@
       saveSess(keep);
     });
   };
+  var statusRequest = null;
   function pollStates() {
+    if (statusRequest) return statusRequest;
     var nums = sess().map(function (s) { return digits(s.phoneNumber); }).filter(Boolean).slice(0, 12); if (!nums.length) return Promise.resolve(false);
-    return EH.api('/api/bots/status', { method: 'POST', body: { numbers: nums, deviceId: EH.devId() }, timeout: 22000 }).then(function (r) {
+    statusRequest = EH.api('/api/bots/status', { method: 'POST', body: { numbers: nums, deviceId: EH.devId() }, timeout: 14000 }).then(function (r) {
       if (r.ok && r.d.success) { Object.keys(r.d.bots || {}).forEach(function (n) { var x = r.d.bots[n]; online[n] = typeof x === 'string' ? x : (x && x.state) || (x && x.connected ? 'online' : 'checking'); }); return true; } return false;
-    });
+    }).catch(function () { return false; }).then(function (v) { statusRequest = null; return v; });
+    return statusRequest;
   }
   EH.botSpaces = function () { var u = EH.user, list = sess(); return { total: (u && u.botSpaces) || GUEST_SPACES, used: Math.max(list.length, (u && u.usedSpaces) || 0), list: list }; };
 

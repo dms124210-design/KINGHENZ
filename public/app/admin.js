@@ -1,4 +1,4 @@
-/* KINGHENZ V4 app — the Admin panel as real app screens.
+/* SONIC PRO app — the Admin panel as real app screens.
    Dashboard (search for any tool, live numbers, alerts with a "+N new" badge), Statistics, Alerts, Users, Server Fleet, Premium,
    Databases and Reports are drawn here with the app's own parts. The rarer tools open the same tool of the website inside the app. */
 (function () {
@@ -2091,7 +2091,7 @@
     function createSheet() {
       var s = EH.sheet({ title: 'Create', html:
         '<div class="grp">' +
-        '<button class="row tap" data-cfleet><div class="ri" style="--a:#8b5cf6;--b:#6d28d9">' + ic('server') + '</div><div class="rt"><b>Bot fleet servers</b><small>New KINGHENZ bot servers (the bot code, ready for bots)</small></div><span class="rv">' + ic('chevR') + '</span></button>' +
+        '<button class="row tap" data-cfleet><div class="ri" style="--a:#8b5cf6;--b:#6d28d9">' + ic('server') + '</div><div class="rt"><b>Bot fleet servers</b><small>New SONIC PRO bot servers (the bot code, ready for bots)</small></div><span class="rv">' + ic('chevR') + '</span></button>' +
         '<button class="row tap" data-capp><div class="ri" style="--a:#0ea5e9;--b:#0369a1">' + ic('code') + '</div><div class="rt"><b>App from a GitHub repository</b><small>Any repository of your GitHub account, built on Heroku with its log</small></div><span class="rv">' + ic('chevR') + '</span></button>' +
         '</div>' });
       $('[data-cfleet]', s.el).onclick = function () { s.close(); setTimeout(fleetSheet, 300); };
