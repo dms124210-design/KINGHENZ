@@ -1,7 +1,7 @@
 {
   "name": "SONIC PRO",
-  "short_name": "KINGHENZ",
-  "description": "SONIC PRO (KINGHENZ Bot) — deploy your own free WhatsApp bot in seconds, no hosting required.",
+  "short_name": "SONIC PRO",
+  "description": "SONIC PRO (SONIC PRO Bot) — deploy your own free WhatsApp bot in seconds, no hosting required.",
   "id": "/",
   "start_url": "/app.html",
   "scope": "/app",

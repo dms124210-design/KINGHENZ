@@ -1,5 +1,5 @@
 /**
- * Created By KINGHENZ
+ * Created By SONIC PRO
  *
  * push-sw.js — (1) shows the site's phone notifications, (2) lets the app open on a weak connection, (3) shows /offline.html when
  * there is no connection at all and nothing was kept.
