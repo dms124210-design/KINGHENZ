@@ -1329,7 +1329,6 @@ function oauth(provider) {
 }
 
 const resetTokens = new Map();
-const pendingQrLinks = new Map();
 
 // ===== SETTINGS + BOT PASSWORD =====
 // Server is the ONLY thing that can access bot password.
@@ -1444,8 +1443,15 @@ app.post('/request-qr', async (req, res) => {
           if (upstream.status === 400 || upstream.status === 409 || upstream.status === 429) return res.status(upstream.status).json(data);
           continue;
         }
-        pendingQrLinks.set(deviceId, { ownerId: account?.id || '', username: account?.username || '', engine: base, createdAt: new Date().toISOString(), at: Date.now() });
-        return res.json({ success: true, mode: 'qr', qrImage: data.qrImage, qr: data.qrImage, expiresInMs: 30000, state: data.state || 'pairing', serverInfo: serverInfoForEngine(base) });
+        // Vercel functions are stateless: an in-memory Map is not guaranteed
+        // to survive between the QR creation request and the polling request.
+        // Sign the engine/device ownership into a short-lived token instead.
+        const qrToken = jwt.sign({
+          purpose: 'qr-session', deviceId, engine: base,
+          ownerId: account?.id || '', username: account?.username || '',
+          createdAt: new Date().toISOString()
+        }, SECRET, { expiresIn: '30m' });
+        return res.json({ success: true, mode: 'qr', qrToken, deviceId, qrImage: data.qrImage, qr: data.qrImage, expiresInMs: 30000, state: data.state || 'pairing', serverInfo: serverInfoForEngine(base) });
       } catch (e) { lastError = e.message || lastError; }
     }
     return res.status(502).json({ success: false, error: lastError });
@@ -1453,11 +1459,19 @@ app.post('/request-qr', async (req, res) => {
 });
 
 app.get('/request-qr-status', async (req, res) => {
-  const deviceId = String(req.query.deviceId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 100);
-  const pendingLink = pendingQrLinks.get(deviceId);
-  if (!deviceId || !pendingLink || Date.now() - pendingLink.at > 30 * 60 * 1000) return res.status(404).json({ success: false, error: 'QR session expired.' });
+  const qrToken = String(req.query.qrToken || '');
+  let claims;
+  try { claims = jwt.verify(qrToken, SECRET); } catch (_) { claims = null; }
+  const deviceId = String(claims?.deviceId || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 100);
+  const engine = String(claims?.engine || '').replace(/\/+$/, '');
+  // Validate the signed session and engine against configured servers. This
+  // works across separate Vercel invocations without trusting client URLs.
+  if (!claims || claims.purpose !== 'qr-session' || deviceId.length < 8 || !ENGINE_URLS.includes(engine)) {
+    return res.status(404).json({ success: false, error: 'QR session expired. Generate a new QR code.' });
+  }
+  const pendingLink = { ownerId: String(claims.ownerId || ''), username: String(claims.username || ''), engine, createdAt: String(claims.createdAt || new Date().toISOString()) };
   try {
-    const upstream = await fetch(pendingLink.engine + '/api/qr-status?deviceId=' + encodeURIComponent(deviceId), {
+    const upstream = await fetch(engine + '/api/qr-status?deviceId=' + encodeURIComponent(deviceId), {
       headers: { 'x-pair-bridge-key': PAIR_BRIDGE_KEY }, signal: AbortSignal.timeout(10000)
     });
     const data = await upstream.json().catch(() => ({}));
@@ -1468,7 +1482,6 @@ app.get('/request-qr-status', async (req, res) => {
       const record = { ownerId: pendingLink.ownerId || existing?.ownerId || '', username: pendingLink.username || existing?.username || '', number, engine: pendingLink.engine, createdVia: 'king-md-app', deviceId, state: 'online', createdAt: existing?.createdAt || pendingLink.createdAt, updatedAt: new Date().toISOString() };
       if (existing) Object.assign(existing, record); else { botRecords.push(record); recordNewDeployment(); }
       dedupeBotRecords(); saveJsonFile(BOTS_FILE, botRecords);
-      pendingQrLinks.delete(deviceId);
       return res.json({ success: true, connected: true, number });
     }
     return res.json({ success: true, connected: false, qrImage: data.qrImage || data.qr || null, expired: !!data.expired, state: data.state || 'pairing' });
@@ -2408,15 +2421,25 @@ app.post('/api/bots/status', async (req, res) => {
 
 app.delete('/session/:phone', requireUser, async (req, res) => {
   const number = normalizePhone(req.params.phone);
-  const record = botRecords.find(b => b.ownerId === req.account.id && normalizePhone(b.number) === number);
+  const admin = isAdminAccount(req.account);
+  const record = botRecords.find(b => (admin || b.ownerId === req.account.id) && normalizePhone(b.number) === number);
   if (!record) return res.status(404).json({ success: false, error: 'This bot is not linked to your account.' });
   try {
-    await engineFetchAll('/api/session/' + encodeURIComponent(number), { method: 'DELETE' });
-    botRecords = botRecords.filter(b => !(b.ownerId === req.account.id && normalizePhone(b.number) === number));
+    const route = '/api/session/' + encodeURIComponent(number);
+    // Delete from the engine that owns this bot first. A successful response
+    // from an unrelated/empty engine must never make the dashboard report a
+    // deletion when the real session server was unreachable.
+    if (record.engine && ENGINE_URLS.includes(String(record.engine).replace(/\/+$/, ''))) {
+      await fetchFromEngine(String(record.engine).replace(/\/+$/, ''), route, { method: 'DELETE' });
+    } else {
+      const deleted = await engineFetchAll(route, { method: 'DELETE' });
+      if (!deleted.length) throw new Error('No bot server confirmed deletion. The session was kept.');
+    }
+    botRecords = botRecords.filter(b => !((admin || b.ownerId === req.account.id) && normalizePhone(b.number) === number));
     delete botPasswords[number];
     saveBotPass();
     saveJsonFile(BOTS_FILE, botRecords);
-    res.json({ success: true, serversDeleted: ENGINE_URLS });
+    res.json({ success: true, serversDeleted: record.engine ? [record.engine] : ENGINE_URLS });
   } catch (e) {
     res.status(502).json({ success: false, error: e.message || 'Could not delete the WhatsApp session.' });
   }
@@ -2942,13 +2965,22 @@ app.post('/api/admin/monitoring/purge-dead', requireUser, adminOnly, async (req,
   try {
     const fleet = await readFleetStatus();
     const dead = uniqueBots().filter(b => !fleet.bots[normalizePhone(b.number)] || fleet.bots[normalizePhone(b.number)].state !== 'online');
+    const removed = [], failed = [];
     for (const b of dead) {
-      try { await engineFetch('/api/session/' + encodeURIComponent(normalizePhone(b.number)), { method: 'DELETE' }); } catch (_) {}
+      const number = normalizePhone(b.number);
+      const route = '/api/session/' + encodeURIComponent(number);
+      const owner = String(b.engine || '').replace(/\/+$/, '');
+      try {
+        if (owner && ENGINE_URLS.includes(owner)) await fetchFromEngine(owner, route, { method: 'DELETE' });
+        else await engineFetch(route, { method: 'DELETE' });
+        removed.push(number);
+      } catch (error) { failed.push({ number, error: error.message || 'Delete failed' }); }
     }
-    const keys = new Set(dead.map(b => normalizePhone(b.number)));
-    botRecords = botRecords.filter(b => !keys.has(normalizePhone(b.number)));
-    saveJsonFile(BOTS_FILE, botRecords);
-    res.json({ success: true, purged: dead.length });
+    const removedSet = new Set(removed);
+    botRecords = botRecords.filter(b => !removedSet.has(normalizePhone(b.number)));
+    for (const number of removed) delete botPasswords[number];
+    if (removed.length) { saveBotPass(); saveJsonFile(BOTS_FILE, botRecords); }
+    res.json({ success: true, purged: removed.length, removed: removed.length, failed: failed.length, failures: failed });
   } catch (e) {
     res.status(502).json({ success: false, error: e.message });
   }
