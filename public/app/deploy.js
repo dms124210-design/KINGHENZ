@@ -95,7 +95,7 @@
         '<div data-qalt hidden>' + EH.altchaBox('[data-go-btn]') + '</div>' +
         '<div data-cf style="margin-bottom:14px;display:none;justify-content:center"></div>' +
         '<div class="dp-bar" data-bar hidden><i data-fill></i></div>' +
-        '<button class="btn block tap" type="submit" data-go-btn>' + ic('bolt') + ' Generate pairing code</button>' +
+        '<button class="btn block tap" type="button" data-go-btn>' + ic('bolt') + ' Generate pairing code</button>' +
         '<div class="note" style="text-align:center">By continuing you accept our <a data-terms style="color:var(--p);font-weight:700">Terms</a> and <a data-privacy style="color:var(--p);font-weight:700">Privacy Policy</a>.</div>' +
         '<button type="button" class="bc-link tap" data-cmds>' + ic('code') + ' All bot commands</button>' +
       '</form>' +
@@ -152,11 +152,19 @@
     }
     function del(phone) {
       EH.confirm({ title: 'Delete this bot?', text: '+' + digits(phone) + ' will be removed from all servers. You can pair it again later.', ok: 'Delete', danger: true }).then(function (y) {
-        if (!y) return; EH.toast('Deleting…'); saveSess(sess().filter(function (s) { return s.phoneNumber !== phone; })); paintBots();
+        if (!y) return; EH.toast('Deleting…');
         EH.api('/session/' + phone, { method: 'DELETE', headers: { 'X-Force-Delete': 'true' }, body: { deviceId: EH.devId() }, timeout: 20000 }).then(function (r) {
-          if (EH.user) EH.refreshUser().then(paintBots);
-          var d = r.d || {}; if (d.success && d.serversDeleted && d.serversDeleted.length) EH.toast('Bot deleted ✓', 'ok'); else if (d.success) EH.toast('Bot removed', ''); else EH.toast('Removed here. The server may have failed to delete it.', '');
-        });
+          var d = r.d || {};
+          if (r.ok && d.success) {
+            saveSess(sess().filter(function (s) { return digits(s.phoneNumber) !== digits(phone); }));
+            paintBots();
+            EH.toast(d.serversDeleted && d.serversDeleted.length ? 'Bot deleted ✓' : 'Bot removed from your account', 'ok');
+            if (EH.user) EH.refreshUser().then(paintBots);
+          } else {
+            paintBots();
+            EH.toast(d.error || 'The server could not delete this session. It is still listed; please try again.', 'er');
+          }
+        }).catch(function () { paintBots(); EH.toast('Could not reach the server. The bot was not removed.', 'er'); });
       });
     }
 
@@ -170,7 +178,17 @@
       var fld = $('[data-phone]', body).closest('.fld'), nt = fld && fld.nextElementSibling;   // a QR code needs no number
       if (fld) fld.style.display = pairMode === 'qr' ? 'none' : ''; if (nt && nt.classList.contains('note')) nt.style.display = pairMode === 'qr' ? 'none' : '';
     }
-    $$('[data-pm]', body).forEach(function (b) { b.onclick = function () { setMode(b.dataset.pm); }; });
+    $$('[data-pm]', body).forEach(function (b) { b.onclick = function (e) { if (e) e.preventDefault(); setMode(b.dataset.pm); }; });
+    // Run the selected flow directly. In QR mode this never reads or validates the phone field.
+    $('[data-go-btn]', body).onclick = function (e) {
+      if (e) e.preventDefault();
+      if (pairMode === 'qr') { pair(''); return; }
+      var entered = $('[data-phone]', body).value.trim().replace(/\s+/g, '');
+      if (!entered) return EH.toast('Enter your phone number', 'er');
+      var normalized = digits(entered);
+      if (!/^[1-9][0-9]{7,14}$/.test(normalized)) return EH.toast('Enter digits only, starting with your country code (Kenya: 254726476468).', 'er');
+      pair(normalized);
+    };
     // Start with QR linking: verification first, then generate the scanner without asking for a number.
     setMode('qr');
     // the QR, refreshed every 3 s (WhatsApp changes it about every 20 s); after 3 minutes it is gone (the server deletes it)
@@ -190,7 +208,7 @@
       (function poll() {
         qrLoop = setTimeout(function () {
           if (stop || !alive) return;
-          EH.api('/request-qr-status?deviceId=' + encodeURIComponent(d.deviceId || EH.devId()), { method: 'GET', auth: false, timeout: 12000 }).then(function (r) {
+          EH.api('/request-qr-status?qrToken=' + encodeURIComponent(d.qrToken || ''), { method: 'GET', auth: false, timeout: 12000 }).then(function (r) {
             if (stop) return; var x = r.d || {};
             if (x.frozen) { EH.frozenSheet(x.reason); return end2('<span style="color:#f87171"><b>Your number has been banned by an admin from deploying this bot.</b></span>'); }
             if (x.connected) {
@@ -199,7 +217,7 @@
               (function () { var kq = 0, wq = setInterval(function () { if (!alive || ++kq > 30) { clearInterval(wq); return; } pollStates().then(function () { paintBots(); if (x.number && online[x.number] === 'online') clearInterval(wq); }); }, 4000); })(); return;
             }
             if (x.expired || Date.now() > end + 3000) return end2('<span style="color:#f59e0b"><b>QR code expired.</b> Please generate a new one.</span>');
-            if (x.qrImage || x.qr) { img.src = x.qrImage || x.qr; end = Date.now() + 30000; }
+            if (x.qrImage || x.qr) { img.src = x.qrImage || x.qr; end = Date.now() + Math.min(30000, x.expiresInMs || 30000); }
             poll();
           }).catch(function () { poll(); });
         }, 3000);

@@ -95,7 +95,7 @@
      installs its own code) is what got the app flagged as "harmful" by Play Protect, so updates now go through
      the normal browser download + "tap the file to install" flow instead — nothing native involved any more. */
   EH.screen('update', { mount: function (scr) {
-    var f = EH.frame(scr, { bar: 'push', title: 'App update', icon: 'rocket', ia: '#ff6aa8', ib: '#7c2bff' }), body = f.body, alive = true, APK = '/downloads/SONIC PRO-V4.apk';
+    var f = EH.frame(scr, { bar: 'push', title: 'App update', icon: 'rocket', ia: '#ff6aa8', ib: '#7c2bff' }), body = f.body, alive = true;
     var ver = null, opening = false, openTimer = null;
     body.innerHTML = '<div class="skb" style="height:150px"></div>';
     function paint() {
@@ -115,7 +115,16 @@
       if (d) d.onclick = function () {
         EH.buzz && EH.buzz(8);
         opening = true; paint();
-        fetch('/api/app/apk?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) { location.href = d && d.success ? d.url : APK + '?t=' + Date.now(); }).catch(function () { location.href = APK + '?t=' + Date.now(); });
+        fetch('/api/app/apk?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); }).then(function (x) {
+          if (!alive) return;
+          if (x.ok && x.data && x.data.success && x.data.url) { location.href = x.data.url; return; }
+          opening = false; paint();
+          EH.toast('The APK file has not been uploaded to the site yet. Please use Install as app from your browser, or contact the site admin.', 'er');
+        }).catch(function () {
+          if (!alive) return;
+          opening = false; paint();
+          EH.toast('Could not check the APK download. Please try again when your connection is stable.', 'er');
+        });
         clearTimeout(openTimer);
         openTimer = setTimeout(function () { opening = false; paint(); }, 4000);
       };
