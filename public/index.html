@@ -10058,7 +10058,12 @@ const A = {
       const mb = (d.size / 1048576).toFixed(1);
       info.textContent = 'Latest version' + (d.versionName ? ' ' + d.versionName : '') + (mb > 0 ? ' · ' + mb + ' MB' : '') + (d.updatedAt ? ' · updated ' + new Date(d.updatedAt).toLocaleDateString() : '');
       btn.style.opacity = ''; btn.style.pointerEvents = '';
-    } catch (_) { info.textContent = 'The app file is not on the site yet. Please try again shortly.'; }
+     } catch (_) {
+      // Never leave a download link pointing at a guessed filename that is not in the release folder.
+      btn.removeAttribute('href'); btn.removeAttribute('download');
+      btn.style.opacity = '.55'; btn.style.pointerEvents = 'none';
+      info.textContent = 'No APK file is uploaded in the project release folder yet. You can still use “Install app” / “Add to Home screen” from your browser menu.';
+    }
   },
   //==========================================
   // _routeSharedLink()
@@ -10653,10 +10658,13 @@ const A = {
     if (!_alt) { clearInterval(pi); document.getElementById('pairBar').style.display = 'none'; this.submitting = false; btn.disabled = false; btn.innerHTML = this._pairBtnLabel(); this.toast('Tick “I’m not a robot” first', 'er'); return; }
   }
   try {
-    const res = await fetch('/request-pairing', {
+    const isQr = this.pairMode === 'qr';
+    const res = await fetch(isQr ? '/request-qr' : '/request-pairing', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(this.token ? { 'x-auth-token': this.token } : {}) },
-      body: JSON.stringify({ confirmReplace: this._confirmReplace ? true : undefined, phoneNumber: phone, deviceId: this._devId(), username: this.user?.username || null, pairToken: this._pairToken, cfToken, ...(this.pairMode === 'qr' ? { mode: 'qr', altcha: _alt } : {}) }),
+      body: JSON.stringify(isQr
+        ? { mode: 'qr', deviceId: this._devId(), pairToken: this._pairToken, altcha: _alt }
+        : { confirmReplace: this._confirmReplace ? true : undefined, phoneNumber: phone, deviceId: this._devId(), username: this.user?.username || null, pairToken: this._pairToken, cfToken }),
     });
     const data = await res.json();
     // Token is single-use — line up a fresh one for the next attempt
@@ -10884,15 +10892,19 @@ const A = {
     document.getElementById('pairResult').style.display = 'none';
     const box = document.getElementById('qrResult'), img = document.getElementById('qrImg'), note = document.getElementById('qrNote');
     img.src = data.qr; img.style.opacity = '1'; box.style.display = 'block';
-    const end = Date.now() + Math.min(30000, data.expiresInMs || 30000);
-    const q = { phone, token: data.qrToken, stop: false };
+    let end = Date.now() + Math.min(30000, data.expiresInMs || 30000);
+    const q = { phone, qrToken: data.qrToken, stop: false };
     this._qr = q;
     const tick = () => { const left = Math.max(0, Math.round((end - Date.now()) / 1000)); note.innerHTML = left ? `Expires in <b>${left}s</b>` : 'Checking…'; };
     tick(); q.t1 = setInterval(tick, 1000);
     const poll = async () => {
       if (q.stop) return;
       try {
-        const r = await fetch('/api/pair-qr', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ qrToken: q.token }) });
+        // Use the app server's real QR status route. The previous /api/pair-qr
+        // + qrToken flow is not implemented by this backend, so scans never completed.
+        const r = await fetch('/request-qr-status?qrToken=' + encodeURIComponent(q.qrToken || ''), {
+          method: 'GET', headers: { ...(this.token ? { 'x-auth-token': this.token } : {}) }, cache: 'no-store'
+        });
         const d = await r.json();
         if (q.stop) return;
         if (d.frozen) { this._qrStop(); img.style.opacity = '.3'; note.innerHTML = `<b style="color:#f87171">Your number has been banned by an admin from deploying this bot.</b>${d.reason ? `<br><b>Reason:</b> ${this._esc(d.reason)}` : ''}<br>To resolve this, contact the admin on Telegram: <a href="https://wa.me/254726476468" target="_blank" rel="noopener">@real_Denzel</a>`; return; }
@@ -10912,7 +10924,8 @@ const A = {
         }
         if (d.wrongNumber) { this._qrStop(); img.style.opacity = '.3'; note.innerHTML = '<b style="color:#f87171">That QR was scanned with a different WhatsApp number. Scan it with the WhatsApp of the number you typed — generate a new one.</b>'; return; }
         if (d.expired || Date.now() > end + 3000) { this._qrStop(); img.style.opacity = '.3'; note.innerHTML = '<b style="color:#f59e0b">QR code expired. Please generate a new one.</b>'; return; }
-        if (d.qr) img.src = d.qr;
+        const refreshedQr = d.qrImage || d.qr;
+        if (refreshedQr) { img.src = refreshedQr; end = Date.now() + Math.min(30000, d.expiresInMs || 30000); }
       } catch (_) {}
       q.t2 = setTimeout(poll, 3000);
     };
@@ -11067,53 +11080,43 @@ const A = {
   // deleteSess()
   //==========================================
   async deleteSess(phone) {
-  if (!confirm('Delete this session? It will be removed from all servers.')) return;
+  if (!confirm('Delete this session? It will be removed from its WhatsApp server.')) return false;
   this.toast('Deleting session...', 'in');
-
-  // Remove from local immediately so UI feels instant
-  this.localSess = this.localSess.filter(s => s.phoneNumber !== phone);
-  localStorage.setItem('eh_sess', JSON.stringify(this.localSess));
-  this._loadMyBotsCard();
-
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 20000);
-    const res = await fetch(`/session/${phone}`, {
-      method: 'DELETE',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Force-Delete': 'true',
-        'x-auth-token': this.token || ''
-      },
-      // deviceId proves a guest owns the bot they paired, so the server can
-      // let them delete it while blocking deletes of other people's bots.
-      body: JSON.stringify({ deviceId: this._devId() }),
-      signal: controller.signal
-    });
-    clearTimeout(timeout);
-    const data = await res.json();
-
-    // Sync server count after delete
-    if (this.user) this._refreshUser().then(() => this._loadMyBotsCard());
-    this._loadStats();
-
-    if (data.success) {
-      if (data.serversDeleted?.length > 0) {
-        this.toast(`Session deleted from ${data.serversDeleted.length} server(s) ✓`, 'ok');
-        successAudio.currentTime = 0; successAudio.play().catch(() => {});
-      } else {
-        this.toast('Session removed from frontend (not found on backend)', 'wa');
-      }
-    } else {
-      this.toast('Session removed from frontend. Backend may have failed.', 'wa');
+    const timeout = setTimeout(() => controller.abort(), 25000);
+    let res;
+    try {
+      res = await fetch(`/session/${encodeURIComponent(phone)}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Force-Delete': 'true',
+          'x-auth-token': this.token || ''
+        },
+        body: JSON.stringify({ deviceId: this._devId() }),
+        signal: controller.signal
+      });
+    } finally { clearTimeout(timeout); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) {
+      this.toast(data.error || 'The bot server did not confirm deletion. The session is still listed.', 'er');
+      return false;
     }
-  } catch (e) {
+    // Only update local state after the owning backend confirms deletion.
+    this.localSess = this.localSess.filter(s => String(s.phoneNumber).replace(/\D/g, '') !== String(phone).replace(/\D/g, ''));
+    localStorage.setItem('eh_sess', JSON.stringify(this.localSess));
+    this._loadMyBotsCard();
     if (this.user) this._refreshUser().then(() => this._loadMyBotsCard());
     this._loadStats();
-    this.toast(e.name === 'AbortError' ? 'Delete timed out. Session removed from frontend.' : 'Session removed from frontend. Backend may have failed.', 'wa');
+    this.toast(`Session deleted${data.serversDeleted?.length ? ` from ${data.serversDeleted.length} server(s)` : ''} ✓`, 'ok');
+    successAudio.currentTime = 0; successAudio.play().catch(() => {});
+    return true;
+  } catch (e) {
+    this.toast(e.name === 'AbortError' ? 'Delete timed out. The session is still listed; please retry.' : 'Could not reach the bot server. The session is still listed.', 'er');
+    return false;
   }
 },
-
 
 
   //==========================================
@@ -18813,7 +18816,7 @@ const A = {
       return `<div style="display:flex;align-items:center;gap:.6rem;padding:.6rem .7rem;border-radius:10px;background:var(--bgg);border:1px solid var(--bd);margin-bottom:.5rem;overflow:hidden">
         <div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:.86rem;font-weight:700;color:var(--t0)">${num}</div>
         <div style="flex-shrink:0;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.74rem;font-weight:700;color:var(--p)">Server ${s.serverIndex || '?'}</div>
-        <button class="btn bdr" style="padding:.35rem .55rem;font-size:.72rem;flex-shrink:0" onclick="A.deleteSess('${s.phoneNumber}');this.parentElement.remove()"><i class="fas fa-trash"></i></button>
+        <button class="btn bdr" style="padding:.35rem .55rem;font-size:.72rem;flex-shrink:0" onclick="A.deleteSess('${s.phoneNumber}').then(ok=>{if(ok)this.parentElement.remove()})"><i class="fas fa-trash"></i></button>
       </div>`;
     }).join('') || `<div style="text-align:center;color:var(--t2);padding:2rem">No ${isAlive ? 'alive' : 'dead'} bots</div>`;
   },
@@ -18828,7 +18831,7 @@ const A = {
       const res = await fetch('/api/admin/monitoring/purge-dead', { method: 'POST', headers: { 'x-auth-token': this.token } });
       const d = await res.json();
       if (!d.success) throw new Error(d.error || 'Failed');
-      this.toast(`Deleted ${d.purged} dead session(s)`, 'ok');
+      this.toast(`Deleted ${d.purged || 0} dead session(s)` + (d.failed ? `; ${d.failed} could not be deleted and were kept` : ''), d.failed ? 'wa' : 'ok');
       await this.adminLoadMonitoring();
     } catch (e) { this.toast('Purge failed', 'er'); }
   },
